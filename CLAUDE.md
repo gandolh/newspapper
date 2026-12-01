@@ -146,9 +146,9 @@ A corpus exists to make an agent **cheaper**, not just better-informed.
 - **Numbering restarted at 01 on 2026-11-02.** The seventy-one briefs before that
   were folded into the wiki and deleted; the last commit holding them is
   `5d71ed4` (`corpus/log.md`, "Briefs reset").
-- **Code comments don't cite brief numbers** ("brief 105", "(brief 95)"), this
-  repo's or Ward's. Say what the code does and why, or give the date; the
-  history belongs in `corpus/log.md`.
+- **No comments** (house style rule 24): names, types and tests say what the
+  code does. The history belongs in `corpus/log.md`, a "for now" in a corpus
+  todo.
 - **The LLM curates `wiki/` freely.** Rewrite a page as understanding improves;
   it is synthesis, not an append-only log. Stale phrasing is a bug, not history.
 - **Standard relative markdown links**, not `[[wikilinks]]`.
