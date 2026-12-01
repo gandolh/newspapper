@@ -21,6 +21,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
 
 ## By area
 
+- **AI tells in the UI text and look** (researched 2026-12-01, brief 17, nothing changed). 37 Change findings wait in [the todo](../todos/unslop-the-ui.md) for the owner's go on [ai-tells.md](./ai-tells.md).
 - **The Wizard rebuild** (2026-08-27 to 2026-09-01). A post is a
   [Newspapper Wizard](./markup.md) document written in a split-screen editor and
   compiled to 1080² JPEG slides, with no model anywhere. The template system,
