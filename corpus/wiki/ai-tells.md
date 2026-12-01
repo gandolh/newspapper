@@ -5,7 +5,7 @@ updated: 2026-12-01
 
 # AI tells in Newspapper's text and look
 
-Research for [brief 17](../briefs/todo/17-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 37
+Research for [brief 17](../briefs/done/17-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 37
 Change findings are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's go. Quoted strings below are
 copied from the source as of 2026-12-01, so they keep its curly quotes.
 

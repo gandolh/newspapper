@@ -2041,3 +2041,7 @@ Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief p
 ## [2026-12-01] todo | Brief 17 widened to the look
 
 The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/17-find-the-ai-tells-in-the-ui-text.md](briefs/todo/17-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-01] ingest | Brief 17 researched: AI tells in the UI text and look
+
+Read every UI string and the markup's error messages against the unslop skill, and ran the impeccable detector over `ui/src` (6 hits, all the slide artwork's Inter). The words: 48 findings (30 Change, 3 Owner, 15 Keep), mostly 19 em dashes. The look: 19 judged (7 Change, 2 Owner, 10 Keep), mostly side stripes the detector cannot see. Written to [ai-tells](wiki/ai-tells.md); the Change rows wait in [the todo](todos/unslop-the-ui.md).
