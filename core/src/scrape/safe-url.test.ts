@@ -6,7 +6,6 @@ import { fetchBody } from "./body.js";
 import { fetchFeed, fetchFeedConditional } from "./rss.js";
 import { isPublicAddress, readCapped, RefusedAddressError, safeFetch, vetUrl, vettingLookup } from "./safe-url.js";
 
-/** DNS for the tests: names map to fixed addresses, nothing hits the network. */
 const DNS: Record<string, string[]> = {
   "news.example": ["93.184.216.34"],
   "evil.example": ["93.184.216.35"],
@@ -19,7 +18,6 @@ function html(body: string, init: ResponseInit = {}) {
   return new Response(body, { status: 200, headers: { "content-type": "text/html" }, ...init });
 }
 
-/** A fetch spy that answers from a URL → response table and records every URL. */
 function fakeFetch(routes: Record<string, () => Response>) {
   const spy = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
     const url = String(input);
@@ -46,13 +44,13 @@ describe("isPublicAddress", () => {
     "fd12::1",
     "fe80::1",
     "::ffff:127.0.0.1",
-    "::ffff:7f00:1", // mapped, hex form
-    "64:ff9b::7f00:1", // NAT64 of 127.0.0.1
-    "64:ff9b::a9fe:a9fe", // NAT64 of the metadata address
-    "::7f00:1", // IPv4-compatible 127.0.0.1
+    "::ffff:7f00:1",
+    "64:ff9b::7f00:1",
+    "64:ff9b::a9fe:a9fe",
+    "::7f00:1",
     "::10.0.0.1",
-    "2002:7f00:1::", // 6to4
-    "2002:5db8:d822::1", // 6to4 is blocked whatever IPv4 it carries
+    "2002:7f00:1::",
+    "2002:5db8:d822::1",
     "fe80::1%eth0",
   ])("refuses %s", (address) => {
     expect(isPublicAddress(address)).toBe(false);
@@ -63,9 +61,9 @@ describe("isPublicAddress", () => {
     "1.1.1.1",
     "172.32.0.1",
     "2606:4700::1111",
-    "64:ff9b::808:808", // NAT64 of a public address is that public address
+    "64:ff9b::808:808",
     "::ffff:93.184.216.34",
-    "2001:db8:2002::1", // 2002 only counts as the first group
+    "2001:db8:2002::1",
   ])("allows %s", (address) => {
     expect(isPublicAddress(address)).toBe(true);
   });
@@ -191,7 +189,7 @@ describe("bodies are capped", () => {
     });
     const text = await readCapped(new Response(stream), 256 * 1024);
     expect(text.length).toBe(256 * 1024);
-    expect(pulled).toBeLessThan(10); // ~4 chunks read, not 1000 (64 MB)
+    expect(pulled).toBeLessThan(10);
   });
 
   it("fetchBody applies the cap", async () => {
@@ -222,11 +220,6 @@ describe("fetchFeed uses the same guard", () => {
   });
 });
 
-/**
- * The real request, against a server on loopback. `safeFetch` refuses
- * loopback, so a test that must reach the server answers a public address and
- * maps it to 127.0.0.1 through `connectTo`, which runs only after the check.
- */
 describe("a request connects only to the address that was checked", () => {
   let server: Server;
   let port: number;
@@ -256,7 +249,7 @@ describe("a request connects only to the address that was checked", () => {
     let calls = 0;
     const lookup = async () => (calls++ === 0 ? [PUBLIC] : ["127.0.0.1"]);
     expect(await safeFetch(`http://rebind.example:${port}/secret`, {}, { lookup })).toBeNull();
-    expect(calls).toBe(2); // the check, then the connection: both went through the lookup
+    expect(calls).toBe(2);
     expect(hits).toEqual([]);
   });
 
@@ -323,7 +316,7 @@ describe("a request connects only to the address that was checked", () => {
   it("the cap counts decompressed bytes", async () => {
     handle = (_req, res) => {
       res.writeHead(200, { "content-encoding": "gzip" });
-      res.end(gzipSync(Buffer.from("a".repeat(8 * 1024 * 1024)))); // ~8 KB on the wire
+      res.end(gzipSync(Buffer.from("a".repeat(8 * 1024 * 1024))));
     };
     const res = await safeFetch(`http://news.example:${port}/bomb`, {}, deps);
     const text = await readCapped(res!, 256 * 1024);
@@ -349,7 +342,7 @@ describe("a request connects only to the address that was checked", () => {
   });
 
   it("an abort before the answer rejects", async () => {
-    handle = () => {}; // never answers
+    handle = () => {};
     const controller = new AbortController();
     const pending = safeFetch(`http://news.example:${port}/slow`, { signal: controller.signal }, deps);
     await vi.waitFor(() => expect(hits).toHaveLength(1));

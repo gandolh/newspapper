@@ -30,7 +30,6 @@ afterAll(() => {
 let app: FastifyInstance;
 
 beforeEach(async () => {
-  // The feature alone, on a bare Fastify with the zod compilers buildApp sets.
   app = Fastify();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

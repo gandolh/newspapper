@@ -1,6 +1,3 @@
-/**
- * The post routes and publish, through the whole app (guard included), with a signed-in session.
- */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,9 +9,6 @@ import { useSignedInApp } from "../../testing/signedInApp.js";
 
 const { inject } = useSignedInApp();
 
-// =========================================================================
-// Posts
-// =========================================================================
 describe("GET /api/posts", () => {
   it("returns an array", async () => {
     const res = await inject({ method: "GET", url: "/api/posts" });
@@ -178,9 +172,6 @@ describe("PUT /api/posts/:id/status", () => {
   });
 });
 
-// =========================================================================
-// Publish
-// =========================================================================
 describe("POST /api/posts/:id/publish", () => {
   it("404 for a non-existent post", async () => {
     const res = await inject({ method: "POST", url: "/api/posts/999999/publish" });
@@ -199,8 +190,6 @@ describe("POST /api/posts/:id/publish", () => {
     await inject({ method: "DELETE", url: `/api/posts/${id}` });
   });
 
-  // The render's folder was cleaned up before publishing. This
-  // used to be a 409 carrying ENOENT's absolute path.
   it("404 with no path when the render output directory is gone", async () => {
     const created = await inject({
       method: "POST",
@@ -237,7 +226,6 @@ describe("a malformed post body", () => {
 });
 
 describe("the publish reply", () => {
-  // The render record carries outputDir, a server path; the response schema strips it.
   it("leaves the render's server path out", async () => {
     const created = await inject({ method: "POST", url: "/api/posts", payload: { markup: "<body />" } });
     const { id } = created.json<{ id: number }>();

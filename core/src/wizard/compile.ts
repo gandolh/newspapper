@@ -1,15 +1,3 @@
-/**
- * The compile: `.wzd` document → one `TNode` per slide.
- *
- * `TNode` is the compile target, not an authoring surface. The tree carries
- * `$token` style refs and `typography` keys that the existing interpreter
- * resolves against a theme; nothing here resolves a token itself, so the
- * interpreter, the theme system and the Chromium renderer are untouched.
- *
- * Browser-safe: this module and everything under `components/` import types
- * and the wizard's own modules only — no `node:` built-ins, no filesystem.
- */
-
 import type { TNode, Theme } from "../types.js";
 import { elementChildren, type WzdDocument, type WzdElement } from "./ast.js";
 import { hasErrors, type WzdDiagnostic } from "./diagnostics.js";

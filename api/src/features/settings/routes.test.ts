@@ -1,14 +1,8 @@
-/**
- * The settings routes, through the whole app (guard included), with a signed-in session.
- */
 import { describe, expect, it } from "vitest";
 import { useSignedInApp } from "../../testing/signedInApp.js";
 
 const { inject } = useSignedInApp();
 
-// =========================================================================
-// Settings
-// =========================================================================
 describe("GET /api/settings", () => {
   it("returns settings with defaultTheme", async () => {
     const res = await inject({ method: "GET", url: "/api/settings" });

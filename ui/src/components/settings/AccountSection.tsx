@@ -15,15 +15,6 @@ import { Redirect } from "@/router";
 import { authMessage } from "../auth/messages";
 import { SETTINGS } from "./settingsLooks";
 
-/**
- * The account half of Settings: who you are, the local password, the Ward link
- * and signing out. Each card is its own component, because each owns hooks that
- * must not run for a user they do not apply to (a Ward-only user has no
- * password to change; an app without Ward configured has no link to manage).
- *
- * The library supplies state and handlers and nothing visible; every sentence
- * here comes from `authMessage`, so the wording matches the login page.
- */
 export function AccountSection() {
   const session = useSession();
 
@@ -37,8 +28,6 @@ export function AccountSection() {
       </Card>
     );
   }
-  // A session that ended while the page was open (Ward revoked it, or it was
-  // unlinked) goes back to the form rather than showing an account that is gone.
   if (session.status === "signed_out") return <Redirect to="/login" />;
   if (session.status === "error") {
     return (
@@ -153,12 +142,6 @@ function ChangePasswordCard() {
   );
 }
 
-/**
- * For a user who signs in with Ward only. A first local password is allowed
- * within ten minutes of a Ward sign-in; later, Ward asks for its own password
- * again (`reauthenticate`) and returns here, so a stolen Ward session cookie
- * alone cannot plant a password.
- */
 function SetPasswordCard() {
   const { addToast } = useToast();
   const session = useSession();
@@ -223,12 +206,6 @@ function SetPasswordCard() {
   );
 }
 
-/**
- * The name you sign in with. The account keeps its id, its sessions and its
- * posts; only the name changes. The server refuses a name another user holds
- * and one that looks like another's (`AIice` against `alice`), both as
- * `username_taken`.
- */
 function ChangeUsernameCard({ current }: { current: string }) {
   const { addToast } = useToast();
   const { renameUser, pending, error, reset } = useRenameUser();
@@ -286,9 +263,6 @@ function WardCard({ linked, hasPassword }: { linked: boolean; hasPassword: boole
   const error = link.error ?? unlink.error;
   const [password, setPassword] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
-  // Linking and unlinking both ask for the local password again. A Ward-only
-  // user has none to type: they set one first (above) and the server answers
-  // `no_local_password` whatever is sent.
   const asksPassword = hasPassword;
 
   async function submit(e: React.FormEvent) {
@@ -301,7 +275,6 @@ function WardCard({ linked, hasPassword }: { linked: boolean; hasPassword: boole
       ok = await unlink.unlink(password);
       if (ok) await session.refresh();
     } else {
-      // On success the browser leaves for Ward, so there is nothing to clear.
       ok = await link.link(password);
     }
     if (!ok) formRef.current?.querySelector("input")?.focus();

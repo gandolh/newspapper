@@ -13,7 +13,6 @@ function slide(markup: string, head = "<title>T</title>"): TNode {
   return compile(doc, theme).slides[0];
 }
 
-/** The children of the compiled `<Slide>` root. */
 function blocks(markup: string, head?: string): TNode[] {
   const root = slide(markup, head);
   if (root.kind !== "box") throw new Error("slide is not a box");

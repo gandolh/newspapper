@@ -20,8 +20,6 @@ export interface RssItem {
   publishedAt: string | null;
 }
 
-/** Feeds are XML and a truncated one won't parse, so they get more room than
- * an article body. Still bounded: a hostile feed cannot fill the container. */
 const MAX_FEED_BYTES = 10 * 1024 * 1024;
 
 export interface FeedFetchOptions {
@@ -75,7 +73,6 @@ export async function fetchFeedConditional(
   try {
     const res = await safeFetch(url, { headers, signal: controller.signal }, deps);
     if (!res) throw new Error(`Feed URL is not a public http(s) address: ${url}`);
-    // `safeFetch` hands a 304 back as-is: it is a 3xx with no Location.
     if (res.status === 304) {
       await res.body?.cancel().catch(() => {});
       return {
@@ -106,20 +103,14 @@ export async function fetchFeed(
   deps: SafeFetchDeps = {},
 ): Promise<RssItem[]> {
   const result = await fetchFeedConditional(url, { userAgent, timeoutMs }, deps);
-  // Nothing was sent to be "not modified" against, so a 304 here is a server
-  // fault, and any non-2xx has always thrown.
   if (result.status === "notModified") throw new Error("Feed request failed with status 304");
   return result.items;
 }
 
-/** A string field, or `undefined` when rss-parser gave an object (an element
- * with attributes) or nothing. */
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
-/** The item's date as ISO 8601, or `null`. `new Date(bad).toISOString()`
- * throws, which used to fail a whole feed over one malformed date. */
 function isoDate(item: Parser.Item): string | null {
   for (const raw of [item.isoDate, item.pubDate]) {
     if (!raw) continue;
@@ -129,11 +120,6 @@ function isoDate(item: Parser.Item): string | null {
   return null;
 }
 
-/**
- * rss-parser 3.13 does not put `content:encoded` in `content`: `content` is
- * RSS `description` or Atom `<content>`, `content:encoded` keeps its own key,
- * and Atom `<summary>` lands in `summary`. Hence the explicit order here.
- */
 async function parseFeed(xml: string): Promise<RssItem[]> {
   const feed = await new Parser().parseString(xml);
   const items: RssItem[] = [];

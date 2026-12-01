@@ -1,12 +1,3 @@
-/**
- * The canonical printed form of a Wizard document.
- *
- * There is exactly one way to print a given tree, so the visual editor can
- * write through the formatter and produce the text a person would have typed.
- * Author formatting is not preserved: the formatter owns all whitespace apart
- * from a single blank line between siblings, which it keeps.
- */
-
 import type { WzdDocument, WzdElement, WzdNode } from "./ast.js";
 import { parse } from "./parse.js";
 

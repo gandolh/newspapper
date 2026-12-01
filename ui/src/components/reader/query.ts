@@ -1,28 +1,9 @@
-/**
- * What the Reader's list is showing, and the request that fetches it.
- *
- * The selection lives in component state, not in the URL: `router.tsx` knows
- * only the pathname, and extending it was left out of the Reader's first cut.
- */
 import type { ReaderCounts, Source } from "@/lib/types";
 
-/** Unread only, or everything stored. */
 export type ReaderScope = "unread" | "all";
 
-/**
- * A narrowing of the list to one source or one category. `category: null` is
- * the uncategorized group — a real selection, distinct from no narrowing.
- */
 export type Narrow = { kind: "source"; sourceId: string } | { kind: "category"; category: string | null } | null;
 
-/**
- * `GET /api/reader/items` for a selection.
- *
- * The API reads `category` three ways: absent is no filter, present-and-blank
- * is the uncategorized sources, anything else is that category. So `category`
- * is set only for a category narrowing, and an uncategorized one sends it
- * blank on purpose. `scope` is always sent: absent would mean "all".
- */
 export function itemsPath(opts: { scope: ReaderScope; narrow: Narrow; q: string; cursor?: string | null }): string {
   const params = new URLSearchParams();
   params.set("scope", opts.scope);
@@ -34,7 +15,6 @@ export function itemsPath(opts: { scope: ReaderScope; narrow: Narrow; q: string;
   return `/api/reader/items?${params.toString()}`;
 }
 
-/** Two narrowings are the same selection. */
 export function sameNarrow(a: Narrow, b: Narrow): boolean {
   if (a === null || b === null) return a === b;
   if (a.kind === "source" && b.kind === "source") return a.sourceId === b.sourceId;
@@ -42,22 +22,16 @@ export function sameNarrow(a: Narrow, b: Narrow): boolean {
   return false;
 }
 
-/** A blank category is no category. */
 export function categoryOf(source: Pick<Source, "category">): string | null {
   const c = source.category?.trim();
   return c ? c : null;
 }
 
 export interface SourceGroup {
-  /** `null` is the uncategorized group. */
   category: string | null;
   sources: Source[];
 }
 
-/**
- * Sources grouped by category for the rail: categories A–Z, sources A–Z
- * inside each, and the uncategorized group last.
- */
 export function groupSources(sources: Source[]): SourceGroup[] {
   const byCategory = new Map<string | null, Source[]>();
   for (const source of sources) {
@@ -75,7 +49,6 @@ export function groupSources(sources: Source[]): SourceGroup[] {
   return loose ? [...named, { category: null, sources: loose.sort(byName) }] : named;
 }
 
-/** Unread items under a narrowing (or everywhere, for `null`). */
 export function unreadIn(counts: ReaderCounts, narrow: Narrow, sources: Source[]): number {
   if (narrow === null) return counts.unread;
   if (narrow.kind === "source") return counts.unreadBySource[narrow.sourceId] ?? 0;
@@ -84,7 +57,6 @@ export function unreadIn(counts: ReaderCounts, narrow: Narrow, sources: Source[]
     .reduce((sum, s) => sum + (counts.unreadBySource[s.id] ?? 0), 0);
 }
 
-/** Counts after `delta` unread items of `sourceId` changed state. */
 export function adjustUnread(counts: ReaderCounts, sourceId: string, delta: number): ReaderCounts {
   return {
     ...counts,

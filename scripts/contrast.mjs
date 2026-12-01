@@ -1,13 +1,3 @@
-/**
- * Contrast over the built tokens: every text and icon pair of the Contact sheet, in both themes, read from
- * `ui/src/styles/index.css` (the `@theme static` block for light, the `:root[data-theme="dark"]` block for dark).
- * Text pairs need 4.5:1; a UI part (an edge, an icon, the focus ring) needs 3:1; a surface against the ground needs
- * to read at 1.09 or carry an edge. Translucent tokens (the tissue, the grid) are composited over the board.
- *
- *   node scripts/contrast.mjs
- *
- * Exits 1 when a pair fails, so it can sit in a gate. Not read by the app and not a test: it measures the stylesheet.
- */
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../ui/src/styles/index.css", import.meta.url), "utf8");
@@ -45,7 +35,6 @@ function parse(value) {
   throw new Error(`cannot read ${value}`);
 }
 
-/** The solid colour a token paints over a base token (the board unless the pair says another). */
 function solid(map, name, base = "board") {
   const { rgb, a } = parse(map[name]);
   if (a === 1) return rgb;
@@ -66,7 +55,6 @@ function ratio(fg, bg) {
   return (a + 0.05) / (b + 0.05);
 }
 
-// [what it is, foreground token, background token, the ratio it needs, the token a translucent background sits on]
 const PAIRS = [
   ["graphite on paper (galley, body)", "graphite", "paper", 4.5],
   ["graphite on board (leader, slide name)", "graphite", "board", 4.5],

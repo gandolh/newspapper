@@ -6,7 +6,6 @@ import { AccountSection } from "./AccountSection";
 import { SETTINGS } from "./settingsLooks";
 import type { Settings } from "@/lib/types";
 
-/** `GET /api/themes` — `name` is the id on disk, `tokens.name` the display name. */
 interface ThemeItem {
   name: string;
   tokens: { name: string; colors: Record<string, string> } | null;
@@ -37,10 +36,6 @@ function ThemeSection() {
   }, [addToast]);
 
   useEffect(() => {
-    // Kept as an effect: load on mount. The settings and the theme list are
-    // both server state, so there is nothing to derive and nothing to lift —
-    // the flag this trips is `setLoading(false)` in `load`'s `finally`, which
-    // is what ends the skeleton.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
@@ -92,8 +87,6 @@ function ThemeSection() {
             className="min-w-[calc(var(--spacing-unit)*9)]"
           />
           <span
-            // The slide theme's own ink, shown as a chip of the film it prints in. The colour is data, so it travels
-            // as a variable the class reads.
             className="mb-0 size-[38px] shrink-0 bg-(--swatch) shadow-[0_0_0_1px_var(--color-field-edge)]"
             style={{ "--swatch": selected?.tokens?.colors["primary"] ?? "transparent" } as CSSProperties}
             aria-hidden="true"
@@ -119,7 +112,6 @@ const APPEARANCES: { value: Appearance; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
-/** Light, Dark or System for the app chrome, kept on this device. The slide themes are not affected. */
 function AppearanceSection() {
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
 

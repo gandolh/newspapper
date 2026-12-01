@@ -1,14 +1,8 @@
-/**
- * The source routes, through the whole app (guard included), with a signed-in session.
- */
 import { describe, expect, it } from "vitest";
 import { useSignedInApp } from "../../testing/signedInApp.js";
 
 const { inject } = useSignedInApp();
 
-// =========================================================================
-// Sources
-// =========================================================================
 describe("GET /api/sources", () => {
   it("returns an array", async () => {
     const res = await inject({ method: "GET", url: "/api/sources" });

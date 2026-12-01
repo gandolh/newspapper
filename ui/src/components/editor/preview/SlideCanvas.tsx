@@ -1,14 +1,3 @@
-/**
- * One slide, at 1080×1080, scaled down by a CSS transform.
- *
- * The drop targets live in an overlay outside the transform: each slot from
- * `slots.ts` is measured against the DOM box of the child it sits beside, so a
- * drop never invents a position — it picks a gap in the flow. Measuring
- * happens once when a drag starts, since nothing in the slide moves while it
- * is in flight, and the rectangles go up to the editor in viewport
- * coordinates, which is the space the pointer speaks.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TNode, Theme } from "@newspapper/core/templates";
 import { TNodeView, type NodeGestures } from "./TNodeView.js";
@@ -128,16 +117,11 @@ export function SlideCanvas({
   return (
     <div
       ref={wrapperRef}
-      // The artwork, pasted down. The wrapper is the paper edge; the crop marks and register targets around it
-      // belong to the stage, not to this file.
       className="relative shrink-0 overflow-hidden bg-slide-paper shadow-[0_0_0_1px_var(--color-hairline)]"
       style={{ width: inner, height: inner }}
       data-drag={dragActive ? "" : undefined}
     >
-      <div // Inside here the chrome's design system stops and the slide theme starts: Inter, the theme's own tokens, and
-        // none of the board's type settings. The canvas resets what it inherits (the board sets tabular figures, a
-        // weight and a line height on body), so nothing global reaches the artwork; the preview-parity test holds
-        // it to the render.
+      <div
         className="flex origin-top-left overflow-hidden font-slide leading-[normal] font-normal [letter-spacing:normal] text-slide-ink normal-nums"
         style={{ width: SLIDE_SIZE, height: SLIDE_SIZE, transform: `scale(${scale})` }}
       >
@@ -155,7 +139,6 @@ export function SlideCanvas({
           {zones.map((zone) => (
             <div
               key={zone.key}
-              // Where the thing will land: a graphite rule on the edge it goes against.
               className={cn(
                 "pointer-events-none absolute",
                 activeZoneKey === zone.key && ["bg-wax/28", ZONE_EDGE[zone.edge]],

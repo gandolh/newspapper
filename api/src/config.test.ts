@@ -39,7 +39,6 @@ describe("loadConfig", () => {
     expect(config.readerRefreshMinutes).toBe(0);
     expect(config.trustedProxies).toEqual(["172.16.0.0/12", "10.0.0.0/8"]);
     expect(config.auth.ward).toMatchObject({ issuer: WARD.WARD_OIDC_ISSUER, clientId: "newspapper" });
-    // No NEWSPAPPER_BASE: the base and the origin are read back out of the callback.
     expect(config.auth.paths.base).toBe("/newspapper");
     expect(config.auth.publicOrigin).toBe("https://example.com");
   });

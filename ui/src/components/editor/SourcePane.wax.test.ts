@@ -1,31 +1,3 @@
-/**
- * The wax that marks the selected element in the galley must not
- * cover a single glyph, in the run or beside it.
- *
- * **Paint order is the whole bug, so this runs in real Chromium.** happy-dom
- * lays nothing out and paints nothing; a test there would pass on any CSS. The
- * shipped `SourcePane`, and the app stylesheet (`index.css`) are bundled by Vite
- * and mounted in a Chromium page at a device scale of 3 (the 300%
- * zoom it was reported at), with the galley's own Spline Sans Mono served from `ui/public/fonts/`.
- * It goes through the same Chromium guard as the render tests: skipped with a
- * banner locally if Chromium is missing, a failure under `CI`.
- *
- * The check, per glyph: count its ink pixels with the wax painted, then again
- * with every background and shadow in the galley switched off (the control).
- * Wax under a glyph changes almost nothing about its ink; wax *over* a glyph
- * removes it. Under the old paint order, where every token carried its own
- * 0.35em `box-shadow` bleed, the next token's bleed covered about half of the
- * previous token's last glyph, so those glyphs kept well under half their ink.
- * That failure was watched before the fix went in.
- *
- * A text selection gets the same check. The textarea used to paint it, above
- * the galley, as an opaque wax ground under transparent ink, so every
- * selected glyph lost all of its ink; that failure was watched too
- * (2026-11-05). The control switches off the textarea's `::selection` ground
- * as well as the galley's, or it would hide the glyphs it is the control for.
- * Since 2026-11-06 a selection is non-photo blue, painted above the element's
- * wax run, so a selection inside the run shows where it starts and ends.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -34,8 +6,6 @@ import { build, type Plugin, type Rollup } from "vite";
 import { getBrowser } from "../../../../core/src/render/browser.js";
 import { probeChromium, type ChromiumGuard } from "../../../../core/src/render/test-support/chromium.js";
 
-/** Playwright's `Page`, taken from core's `getBrowser` rather than imported
- * from `playwright`, which `ui/package.json` does not declare. */
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof getBrowser>>["newPage"]>>;
 
 const ORIGIN = "http://galley.test";
@@ -47,12 +17,10 @@ const pageErrors: string[] = [];
 
 const here = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
 
-/** A virtual entry that mounts the real SourcePane and exposes `mount()`. */
 function entry(): Plugin {
   const id = "virtual:galley-entry";
   return {
     name: "galley-entry",
-    // Lib mode hands the entry over joined to `root`, so match the tail.
     resolveId: (source) => (source.endsWith(id) ? "\0" + id : null),
     load: (resolved) =>
       resolved === "\0" + id
@@ -92,8 +60,6 @@ async function bundle(): Promise<{ js: string; css: string }> {
     logLevel: "silent",
     root: here("../../.."),
     plugins: [tailwindcss(), entry()],
-    // Under Vitest NODE_ENV is `test`, so Vite would emit `jsxDEV` calls, which
-    // the production React this bundle defines has no implementation for.
     esbuild: { jsx: "automatic", jsxDev: false },
     resolve: { alias: { "@": here("../..") } },
     define: { "process.env.NODE_ENV": '"production"' },
@@ -141,7 +107,6 @@ beforeAll(async () => {
         '<body><div id="host"></div></body></html>',
     });
   });
-  // React reports a render error to the page, not to `mount()`'s caller.
   page.on("pageerror", (e) => pageErrors.push(e.message));
   await page.goto(`${ORIGIN}/`);
   await page.addStyleTag({ content: css });
@@ -156,14 +121,12 @@ afterAll(async () => {
 interface Glyph {
   index: number;
   char: string;
-  /** Device-pixel rect of the glyph's cell, inside the screenshot clip. */
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-/** A device-pixel rectangle inside the screenshot. */
 interface Box {
   x: number;
   y: number;
@@ -173,22 +136,12 @@ interface Box {
 
 interface Shot {
   ink: number[];
-  /** Wax-yellow pixels in the whole shot. */
   wax: number;
-  /** Selection-blue pixels in the whole shot, the box around them, and how
-   * many pixel columns inside that box hold any (a gap shows as fewer). */
   blue: number;
   blueBox: Box | null;
   blueColumns: number;
 }
 
-/**
- * Ink per glyph, as counted from one screenshot of the galley's `<pre>`, and
- * the number of wax-yellow and selection-blue pixels in the whole shot. Those
- * are the guard against a ground that paints nowhere (behind the paper, or
- * under the wax): that covers no glyph either, and would pass the glyph check
- * on its own.
- */
 async function inkPerGlyph(png: Buffer, glyphs: Glyph[]): Promise<Shot> {
   return page!.evaluate(
     async ({ data, glyphs }) => {
@@ -208,7 +161,6 @@ async function inkPerGlyph(png: Buffer, glyphs: Glyph[]): Promise<Shot> {
       let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
       const columns = new Set<number>();
       for (let i = 0; i < all.length; i += 4) {
-        // --wax is #f5d97a, --non-photo-select #99c5ed.
         if (near(i, [0xf5, 0xd9, 0x7a])) wax += 1;
         if (near(i, [0x99, 0xc5, 0xed])) {
           blue += 1;
@@ -224,8 +176,6 @@ async function inkPerGlyph(png: Buffer, glyphs: Glyph[]): Promise<Shot> {
         let n = 0;
         for (let i = 0; i < px.length; i += 4) {
           const lum = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
-          // Wax is ~0.84, the selection's blue ~0.75 and paper 1.0; every
-          // galley ink is below 0.45.
           if (lum < 0.6) n += 1;
         }
         return n;
@@ -236,9 +186,7 @@ async function inkPerGlyph(png: Buffer, glyphs: Glyph[]): Promise<Shot> {
   );
 }
 
-/** Mount `source` with `[start, end)` waxed, or nothing waxed for `null`. */
 async function mount(source: string, range: [number, number] | null): Promise<void> {
-  // A selection left focused by the last case would outlive the new source.
   await page!.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page!.evaluate(
     ({ source, range }) =>
@@ -253,11 +201,6 @@ async function mount(source: string, range: [number, number] | null): Promise<vo
   await page!.evaluate(() => document.fonts.ready);
 }
 
-/**
- * Mount `source` with `range` waxed and `select` selected in the textarea, and
- * return every visible glyph from `margin` before the first of the two to
- * `margin` after the last, with its ink waxed and unwaxed.
- */
 async function measure(source: string, range: [number, number] | null, margin = 3, select?: [number, number]) {
   await mount(source, range);
   if (select) await selectText(select);
@@ -303,7 +246,6 @@ async function measure(source: string, range: [number, number] | null, margin = 
   );
 
   const waxed = await inkPerGlyph(await page!.screenshot({ clip }), glyphs);
-  // The shot's origin in CSS pixels, to compare the blue box with a rect.
   const origin = { x: clip.x, y: clip.y };
   const off = await page!.addStyleTag({
     content:
@@ -318,7 +260,6 @@ async function measure(source: string, range: [number, number] | null, margin = 
     waxCount: await page!.evaluate(() => document.querySelectorAll('pre [data-testid="galley-wax-run"]').length),
     waxPixels: { waxed: waxed.wax, control: control.wax },
     bluePixels: { waxed: waxed.blue, control: control.blue },
-    /** The blue's bounding box in CSS pixels, page coordinates. */
     blueGapColumns: waxed.blueBox ? waxed.blueBox.w - waxed.blueColumns : 0,
     blueBox: waxed.blueBox && {
       left: origin.x + waxed.blueBox.x / SCALE,
@@ -330,10 +271,6 @@ async function measure(source: string, range: [number, number] | null, margin = 
   };
 }
 
-/**
- * Focus the galley's textarea and select `[start, end)` in it, the way a drag
- * or Shift+arrows would, then give React the task it renders the change in.
- */
 async function selectText([start, end]: [number, number]): Promise<void> {
   await page!.evaluate(
     async ({ start, end }) => {
@@ -352,9 +289,6 @@ async function selectText([start, end]: [number, number]): Promise<void> {
   );
 }
 
-/** Glyphs that lost ink to the wax or the selection's blue: under 85% of
- * their unpainted count. Throws if the ground named did not show at all,
- * which would make "none" meaningless. */
 function covered(result: Awaited<ReturnType<typeof measure>>, ground: "wax" | "blue" = "wax") {
   const { waxed, control } = ground === "wax" ? result.waxPixels : result.bluePixels;
   if (!(control === 0 && waxed > 2000)) {
@@ -390,14 +324,12 @@ describe("the selected-element wax in the galley (Chromium)", () => {
     expect(pageErrors).toEqual([]);
     expect(result.family).toMatch(/Spline Sans Mono/);
     expect(result.waxCount).toBeGreaterThan(0);
-    // The control must itself see the glyphs, or "no glyph lost ink" is empty.
     expect(result.glyphs.length).toBeGreaterThan(30);
     for (const g of result.glyphs) expect(g.control, `${g.char}@${g.index}`).toBeGreaterThan(0);
   });
 
   it("covers no glyph inside a mid-line run, at a token boundary, or beside it", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // A glyph sits right against both ends of the run: `>` before, `<` after.
     const source = '<Slide><Heading size="xl">Say something</Heading></Slide>';
     const start = source.indexOf("<Heading");
     const end = source.indexOf("</Slide>");
@@ -412,7 +344,6 @@ describe("the selected-element wax in the galley (Chromium)", () => {
   });
 });
 
-/** The device-independent box of every line of the selection's ground. */
 const groundRects = () =>
   page!.evaluate(() =>
     [...document.querySelectorAll('pre [data-testid="galley-selection-ground"]')].flatMap((el) =>
@@ -426,15 +357,12 @@ const groundRects = () =>
     ),
   );
 
-/** Every non-blank galley token in `[from, to)`, with its computed ink and
- * weight, and whether it sits in the wax run. */
 const tokenStyles = (from: number, to: number) =>
   page!.evaluate(
     ({ from, to }) => {
       const pre = document.querySelector('pre[data-testid="galley-highlight"]')!;
       const out: Array<{ text: string; color: string; weight: string; inRun: boolean }> = [];
       let offset = 0;
-      // The tokens only: the wax run's and the selection's wrappers hold them.
       const tokens = pre.querySelectorAll(
         'span:not([data-testid="galley-wax-run"]):not([data-testid="galley-selection-ground"])',
       );
@@ -456,21 +384,17 @@ const tokenStyles = (from: number, to: number) =>
     { from, to },
   );
 
-// --graphite is #232322, --wax-ink #3d3416.
 const GRAPHITE = "rgb(35, 35, 34)";
 const WAX_INK = "rgb(61, 52, 22)";
 
 describe("a text selection in the galley (Chromium)", () => {
   it("keeps every selected glyph, in graphite on non-photo blue", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // No element is waxed: the selection is off the wax run.
     const source = '<Slide><Heading size="xl">Say something</Heading></Slide>';
     const select: [number, number] = [source.indexOf("<Heading"), source.indexOf("</Slide>")];
     const result = await measure(source, null, 3, select);
     expect(covered(result, "blue")).toEqual([]);
     expect(result.waxPixels.waxed).toBe(0);
-    // The ink, read per galley token: every token in the range is graphite,
-    // and a component keeps its weight.
     const tokens = await tokenStyles(select[0], select[1]);
     expect(tokens.length).toBeGreaterThan(5);
     expect(new Set(tokens.map((t) => t.color))).toEqual(new Set([GRAPHITE]));
@@ -479,18 +403,14 @@ describe("a text selection in the galley (Chromium)", () => {
 
   it("shows on blue inside the wax run, exactly as wide as its characters", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // The heading is the waxed element; the selection is one word inside it.
     const source = '<Slide><Heading size="xl">Say something</Heading></Slide>';
     const wax: [number, number] = [source.indexOf("<Heading"), source.indexOf("</Slide>")];
     const word = source.indexOf("something");
     const select: [number, number] = [word, word + "something".length];
     const result = await measure(source, wax, 3, select);
-    // Both grounds paint, and neither covers a glyph.
     expect(covered(result, "wax")).toEqual([]);
     expect(covered(result, "blue")).toEqual([]);
 
-    // The blue is painted over the wax, not under it: the blue pixels span
-    // the selected characters, and stop where they do.
     const chars = await page!.evaluate(
       ({ start, end }) => {
         const pre = document.querySelector('pre[data-testid="galley-highlight"]')!;
@@ -512,7 +432,6 @@ describe("a text selection in the galley (Chromium)", () => {
     expect(Math.abs(result.blueBox!.left - chars.left)).toBeLessThan(1);
     expect(Math.abs(result.blueBox!.right - chars.right)).toBeLessThan(1);
 
-    // Ink: graphite on the selected word, the wax's ink on the rest of the run.
     const tokens = await tokenStyles(wax[0], wax[1]);
     const inWord = tokens.filter((t) => t.text === "something");
     expect(inWord.map((t) => [t.color, t.inRun])).toEqual([[GRAPHITE, true]]);
@@ -526,8 +445,6 @@ describe("a text selection in the galley (Chromium)", () => {
     ["out of the run", "something", "/Slide"],
   ] as const)("is one unbroken blue when it crosses %s", async ([, from, to], ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // Split at the run's edge, the selection must not show the run's bleed
-    // between its two halves.
     const source = '<Slide><Heading size="xl">Say something</Heading></Slide>';
     const wax: [number, number] = [source.indexOf("<Heading"), source.indexOf("</Slide>")];
     const select: [number, number] = [source.indexOf(from), source.indexOf(to) + to.length];
@@ -543,7 +460,6 @@ describe("a text selection in the galley (Chromium)", () => {
 
   it("is no taller than the wax run and no wider than its characters", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // The heading is the waxed element; the selection is one word inside it.
     const source = '<Slide><Heading size="xl">Say something</Heading></Slide>';
     const wax: [number, number] = [source.indexOf("<Heading"), source.indexOf("</Slide>")];
     const word = source.indexOf("something");
@@ -557,7 +473,6 @@ describe("a text selection in the galley (Chromium)", () => {
         const pre = document.querySelector('pre[data-testid="galley-highlight"]')!;
         const box = (r: DOMRect) => ({ left: r.left, right: r.right, height: r.height });
         const run = pre.querySelector('[data-testid="galley-wax-run"]')!.getBoundingClientRect();
-        // The selected characters as the galley set them.
         const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
         let offset = 0;

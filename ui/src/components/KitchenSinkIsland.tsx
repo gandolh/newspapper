@@ -1,12 +1,3 @@
-/**
- * The proof sheet.
- *
- * Every primitive and every mark, set once on one board, so a lapse — a
- * rounded corner, a coloured pill, a second treatment for a state that
- * already has a mark — is visible at a glance. Unlinked on purpose: it is
- * QA, not a page of the product.
- */
-
 import { useState } from "react";
 import {
   Button,

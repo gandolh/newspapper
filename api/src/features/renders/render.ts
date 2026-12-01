@@ -22,7 +22,6 @@ import { sseHeaders, sseWrite, sseDone, sseError } from "../../plugins/sse.js";
 const outputPrefix = outputRoot();
 
 export interface RenderRoutesOptions {
-  /** The API's port (`config.port`): the slides name the fonts at `http://localhost:<port>/assets/fonts`. */
   port: number;
 }
 
@@ -34,13 +33,6 @@ function formatCaption(head: Record<string, string>): string | undefined {
 }
 
 export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (fastify, { port }) => {
-  /**
-   * POST /api/posts/:id/render  (SSE)
-   * Compiles the post's `.wzd` markup and renders every slide to JPEG.
-   *
-   * A stream, so no response schema: every reply is a 200 of `text/event-stream`, its outcome in the
-   * events (scripts/conventions.json records the exception). It takes no body.
-   */
   fastify.post("/api/posts/:id/render", { schema: { params: renderParamsSchema } }, async (req, reply) => {
     sseHeaders(reply);
     const { id } = req.params;
@@ -93,8 +85,6 @@ export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (f
         date,
         slidesJson: { title: post.title, theme: post.theme, head },
         caption,
-        // Required: `/uploads/*` is guarded, and the render browser has no
-        // session. This is what lets it read image bytes from disk instead.
         db: db(),
         onProgress: (done, doneTotal) => {
           sseWrite(reply, "progress", { done, total: doneTotal });
@@ -109,8 +99,6 @@ export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (f
 
       const files = result.files.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);
 
-      // The render without its outputDir, a server path no client reads: publish and GET /api/renders
-      // leave it out too.
       const { id, postId, slideCount, optimized, createdAt } = render;
       sseDone(reply, { post, render: { id, postId, slideCount, optimized, createdAt }, files });
     } catch (err) {
@@ -118,12 +106,6 @@ export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (f
     }
   });
 
-  /**
-   * GET /api/posts/:id/export.zip — the latest render's JPEGs + caption.
-   *
-   * Binary, so no response schema (scripts/conventions.json records the exception): a declared 404
-   * would type the reply as JSON only. The 404s go out as `{ error }` all the same.
-   */
   fastify.get("/api/posts/:id/export.zip", { schema: { params: renderParamsSchema } }, async (req, reply) => {
     const { id } = req.params;
     const post = findPost(db(), Number(id));

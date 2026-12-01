@@ -5,19 +5,10 @@ import { errorSchema } from "../../lib/schemas.js";
 import { pingSchema, sourceInputSchema, sourceListSchema, sourceParamsSchema, sourcePatchSchema } from "./schemas.js";
 
 export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
-  /**
-   * GET /api/sources
-   * Each source carries its `category` and the Reader's last refresh outcome
-   * (`lastFetchedAt`, `lastError`).
-   */
   fastify.get("/api/sources", { schema: { response: { 200: sourceListSchema } } }, async (_req, reply) => {
     return reply.send(listSources(db()));
   });
 
-  /**
-   * POST /api/sources  { id, name, rss, enabled?, category? }
-   * A blank or absent category is stored as uncategorized (NULL).
-   */
   fastify.post(
     "/api/sources",
     { schema: { body: sourceInputSchema, response: { 201: sourceListSchema, 409: errorSchema } } },
@@ -44,9 +35,6 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * PUT /api/sources/:id  (partial patch: name, rss, enabled, category)
-   */
   fastify.put(
     "/api/sources/:id",
     {
@@ -70,11 +58,6 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * DELETE /api/sources/:id
-   * Already-saved articles from this source keep their `source_name`
-   * snapshot and stay readable — only `source_id` goes NULL (schema v3 FK).
-   */
   fastify.delete(
     "/api/sources/:id",
     { schema: { params: sourceParamsSchema, response: { 200: sourceListSchema, 404: errorSchema } } },
@@ -92,10 +75,6 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * POST /api/sources/:id/ping
-   * Doubles as the Articles page's "test feed" action.
-   */
   fastify.post(
     "/api/sources/:id/ping",
     { schema: { params: sourceParamsSchema, response: { 200: pingSchema, 404: errorSchema } } },

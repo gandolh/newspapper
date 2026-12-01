@@ -1,6 +1,4 @@
-/** The Reader's Search and Library views share one clipping card. */
 export const CLIPPING = {
-  /** PageHeader brings its own bottom margin; the panel's gap replaces it. */
   panel: "flex flex-col gap-card *:first:mb-0",
   resultList: "flex flex-col gap-snug",
   resultCard: "flex flex-col gap-hair",

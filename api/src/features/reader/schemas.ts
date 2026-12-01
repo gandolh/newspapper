@@ -10,7 +10,6 @@ const itemFields = {
   author: z.string().nullable(),
 };
 
-/** `GET /api/reader/items`: a page of summaries, never an item's HTML. */
 export const feedItemPageSchema = z.object({
   items: z.array(
     z.object({
@@ -25,7 +24,6 @@ export const feedItemPageSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 
-/** `GET /api/reader/items/:id`: one item in full, its HTML included, in the store's key order. */
 export const feedItemSchema = z.object({
   id: itemFields.id,
   sourceId: itemFields.sourceId,
@@ -48,10 +46,6 @@ export const feedItemSchema = z.object({
 const once = "Each query parameter may be given once";
 const limit = "limit must be an integer";
 
-/**
- * `?scope=unread|all&sourceId=&category=&q=&cursor=&limit=`, with the handler's old messages.
- * `category` absent means no filter and blank means uncategorized, so it is passed through as given.
- */
 export const itemQuerySchema = z.object({
   scope: z.enum(["", "unread", "all"], { error: 'scope must be "unread" or "all"' }).optional(),
   sourceId: queryString,
@@ -74,10 +68,6 @@ export const readStateSchema = z.object({ id: z.number(), read: z.boolean() });
 const upToId = "upToId must be a non-negative integer";
 const strings = "sourceId and category must be strings";
 
-/**
- * `POST /api/reader/mark-read  { upToId, sourceId? | category? }`. `category: null` means the
- * uncategorized sources; giving both narrowings is a 400.
- */
 export const markReadSchema = z
   .object(
     {
@@ -93,19 +83,16 @@ export const markReadSchema = z
 
 export const markedSchema = z.object({ marked: z.number() });
 
-/** `GET /api/reader/counts`: unread per source, every source present. */
 export const readerCountsSchema = z.object({
   unread: z.number(),
   all: z.number(),
   unreadBySource: z.record(z.string(), z.number()),
 });
 
-/** `POST /api/reader/items/:id/save  { note? }`: no body saves with no note. */
 export const saveItemSchema = z
   .object({ note: z.string({ error: "note must be a string" }).optional() }, { error: "body must be an object" })
   .nullish();
 
-/** `POST /api/reader/refresh  { sourceId? }`: one source, or every enabled one. */
 export const refreshSchema = z
   .object(
     { sourceId: z.string({ error: "sourceId must be a string" }).optional() },

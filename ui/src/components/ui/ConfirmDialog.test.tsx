@@ -1,8 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * ConfirmDialog's own logic: while `loading` nothing dismisses it (Esc, an
- * outside press, Cancel), and once `loading` ends they do. Found by role and name.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

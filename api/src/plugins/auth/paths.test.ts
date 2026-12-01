@@ -12,7 +12,6 @@ describe("trimBase", () => {
 
 describe("authPaths", () => {
   it("scopes the cookie to the app base, not to <base>/api", () => {
-    // <img src="/newspapper/output/..."> must carry the session; see paths.ts.
     const paths = authPaths({ NEWSPAPPER_BASE: "/newspapper/" });
     expect(paths).toEqual({
       base: "/newspapper",

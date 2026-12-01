@@ -1,14 +1,3 @@
-/**
- * `uploads-route.ts` is what let `/uploads/*` become a guarded route:
- * the render browser carries no session, so it reads `<Image>` bytes from disk
- * through a Playwright route instead of over HTTP. Until this file nothing
- * exercised it, so a glob that stopped matching, or a render call that dropped
- * `db`, would have rendered every production image blank with the suite green.
- *
- * The slide here is what a compiled `<Image>` amounts to: a background whose URL
- * is an absolute `…/uploads/<ref>`. The origin is a port nothing listens on, so
- * the only way red reaches the pixel is the interceptor serving it from disk.
- */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +10,6 @@ import { htmlToJpeg } from "./screenshot.js";
 import { probeChromium, type ChromiumGuard } from "./test-support/chromium.js";
 import { localUploadFile } from "./uploads-route.js";
 
-/** A port nothing listens on: a request that escapes interception just fails. */
 const DEAD_ORIGIN = "http://127.0.0.1:9";
 
 let tmp: string;
@@ -57,7 +45,6 @@ function slide(src: string): string {
   </body></html>`;
 }
 
-/** The centre pixel of a rendered JPEG, as [r, g, b]. */
 async function centre(jpeg: Buffer): Promise<[number, number, number]> {
   const { data, info } = await sharp(jpeg).raw().toBuffer({ resolveWithObject: true });
   const i = (540 * info.width + 540) * info.channels;
@@ -82,7 +69,6 @@ describe("the render browser reads uploads from disk", () => {
 
   it("a ref that names no upload, or a traversal, is not served", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
-    // A real file just outside the store, which a traversal would be aiming at.
     writeFileSync(
       join(tmp, "secret.png"),
       await sharp({

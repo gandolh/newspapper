@@ -1,17 +1,3 @@
-/**
- * Two things a jsdom test cannot see, in real Chromium (the base-ui skill's rule
- * 17; behind the same guard as `SourcePane.wax.test.ts`):
- *
- * - the toast viewport is in a portal, outside the app root, and is in a live
- *   region the screen reader announces from, and an error toast stays until it
- *   is dismissed;
- * - the editor's pane switcher (`Tabs`): arrow keys move the selected tab, and
- *   one pane is on screen at a time.
- *
- * The real `ToastProvider` and `Tabs` are bundled by Vite and mounted in a
- * Chromium page. Skipped with a banner locally if Chromium is missing, a failure
- * under `CI`.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
@@ -126,7 +112,6 @@ describe("the toast portal", () => {
       const host = document.getElementById("host")!;
       return {
         outsideRoot: !!title && !host.contains(title),
-        // A live region above the title: the viewport or the toast's own.
         live: !!title?.closest("[aria-live]"),
         parentOfViewport: title?.closest("[aria-live]")?.parentElement?.tagName ?? null,
       };
@@ -141,10 +126,8 @@ describe("the toast portal", () => {
     await page!.getByRole("button", { name: "Raise error" }).click();
     const error = page!.locator('[role="alertdialog"][data-type="error"]');
     await error.waitFor();
-    // The caller asked for 50 ms; an error ignores it.
     await page!.waitForTimeout(600);
     expect(await error.count()).toBe(1);
-    // Base UI keeps the close button out of the accessibility tree until F6 puts focus in the region.
     await page!.keyboard.press("F6");
     await error.getByRole("button", { name: "Dismiss" }).click();
     await page!.waitForFunction(() => !document.body.textContent?.includes("It broke"));

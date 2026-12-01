@@ -1,17 +1,3 @@
-/**
- * A compiled `TNode` tree carries `<Image>` refs as `backgroundImage:
- * url('/uploads/<ref>')` — a path, not something the render browser can
- * fetch, since `htmlToJpeg` hands Chromium a self-contained HTML string with
- * no origin to resolve a path against.
- *
- * This walks a compiled tree and turns every such reference into the
- * absolute URL the render browser can actually load, via the same
- * `resolveUploadSrc`, built for exactly this: it validates the ref
- * and refuses anything that isn't one (a stray `http://` or `file://` slipped
- * into markup does not get a free pass to an arbitrary origin — it comes out
- * as no image at all).
- */
-
 import type { TNode, TStyle } from "../types.js";
 import { resolveUploadSrc } from "../uploads/index.js";
 

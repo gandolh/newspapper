@@ -1,8 +1,3 @@
-/**
- * Publishing: the manual state change that means "ready to post," and the
- * optimization pass that runs once, the first time a render is published.
- */
-
 import { existsSync } from "node:fs";
 import { findPost, latestRender, markRenderOptimized, setPostStatus } from "../storage/index.js";
 import type { DB } from "../storage/index.js";
@@ -47,8 +42,6 @@ export async function publishPost(db: DB, postId: number): Promise<PublishResult
     throw new Error(`Post ${postId} has not been rendered yet`);
   }
 
-  // Checked up front, before the re-encode scans the directory: otherwise the
-  // scan's ENOENT carried the absolute path out to the caller.
   if (!existsSync(render.outputDir)) {
     throw new OutputDirMissingError();
   }

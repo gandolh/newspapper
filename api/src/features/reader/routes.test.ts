@@ -1,9 +1,3 @@
-/**
- * The Reader's routes, driven through the real app (guard included)
- * against a throwaway DB. Items are seeded with `insertFeedItems`; the one
- * route that fetches, the refresh, is handed an injected fetch and DNS, so no
- * test here reaches the network.
- */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,8 +14,6 @@ const ALPHA_FEED = "https://feeds.example/alpha";
 const BETA_FEED = "https://feeds.example/beta";
 const GAMMA_FEED = "https://feeds.example/gamma";
 
-/** alpha and gamma share a category; beta has none. gamma is disabled, so a
- * refresh never fetches it. */
 const SOURCES = [
   { id: "alpha", name: "Alpha", rss: ALPHA_FEED, enabled: true, category: "News" },
   { id: "beta", name: "Beta", rss: BETA_FEED, enabled: true, category: null },
@@ -63,7 +55,6 @@ afterAll(() => {
 });
 
 beforeEach(async () => {
-  // Replacing the sources cascades their items away; the library goes too.
   db().exec("DELETE FROM articles");
   saveSources(SOURCES, db());
   fetchSpy.mockClear();
@@ -84,11 +75,9 @@ interface Seed {
   slug: string;
   title?: string;
   html?: string;
-  /** Minutes past 2026-10-01T00:00Z, so order is deterministic. */
   at: number;
 }
 
-/** Store items for a source, as a refresh would. Returns their ids by slug. */
 function seed(sourceId: string, items: Seed[]): Record<string, number> {
   insertFeedItems(
     db(),
@@ -119,7 +108,6 @@ async function list(query = ""): Promise<FeedItemPage> {
 
 const titles = (page: FeedItemPage) => page.items.map((i) => i.title);
 
-/** The SSE frames of a finished stream, in order. */
 function events(body: string): { event: string; data: unknown }[] {
   return body
     .split("\n\n")
@@ -144,7 +132,6 @@ describe("GET /api/reader/items", () => {
     seed("alpha", [{ slug: "marked", html: '<p class="np-marker">Body <em>html</em></p>', at: 1 }]);
     const res = await call("GET", "/api/reader/items");
     expect(res.statusCode).toBe(200);
-    // On the raw text: neither spelling of the field, nor the markup itself.
     expect(res.body).not.toContain("content_html");
     expect(res.body).not.toContain("contentHtml");
     expect(res.body).not.toContain("np-marker");
@@ -152,8 +139,6 @@ describe("GET /api/reader/items", () => {
     const [summary] = res.json<FeedItemPage>().items;
     expect(summary).toMatchObject({ title: "marked", excerpt: "Body html", read: false });
 
-    // The control: the same item in full does carry it, so the assertions
-    // above are looking at the field's real name.
     const full = await call("GET", `/api/reader/items/${summary.id}`);
     expect(full.body).toContain("contentHtml");
     expect(full.json<FeedItem>().contentHtml).toBe('<p class="np-marker">Body <em>html</em></p>');
@@ -279,7 +264,6 @@ describe("POST /api/reader/mark-read", () => {
     ]);
     const loaded = await list();
     const upToId = Math.max(...loaded.items.map((i) => i.id));
-    // A refresh lands between loading the list and pressing "Mark all read".
     seed("alpha", [{ slug: "late", at: 0 }]);
 
     const res = await call("POST", "/api/reader/mark-read", { upToId });
@@ -357,14 +341,12 @@ describe("POST /api/reader/items/:id/save", () => {
     expect(item.saved).toBe(true);
     expect(item.articleId).toBe(article.id);
 
-    // A second save returns the same article, note untouched.
     const second = await call("POST", `/api/reader/items/${ids["keep"]}/save`, { note: "other" });
     expect(second.json<Article>().id).toBe(article.id);
     expect(second.json<Article>().note).toBe("for the budget post");
     const library = (await call("GET", "/api/articles?sourceId=alpha")).json<Article[]>();
     expect(library).toHaveLength(1);
 
-    // The note is edited on the article, and the library shows the edit.
     const patched = await call("PATCH", `/api/articles/${article.id}`, { note: "changed my mind" });
     expect(patched.statusCode).toBe(200);
     expect(patched.json<Article>().note).toBe("changed my mind");
@@ -399,7 +381,6 @@ describe("POST /api/reader/refresh (SSE)", () => {
     });
     const progress = stream.slice(0, -1);
     expect(progress.every((e) => e.event === "progress")).toBe(true);
-    // Sources run concurrently, so only each source's own order is fixed.
     expect(progress.map((e) => e.data)).toEqual(
       expect.arrayContaining([
         { sourceId: "alpha", status: "fetching" },
@@ -409,11 +390,9 @@ describe("POST /api/reader/refresh (SSE)", () => {
       ]),
     );
     expect(progress).toHaveLength(4);
-    // The disabled source is never fetched.
     expect(fetchSpy.mock.calls.map(([url]) => String(url)).sort()).toEqual([ALPHA_FEED, BETA_FEED].sort());
     expect(titles(await list())).toEqual(["Fresh two", "Fresh one"]);
 
-    // The failing source is marked on its row, for the rail.
     const sources = (await call("GET", "/api/sources")).json<
       Array<{
         id: string;
@@ -469,16 +448,13 @@ describe("the background loop", () => {
       expect(vi.getTimerCount()).toBeGreaterThan(0);
       expect(fetchSpy).not.toHaveBeenCalled();
 
-      // The first run waits 15 s after boot, then fetches the enabled feeds.
       await vi.advanceTimersByTimeAsync(15_000);
       await vi.waitFor(() => expect(db().prepare("SELECT COUNT(*) AS n FROM feed_items").get()).toEqual({ n: 2 }));
       expect(fetchSpy).toHaveBeenCalledTimes(2);
-      // The next run's timer is pending: the control for the count below.
       await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
 
       await looped.close();
       expect(vi.getTimerCount()).toBe(0);
-      // Nothing runs again, however long the process lives.
       await vi.advanceTimersByTimeAsync(2 * 60 * 60_000);
       expect(fetchSpy).toHaveBeenCalledTimes(2);
     } finally {

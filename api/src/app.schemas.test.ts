@@ -1,9 +1,3 @@
-/**
- * Every response schema the app declares is transform-free. The zod type provider encodes a reply with
- * its schema, so a `.transform()` or a pipe (`z.preprocess` is one) can't run backwards: it fails every
- * reply on that route with a 500. Input schemas may transform; this reads only the ones Fastify compiles
- * for replies, by wrapping the serializer compiler buildApp sets.
- */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,10 +19,8 @@ vi.mock("@fastify/type-provider-zod", async (importOriginal) => {
   };
 });
 
-/** The kinds of zod schema that can't encode: each runs one way only. */
 const ONE_WAY = new Set(["transform", "pipe"]);
 
-/** Every one-way node inside a zod schema, by its path: `["items.[].excerpt (transform)"]`. */
 function oneWayNodes(schema: unknown, path = "reply"): string[] {
   if (typeof schema !== "object" || schema === null || !("_zod" in schema)) return [];
   const def = (schema as { _zod: { def: Record<string, unknown> } })._zod.def;
@@ -64,8 +56,6 @@ describe("the response schemas", () => {
     const app = await buildTestApp();
     await app.ready();
     await app.close();
-    // The control: all 31 JSON routes' replies were compiled (Fastify adds a HEAD beside each GET),
-    // so the walk below reached every one. The other 6 routes stream or send files (Q53).
     const routes = new Set(compiled.filter((route) => route.method !== "HEAD").map((r) => `${r.method} ${r.url}`));
     expect(routes.size).toBe(31);
     const oneWay = compiled.flatMap((route) =>

@@ -1,7 +1,3 @@
-/**
- * `GET /api/renders` points the grid at the run's small thumbnail,
- * and falls back to the first slide for runs made before thumbnails existed.
- */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,15 +65,11 @@ describe("GET /api/renders thumbnails", () => {
   });
 });
 
-/** The session's cookie on every request, as the other route tests send it. */
 async function inject(opts: InjectOpts) {
   const { cookies, ...rest } = opts;
   return app.inject({ ...rest, cookies: { ...session, ...cookies } });
 }
 
-// =========================================================================
-// Renders — the post library's thumbnail + "can this be exported" source
-// =========================================================================
 describe("GET /api/renders", () => {
   it("returns an array", async () => {
     const res = await inject({ method: "GET", url: "/api/renders" });
@@ -104,9 +96,6 @@ describe("GET /api/renders", () => {
   });
 });
 
-// =========================================================================
-// Export.zip — 404 when draft
-// =========================================================================
 describe("GET /api/posts/:id/export.zip", () => {
   it("404 for non-existent post", async () => {
     const res = await inject({ method: "GET", url: "/api/posts/999999/export.zip" });
@@ -114,7 +103,6 @@ describe("GET /api/posts/:id/export.zip", () => {
   });
 
   it("404 for a draft post (not rendered)", async () => {
-    // Create an article first
     const artRes = await inject({
       method: "POST",
       url: "/api/articles",

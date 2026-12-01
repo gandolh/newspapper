@@ -1,11 +1,3 @@
-/**
- * Render orchestration: HTML strings → JPEGs → output directory + ZIP export.
- *
- * Re-exports all public symbols from the render sub-modules so callers can
- * import everything from '@newspapper/core/render' (or directly from the
- * core barrel at '@newspapper/core').
- */
-
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { zipSync } from "fflate";
@@ -14,8 +6,6 @@ import { DEFAULT_JPEG_QUALITY, htmlToJpeg } from "./screenshot.js";
 import type { DB } from "../storage/db.js";
 import { reserveOutputDir, writeRun } from "./output.js";
 import { rmSync } from "node:fs";
-
-// ---- Public types ----
 
 export interface RenderedRun {
   /** Absolute path to the output directory. */
@@ -33,7 +23,6 @@ export interface RenderedRun {
  */
 export const THUMB_FILE = "thumb.jpg";
 
-/** 2x the grid's 104 px cell, so it is sharp on a high-DPR screen. */
 const THUMB_SIZE = 220;
 
 /**
@@ -69,9 +58,6 @@ export interface RenderSlidesOptions {
   db?: DB;
 }
 
-// ---- Orchestration ----
-
-/** Zero-padded slide filename: slide-01.jpg, slide-02.jpg, … */
 function slideFileName(index: number, total: number): string {
   const width = Math.max(2, String(total).length);
   return `slide-${String(index).padStart(width, "0")}.jpg`;
@@ -86,7 +72,6 @@ function slideFileName(index: number, total: number): string {
  * progress events.
  */
 export async function renderSlides(html: string[], opts: RenderSlidesOptions): Promise<RenderedRun> {
-  // Reserved (created) now, not at write time: see `reserveOutputDir`.
   const dir = reserveOutputDir(opts.date, opts.outputRoot);
   const quality = opts.quality ?? DEFAULT_JPEG_QUALITY;
 
@@ -98,7 +83,6 @@ export async function renderSlides(html: string[], opts: RenderSlidesOptions): P
       opts.onProgress?.(i + 1, html.length);
     }
   } catch (err) {
-    // A failed render must not leave its reserved, empty directory behind.
     rmSync(dir, { recursive: true, force: true });
     throw err;
   }
@@ -115,8 +99,6 @@ export async function renderSlides(html: string[], opts: RenderSlidesOptions): P
   await writeRun(dir, outputFiles);
 
   const writtenFiles = outputFiles.map((f) => join(dir, f.name));
-  // Once, here, rather than per grid load. A thumbnail is a convenience: if it
-  // fails, the grid falls back to the first slide, so the render still stands.
   let thumb: string | undefined;
   if (jpegBuffers[0]) {
     try {
@@ -129,8 +111,6 @@ export async function renderSlides(html: string[], opts: RenderSlidesOptions): P
   return { dir, files: writtenFiles, ...(thumb ? { thumb } : {}) };
 }
 
-// ---- ZIP export ----
-
 /**
  * Build a ZIP archive of every file inside `dir` and return the Buffer.
  * Uses fflate's synchronous zipSync — suitable for typical run sizes (<10 MB).
@@ -139,15 +119,12 @@ export async function zipRun(dir: string): Promise<Buffer> {
   const entries = readdirSync(dir);
   const zipInput: Record<string, Uint8Array> = {};
   for (const name of entries) {
-    // The grid thumbnail is the app's, not part of the post being exported.
     if (name === THUMB_FILE) continue;
     const data = readFileSync(join(dir, name));
     zipInput[name] = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   }
   return Buffer.from(zipSync(zipInput));
 }
-
-// ---- Re-exports ----
 
 export { getBrowser, closeBrowser } from "./browser.js";
 export { htmlToPng, htmlToJpeg, DEFAULT_JPEG_QUALITY } from "./screenshot.js";

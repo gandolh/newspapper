@@ -21,20 +21,11 @@ import {
 import { api, sse } from "@/lib/api";
 import { withBase } from "@/lib/base";
 import type { PostStatus, PostSummary } from "@/lib/types";
-// The flat file: a grid of boards, not a list (DESIGN.md section 5). Every board is the same board: the artwork
-// waxed at the top inside crop marks, then one rigid label block under it, and the marks do all the differentiating.
 
-/**
- * The editor URL for a post. A plain `<a>`, not the router's `<Link>`: the
- * editor reads `?post=` when it mounts, so this is a full page load. It still
- * has to carry the base, or under `/newspapper/` it leaves the app for the
- * origin root. Thumbnails (`/output/…`) need the base for the same reason.
- */
 export function postHref(id: number): string {
   return withBase(`/?post=${id}`);
 }
 
-/** The latest render of one post, as `GET /api/renders` reports it. */
 interface RenderSummary {
   id: number;
   postId: number;
@@ -42,13 +33,11 @@ interface RenderSummary {
   optimized: boolean;
   createdAt: string;
   files: string[];
-  /** A small thumbnail, or the first slide for older runs. */
   thumb: string | null;
 }
 
 type StatusFilter = "all" | PostStatus;
 
-/** The keyword row's "no filter" chip. Not a keyword — `null` on the wire. */
 const ALL_KEYWORDS = "\u0000all";
 
 const STATUS_OPTIONS = [
@@ -278,7 +267,6 @@ function PostsPage() {
           >
             {posts.map((post) => {
               const render = renders.get(post.id);
-              // The render's 220 px thumbnail, not the full 1080 px slide.
               const thumb = render?.thumb ?? null;
               const rendered = (render?.files.length ?? 0) > 0;
               const isRendering = renderingId === post.id;

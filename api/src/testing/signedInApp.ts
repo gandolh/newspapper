@@ -16,17 +16,6 @@ export interface InjectOpts {
   cookies?: Record<string, string>;
 }
 
-/**
- * For a test file of route tests: a scratch database for the whole file, and before each test a fresh
- * app with a signed-in session, closed after it. Every `/api/*` route is behind the session guard, so
- * each test mints a real local session on the app's own accounts and replays its cookie: the **real**
- * guard still runs, and nothing about it is stubbed. Call it once, at the top of the file.
- *
- *     const { inject } = useSignedInApp();
- *     it("lists the posts", async () => {
- *       expect((await inject({ method: "GET", url: "/api/posts" })).statusCode).toBe(200);
- *     });
- */
 export function useSignedInApp() {
   let tmpDir = "";
   let app: Awaited<ReturnType<typeof buildTestApp>> | undefined;

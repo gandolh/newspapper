@@ -1,18 +1,3 @@
-/**
- * The preview's compile: core's compile, with a breadcrumb on every node.
- *
- * The preview runs the *same* component library, the same context factory and
- * the same style resolution the Chromium renderer runs — importing them from
- * `@newspapper/core/wizard`, which is browser-safe by construction. The only
- * thing added here is a source offset stamped into each produced `TNode`, so a
- * click in the preview can name the element it came from.
- *
- * The offset rides in the node's own style map rather than a side table
- * because `Row` clones its children's styles, which a `Map` keyed on node
- * identity would not survive. `compileTraced.test.ts` asserts the tree is
- * identical to `compile()`'s once the stamp is removed.
- */
-
 import {
   baseContext,
   lint,
@@ -27,14 +12,12 @@ import {
 } from "@newspapper/core/wizard";
 import type { TNode, TStyle, Theme } from "@newspapper/core/templates";
 
-/** Custom-property name, so it resolves to an inert CSS declaration if it leaks. */
 export const WZD_SRC_KEY = "--wzd-src";
 
 export interface TracedCompile {
   slides: TNode[];
   head: Record<string, string>;
   diagnostics: WzdDiagnostic[];
-  /** Set when the theme itself cannot drive the component library at all. */
   themeError: string | null;
 }
 
@@ -57,13 +40,11 @@ function tracedChildren(nodes: readonly WzdNode[], ctx: WzdRenderContext): TNode
   return out;
 }
 
-/** The source offset a node was stamped with, or null for a node core produced. */
 export function sourceOffsetOf(node: TNode): number | null {
   const raw = node.style?.[WZD_SRC_KEY];
   return typeof raw === "number" ? raw : null;
 }
 
-/** The node's style with the stamp removed — what `resolveStyle` must see. */
 export function styleWithoutStamp(node: TNode): TStyle {
   if (!node.style || !(WZD_SRC_KEY in node.style)) return node.style ?? {};
   const copy: TStyle = { ...node.style };

@@ -1,16 +1,3 @@
-/**
- * Every visual edit, as a pure `source -> source` function.
- *
- * The markup text is the single source of truth, so an edit is: parse, mutate
- * the tree, print it back through the formatter. Nothing here holds state and
- * nothing writes text by hand — the result of any of these is exactly what a
- * person would have typed, because the formatter is what typed it.
- *
- * A source that does not parse is returned unchanged: the visual panes are
- * disabled while the document is broken, and a broken document must never be
- * silently rewritten.
- */
-
 import {
   format,
   formatDocument,
@@ -32,18 +19,10 @@ const ZERO: WzdLoc = {
   end: { offset: 0, line: 1, column: 1 },
 };
 
-/**
- * `<` cannot appear in `.wzd` text and the formatter owns line breaks, so text
- * arriving from an input is flattened before it reaches the tree.
- */
 export function sanitizeText(value: string): string {
   return value.replace(/</g, "").replace(/\s+/g, " ").trim();
 }
 
-/**
- * A prop value is delimited by `"` or `'`; a value carrying both cannot be
- * written in `.wzd` at all, so the double quotes give way.
- */
 export function sanitizeAttrValue(value: string): string {
   const flat = value.replace(/\s+/g, " ").trim();
   return flat.includes('"') && flat.includes("'") ? flat.replace(/"/g, "'") : flat;
@@ -80,7 +59,6 @@ export function makeElement(type: string, props: Record<string, string> = {}, ch
   };
 }
 
-/** The element a palette drop inserts — enough content to be visible at once. */
 export function starterElement(name: string): WzdElement {
   switch (name) {
     case "Slide":
@@ -118,22 +96,12 @@ export function starterElement(name: string): WzdElement {
   }
 }
 
-/**
- * Parse, mutate, reprint. `mutate` returns false to abandon the edit, in which
- * case the source comes back untouched.
- */
 export function applyEdit(source: string, mutate: (doc: WzdDocument) => boolean): string {
   const parsed = parse(source);
   if (parsed.errors.length) return source;
   if (!mutate(parsed.doc)) return source;
-  // Reformatting the printed text guarantees the result is canonical even when
-  // a mutation produced something the printer prints differently on a second pass.
   return format(formatDocument(parsed.doc));
 }
-
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
 
 function propInsertIndex(el: WzdElement, name: string): number {
   const order = Object.keys(getComponentSpec(el.type)?.props ?? {});
@@ -161,7 +129,6 @@ function writeProp(el: WzdElement, name: string, value: string | null): void {
   el.props[name] = clean;
 }
 
-/** Set a prop, or remove it when `value` is null or empty. */
 export function setProp(source: string, path: WzdPath, name: string, value: string | null): string {
   return applyEdit(source, (doc) => {
     const el = elementAtPath(doc, path);
@@ -171,11 +138,6 @@ export function setProp(source: string, path: WzdPath, name: string, value: stri
   });
 }
 
-// ---------------------------------------------------------------------------
-// Text content
-// ---------------------------------------------------------------------------
-
-/** Replace an element's text content. Only meaningful for `children: 'text'`. */
 export function setTextContent(source: string, path: WzdPath, value: string): string {
   return applyEdit(source, (doc) => {
     const el = elementAtPath(doc, path);
@@ -186,11 +148,6 @@ export function setTextContent(source: string, path: WzdPath, value: string): st
   });
 }
 
-// ---------------------------------------------------------------------------
-// Structure
-// ---------------------------------------------------------------------------
-
-/** Insert `node` as child `index` of the element at `parentPath`. */
 export function insertNode(source: string, parentPath: WzdPath, index: number, node: WzdNode): string {
   return applyEdit(source, (doc) => {
     const siblings = childrenAt(doc, parentPath);
@@ -235,10 +192,6 @@ export function duplicateNode(source: string, path: WzdPath): string {
   });
 }
 
-/**
- * Move a node into a slot. `toIndex` is a slot between the target's existing
- * children — the only kind of drop this editor has, because the layout is flow.
- */
 export function moveNode(source: string, from: WzdPath, toParent: WzdPath, toIndex: number): string {
   if (!from.length) return source;
   if (isAncestorPath(from, toParent) || from.join() === toParent.join()) return source;
@@ -260,23 +213,17 @@ export function moveNode(source: string, from: WzdPath, toParent: WzdPath, toInd
   });
 }
 
-/** Move a node one slot earlier or later among its siblings. */
 export function nudgeNode(source: string, path: WzdPath, delta: -1 | 1): string {
   if (!path.length) return source;
   const index = path[path.length - 1];
   return moveNode(source, path, path.slice(0, -1), delta < 0 ? index - 1 : index + 2);
 }
 
-// ---------------------------------------------------------------------------
-// <head>
-// ---------------------------------------------------------------------------
-
 function headElement(doc: WzdDocument): WzdElement | null {
   const found = doc.children.find((n) => isElement(n) && n.type === "head");
   return found ? (found as WzdElement) : null;
 }
 
-/** Set a `<head>` field, creating `<head>` and the field element as needed. */
 export function setHeadField(source: string, field: string, value: string): string {
   return applyEdit(source, (doc) => {
     const clean = sanitizeText(value);
@@ -311,10 +258,6 @@ export function setHeadField(source: string, field: string, value: string): stri
   });
 }
 
-/**
- * Where `moveNode` will leave the node — the same index adjustment it makes,
- * so the editor can keep the moved node selected.
- */
 export function movedPath(from: WzdPath, toParent: WzdPath, toIndex: number): WzdPath {
   let at = toIndex;
   if (from.slice(0, -1).join() === toParent.join()) {

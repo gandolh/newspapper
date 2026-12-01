@@ -1,18 +1,3 @@
-/**
- * Guards ui/src/lib/types.ts against drifting from core/src/types.ts.
- *
- * The UI keeps a hand-maintained copy of the shared types (see
- * corpus/wiki/decisions-engineering.md "The UI keeps its own copy of the
- * shared types") because importing @newspapper/core's raw .ts fights the
- * Astro production build. That entry used to claim a guard test already
- * enforced the copy; none existed, and the mirror drifted for months. This is
- * that test: it parses both files with the TypeScript compiler and fails if
- * an exported type/interface is missing, extra, or structurally different.
- *
- * `ScrapedArticle` is the one mirrored type that doesn't live in
- * core/src/types.ts — it's exported from core/src/scrape/index.ts — so it's
- * checked separately against that file instead of the main core/ui diff.
- */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -22,27 +7,10 @@ const uiTypesPath = fileURLToPath(new URL("./types.ts", import.meta.url));
 const coreTypesPath = fileURLToPath(new URL("../../../core/src/types.ts", import.meta.url));
 const coreScrapePath = fileURLToPath(new URL("../../../core/src/scrape/index.ts", import.meta.url));
 
-// Node-side types (only meaningful to the Node interpreter/theme loader)
-// intentionally do not appear in the browser-facing mirror. (`UserRecord`, the
-// password-hash type, was here until the Ward move deleted it from core.)
 const CORE_ONLY = new Set(["Theme", "RenderTemplateOptions"]);
 
-// Mirrored from a core module other than types.ts — checked against that
-// module directly rather than against the core/types.ts ↔ ui diff.
 const MIRRORED_FROM_SCRAPE = new Set(["ScrapedArticle"]);
 
-/**
- * Print one declaration as a comparable shape.
- *
- * The declaration is re-emitted from the AST, so indentation, line breaks and
- * member separators are already normalized away — but TypeScript's printer
- * re-uses the *original source text* for literals, so a string-literal union
- * carries whatever quote character the file happens to use. That made this
- * guard sensitive to formatting: reformat one side and not the other and every
- * union type mismatches. `'a' | 'b'` and `"a" | "b"` are the same type, so the
- * quote character is normalized out here. Nothing else about a
- * declaration's text is allowed to matter.
- */
 function shapeOf(stmt: ts.Node, sf: ts.SourceFile, printer: ts.Printer): string {
   return printer.printNode(ts.EmitHint.Unspecified, stmt, sf).replace(/"/g, "'").replace(/\s+/g, " ").trim();
 }

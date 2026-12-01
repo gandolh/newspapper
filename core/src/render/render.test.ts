@@ -1,12 +1,3 @@
-/**
- * Tests for the render service:
- *   - htmlToJpeg (Playwright / Chromium)
- *   - nextOutputDir
- *   - renderSlides (orchestration)
- *   - writeRun (stale-PNG cleanup)
- *   - zipRun
- */
-
 import { describe, it, expect, afterAll } from "vitest";
 import { mkdtemp, rm, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,20 +9,13 @@ import { nextOutputDir, reserveOutputDir, writeRun } from "./output.js";
 import { renderSlides, zipRun, THUMB_FILE } from "./index.js";
 import { probeChromium } from "./test-support/chromium.js";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 
-/** Scan JPEG markers for SOF0/SOF2 to read width/height. */
 function parseJpegDimensions(buf: Buffer): { width: number; height: number } {
-  let offset = 2; // skip SOI (0xFFD8)
+  let offset = 2;
   while (offset < buf.length) {
     if (buf[offset] !== 0xff) throw new Error("Malformed JPEG marker");
     const marker = buf[offset + 1];
-    // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15 all carry dimensions
-    // in the same layout; standard baseline/progressive JPEGs use C0 or C2.
     if (marker === 0xc0 || marker === 0xc2) {
       const height = buf.readUInt16BE(offset + 5);
       const width = buf.readUInt16BE(offset + 7);
@@ -43,17 +27,9 @@ function parseJpegDimensions(buf: Buffer): { width: number; height: number } {
   throw new Error("No SOF marker found");
 }
 
-// ---------------------------------------------------------------------------
-// Browser availability guard
-// ---------------------------------------------------------------------------
-
 const chromium = await probeChromium("render.test", "the rendered JPEG bytes");
 
 afterAll(() => chromium.close());
-
-// ---------------------------------------------------------------------------
-// htmlToJpeg
-// ---------------------------------------------------------------------------
 
 describe("htmlToJpeg", () => {
   it("returns a JPEG with 1080×1080 dimensions", async (ctx) => {
@@ -86,8 +62,6 @@ describe("htmlToJpeg", () => {
   it("a lower quality produces a smaller file for the same image", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
 
-    // A busy gradient so JPEG quality actually affects size (a flat fill
-    // compresses to roughly the same size at any quality).
     const html =
       '<html><body style="margin:0"><div style="width:600px;height:600px;' +
       'background:repeating-linear-gradient(45deg,#a2391a,#1a3ba2 3px,#2f9e44 6px,#f2b705 9px)">' +
@@ -99,10 +73,6 @@ describe("htmlToJpeg", () => {
     expect(low.length).toBeLessThan(high.length);
   });
 });
-
-// ---------------------------------------------------------------------------
-// nextOutputDir
-// ---------------------------------------------------------------------------
 
 describe("reserveOutputDir", () => {
   it("two reservations with nothing written between them get distinct, existing dirs", async () => {
@@ -121,7 +91,6 @@ describe("reserveOutputDir", () => {
   it("skips a number another writer took after the scan", async () => {
     const tmpRoot = await mkdtemp(join(tmpdir(), "rod-race-"));
     try {
-      // `nextOutputDir` would say -1; someone creates it first.
       expect(nextOutputDir("2024-01-15", tmpRoot)).toMatch(/-1$/);
       const { mkdirSync } = await import("node:fs");
       mkdirSync(join(tmpRoot, "2024-01-15-1"));
@@ -171,7 +140,6 @@ describe("nextOutputDir", () => {
   it("increments past existing dirs", async () => {
     const tmpRoot = await mkdtemp(join(tmpdir(), "nod-existing-"));
     try {
-      // Create two existing run dirs for the same date.
       await import("node:fs").then(({ mkdirSync }) => {
         mkdirSync(join(tmpRoot, "2024-01-15-1"));
         mkdirSync(join(tmpRoot, "2024-01-15-2"));
@@ -204,7 +172,6 @@ describe("nextOutputDir", () => {
         mkdirSync(join(tmpRoot, "2024-01-14-99"));
       });
 
-      // Different date — should still start at -1.
       const dir = nextOutputDir("2024-01-15", tmpRoot);
       expect(dir).toMatch(/2024-01-15-1$/);
     } finally {
@@ -212,10 +179,6 @@ describe("nextOutputDir", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// writeRun
-// ---------------------------------------------------------------------------
 
 describe("writeRun", () => {
   it("removes stale .png files already sitting in the target directory", async () => {
@@ -235,10 +198,6 @@ describe("writeRun", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// renderSlides
-// ---------------------------------------------------------------------------
 
 describe("renderSlides", () => {
   it("creates slide-01.jpg, slide-02.jpg, slides.json, caption.txt and fires progress", async (ctx) => {
@@ -261,13 +220,11 @@ describe("renderSlides", () => {
         onProgress: (done, total) => progressCalls.push([done, total]),
       });
 
-      // Progress called twice (once per slide).
       expect(progressCalls).toEqual([
         [1, 2],
         [2, 2],
       ]);
 
-      // Output dir exists, with JPEGs only.
       const entries = await readdir(result.dir);
       expect(entries).toContain("slide-01.jpg");
       expect(entries).toContain("slide-02.jpg");
@@ -275,7 +232,6 @@ describe("renderSlides", () => {
       expect(entries).toContain("caption.txt");
       expect(entries.some((n) => n.endsWith(".png"))).toBe(false);
 
-      // files array contains absolute paths in the right order.
       expect(result.files[0]).toMatch(/slide-01\.jpg$/);
       expect(result.files[1]).toMatch(/slide-02\.jpg$/);
     } finally {
@@ -305,10 +261,6 @@ describe("renderSlides", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// zipRun
-// ---------------------------------------------------------------------------
-
 describe("zipRun", () => {
   it("round-trips file names through a ZIP archive", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
@@ -327,7 +279,6 @@ describe("zipRun", () => {
 
       const zipBuf = await zipRun(dir);
 
-      // Unzip and check file names.
       const unzipped = unzipSync(new Uint8Array(zipBuf));
       const names = Object.keys(unzipped).sort();
 
@@ -366,7 +317,6 @@ describe("the grid thumbnail", () => {
       const slideBytes = statSync(join(run.dir, "slide-01.jpg")).size;
       const thumbBytes = statSync(run.thumb!).size;
       expect(thumbBytes * 5).toBeLessThan(slideBytes);
-      // Not in the run's file list, and not in the export.
       expect(run.files.some((f) => f.endsWith(THUMB_FILE))).toBe(false);
       const names = Object.keys(unzipSync(new Uint8Array(await zipRun(run.dir))));
       expect(names).not.toContain(THUMB_FILE);

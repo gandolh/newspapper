@@ -1,14 +1,3 @@
-/**
- * The tray and, on a phone, the bottom bar.
- *
- * The tray is the top of the paper band: the wordmark, the four places (each an icon and its label), and the
- * session. The current place is the one pulled forward: board ground and a 2px graphite rule under it. Below 860px
- * the tray thins to a 48px bar (wordmark, API state, Sign out) and the four places move to the bottom bar
- * (`BottomBar`), 64px with the same labels, so a place is always named and never reached by recognising a shape.
- *
- * It is rendered by the layout above every route, so navigation swaps the sheet under it and never unmounts it. The
- * health probe keeps running for the life of the tab.
- */
 import { ApiHealthDot } from "./ApiHealthDot";
 import { SessionMenu } from "./auth/SessionMenu";
 import { Icon, type IconName } from "./ui";
@@ -73,7 +62,6 @@ export function Sidebar() {
   );
 }
 
-/** The phone's four places: 64px, plus the gesture inset, the same labels as the tray. */
 export function BottomBar() {
   const isActive = useIsActive();
 

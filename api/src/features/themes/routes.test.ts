@@ -1,14 +1,8 @@
-/**
- * The themes route, through the whole app (guard included), with a signed-in session.
- */
 import { describe, expect, it } from "vitest";
 import { useSignedInApp } from "../../testing/signedInApp.js";
 
 const { inject } = useSignedInApp();
 
-// =========================================================================
-// Themes
-// =========================================================================
 describe("GET /api/themes", () => {
   it("returns array with warm-industrial-1", async () => {
     const res = await inject({ method: "GET", url: "/api/themes" });

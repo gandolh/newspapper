@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Opening `/?post=<id>` for a post that no longer exists must fetch it once,
- * say the post is gone, and leave the editor on a blank document. Fetching it
- * again whenever the failure toast appeared froze the page.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

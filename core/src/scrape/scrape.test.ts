@@ -3,7 +3,6 @@ import { searchArticles, pingSource } from "./index.js";
 import type { SourceConfig } from "../types.js";
 import type { RssItem } from "./rss.js";
 
-// Mock rss-parser and fetchBody so we don't hit the network
 vi.mock("./rss.js", () => ({
   fetchFeed: vi.fn(),
 }));
@@ -227,7 +226,6 @@ describe("searchArticles runs sources concurrently", () => {
     const result = await searchArticles(six, { keywords: ["climate"] });
     const elapsed = Date.now() - started;
     expect(result.articles).toHaveLength(6);
-    // Sequential was 6 × 300 ms = 1800 ms; 4 at a time is two rounds, ~600 ms.
     expect(elapsed).toBeLessThan(1200);
   });
 
@@ -236,7 +234,6 @@ describe("searchArticles runs sources concurrently", () => {
     const { fetchBody } = await import("./body.js");
     vi.mocked(fetchBody).mockResolvedValue("");
     vi.mocked(fetchFeed).mockImplementation(async (url: string) => {
-      // Later sources answer first, to shake the completion order.
       await delay(url.includes("s0") ? 60 : 10);
       if (url.includes("s3")) throw new Error("feed down");
       return [makeItem(`climate story`, `${url}/a`)];
@@ -247,10 +244,6 @@ describe("searchArticles runs sources concurrently", () => {
       onProgress: (e) => progress.push(`${e.sourceId}:${e.status}`),
     });
     expect(result.errors).toEqual([{ sourceId: "s3", error: "feed down" }]);
-    // Exactly what the sequential search produced for these ties, even though
-    // s0 now finishes last: results are joined in source order before the
-    // (unchanged) sort. That comparator returns -1 for equal dates, so ties come
-    // out reversed; it is locked ranking behaviour, and not this test's to change.
     expect(result.articles.map((a) => a.sourceId)).toEqual(["s5", "s4", "s2", "s1", "s0"]);
     for (const s of six) expect(progress).toContain(`${s.id}:fetching`);
     expect(progress).toContain("s3:error");

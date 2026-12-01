@@ -1,19 +1,10 @@
-/* The app's one stylesheet. Newspapper's own token names, in Tailwind's namespaces (the chrome is a paste-up
-   board: closed palette, zero radius, one 26px grid). The measured system is DESIGN.md at the repo root.
-
-   The 1080² artwork is a different design system entirely (assets/design-systems/warm-industrial-*.json) and
-   none of this reaches it: the canvas resets what it inherits (see SlideCanvas.tsx), and a test compares it with
-   the render (previewParity.chromium.test.ts). */
 @layer theme, base, components, utilities;
 
-/* No Preflight: the reset below is the render's own reset (core/src/templates/interpreter.ts), ported unchanged. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-/* The vendored Ward copy is not the app's. */
 @source not "../../vendor";
 
-/* ---- Chrome faces: Archivo (variable wdth 62–125 / wght 100–900) ---- */
 @font-face {
   font-family: "Archivo";
   font-style: normal;
@@ -48,7 +39,6 @@
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ---- Galley face: Spline Sans Mono (variable wght 300–700) ---- */
 @font-face {
   font-family: "Spline Sans Mono";
   font-style: normal;
@@ -70,11 +60,6 @@
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ---- Slide face: Inter. ARTWORK ONLY.
-   Declared here so the preview canvas sets the same type the Chromium
-   renderer does. It is applied in exactly one place —
-   the slide canvas (`editor/preview/SlideCanvas.tsx`) — and must never be
-   referenced by the chrome (DESIGN.md, The Width-Not-Family Rule). ---- */
 @font-face {
   font-family: "Inter";
   font-weight: 400;
@@ -118,18 +103,12 @@
   src: url("/fonts/Inter-Black.ttf") format("truetype");
 }
 
-/* The chrome is light by default; the Light / Dark / System switch sets data-theme on <html> (appearance.ts). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* The Reader's three panes stack below 1100px; no Tailwind breakpoint is that width. NARROW_QUERY in
-   ReaderIsland.tsx says the same number. */
 @custom-variant reader-narrow (@media (max-width: 1099px));
 
-/* The phone layout: the tray becomes a bottom bar and the editor shows one pane at a time. The comps switch at a
-   page width of 860px. NARROW_QUERY in layouts/App.tsx says the same number. */
 @custom-variant phone (@media (max-width: 859px));
 
-/* Only the chrome's closed system exists: a component using bg-red-500, text-sm or rounded-md produces no CSS. */
 @theme static {
   --color-*: initial;
   --text-*: initial;
@@ -146,9 +125,6 @@
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
 
-  /* Colour. graphite-soft is the FLOOR for text (5.69:1 on board, 6.99 on paper). graphite-tint measures 4.16:1 on
-     paper: ticks and the hatch only. non-photo-select is the ground of every text selection. rubylith-ink is the
-     darker draw of the rubylith that can carry a word. field-edge is the 3:1 edge of a control (3.84:1 on paper). */
   --color-board: #e9e8e3;
   --color-paper: #ffffff;
   --color-tissue: rgba(251, 249, 241, 0.9);
@@ -168,7 +144,6 @@
   --color-grease: #b52f1d;
   --color-wax: #f5d97a;
   --color-wax-ink: #3d3416;
-  /* The slide canvas is artwork, not chrome: its ground and ink do not follow the Light / Dark / System switch. */
   --color-slide-paper: #ffffff;
   --color-slide-ink: #2b2b2b;
   --color-hairline: #c8c7bf;
@@ -176,15 +151,10 @@
   --color-tick: #b5b2a9;
   --color-field-edge: #85827a;
 
-  /* Two shadows, both hard-edged. Waxed carries every card and the band; hinged is the inspector tissue. */
   --shadow-waxed: 2px 3px 0 rgba(35, 35, 34, 0.16), 0 0 0 1px var(--color-hairline);
-  /* The hard short half of waxed, for a selected node in the preview: its 1px hairline ring would sit outside the
-     graphite outline and read as a smudge. */
   --shadow-lifted: 2px 3px 0 rgba(35, 35, 34, 0.16);
   --shadow-hinged: -9px 0 22px rgba(35, 35, 34, 0.12);
 
-  /* Spacing: the 26px grid names (stage grid, artwork constants) and a 4/8 scale beside them for the layout. */
-  /* The one numeric step: top-0, inset-0, p-0 and m-0 need it, and nothing else of the default scale exists. */
   --spacing-0: 0px;
   --spacing-hair: 6px;
   --spacing-half: 13px;
@@ -198,12 +168,9 @@
 
   --font-chrome: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-galley: "Spline Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  /* Artwork only: the one place it is applied is the slide canvas. */
   --font-slide: "Inter", system-ui, -apple-system, sans-serif;
 
-  /* Labels are 12px sentence-case Archivo at 600; mono stays in the galley and the measured marks. The field, mark
-     and caption sizes stay until the last screen that sets them is restyled. */
-  --text-board-title: 26px; /* 22px on a phone, set with a max-md variant */
+  --text-board-title: 26px;
   --text-head: 20px;
   --text-section: 16px;
   --text-brand: 17px;
@@ -224,8 +191,8 @@
   --tracking-brand: 0.06em;
   --tracking-label: 0em;
 
-  --container-content: 1440px; /* pages cap here, with a 28px gutter */
-  --container-narrow: 728px; /* 28 x 26 */
+  --container-content: 1440px;
+  --container-narrow: 728px;
 
   --z-index-pane: 1;
   --z-index-sticky: 50;
@@ -236,12 +203,11 @@
   --z-index-toast: 2000;
 }
 
-/* Plain variables: not utilities' names. */
 :root {
   --grid: 26px;
   --tray-h: 56px;
-  --bottom-bar-h: 64px; /* the phone's bottom bar, plus the gesture inset */
-  --target: 48px; /* the phone's touch target */
+  --bottom-bar-h: 64px;
+  --target: 48px;
   --wdth-title: 125;
   --wdth-head: 112;
   --wdth-brand: 115;
@@ -249,7 +215,6 @@
   --hatch: repeating-linear-gradient(135deg, transparent 0 7px, var(--color-hairline) 7px 8px);
 }
 
-/* The width axis of Archivo, one utility per named width. */
 @utility wdth-title {
   font-variation-settings: "wdth" var(--wdth-title);
 }
@@ -263,8 +228,6 @@
   font-variation-settings: "wdth" var(--wdth-narrow);
 }
 
-/* The stage's blue lattice: the one place the non-photo grid prints. It carries alignment and nothing else
-   (DESIGN.md, The Non-Photo Rule). */
 @utility stage-grid {
   background-image:
     linear-gradient(var(--color-non-photo) 1px, transparent 1px),
@@ -273,17 +236,11 @@
   background-position: -1px -1px;
 }
 
-/* The reader's own root size stays; the app's size is on body (a pixel size on html would override the
-   reader's font setting and skew every rem). */
 @layer base {
   :root {
     color-scheme: light;
   }
 
-  /* Dark: a first proposal derived from the closed palette (the board and paper go dark, the graphite ink goes light,
-     the marks keep their hue and are re-tuned only as far as contrast needs). The values are plain variables, so
-     every utility follows. appearance.ts keeps data-theme on <html>, and color-scheme follows it here, in the
-     same stylesheet, for the form controls and the scrollbars. */
   :root[data-theme="dark"] {
     color-scheme: dark;
 
@@ -336,7 +293,6 @@
     line-height: var(--leading-body);
     color: var(--color-graphite);
     background-color: var(--color-board);
-    /* A workstation reads columns of digits: slide counts, ordinals, offsets, dimensions. The artwork resets this. */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -386,27 +342,22 @@
     font-family: var(--font-galley);
   }
 
-  /* Browser surfaces (DESIGN.md section 7). Text selection: non-photo blue, with graphite on it. Not wax, which
-     marks the selected element and would hide a selection inside it. */
   ::selection {
     background: var(--color-non-photo-select);
     color: var(--color-graphite);
   }
 
-  /* The caret is a pencil. */
   input,
   textarea,
   [contenteditable] {
     caret-color: var(--color-graphite);
   }
 
-  /* Focus: a square 2px process-blue ring, offset so it reads as a register mark around the control. */
   :focus-visible {
     outline: 2px solid var(--color-process-blue);
     outline-offset: 2px;
   }
 
-  /* Scrollbars: board track, tick thumb, zero radius. */
   * {
     scrollbar-color: var(--color-tick) transparent;
     scrollbar-width: thin;
@@ -431,8 +382,6 @@
     background: transparent;
   }
 
-  /* Reduced motion: the reduced path is the end state, immediately. The two authored moments (the compile, the
-     hinge) each check the query themselves and jump to their end state; this is the backstop for everything else. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -445,12 +394,7 @@
   }
 }
 
-/* The Reader's article is foreign markup (sanitized feed HTML), so utilities cannot reach it: its rules stay one
-   named block. */
 @layer components {
-  /* An item's content in the reading pane: whatever survived the sanitizer, set at a comfortable measure (~70ch).
-     Every rule is scoped under .item-prose, so the feed's markup can only ever pick up these styles: it carries no
-     class or style of its own (sanitize.ts). */
   .item-prose {
     max-width: 70ch;
     font-family: var(--font-chrome);
@@ -485,7 +429,6 @@
     font-size: var(--text-body);
   }
 
-  /* The global reset strips list markers; prose needs them back. */
   .item-prose ul {
     list-style: square;
     padding-left: var(--spacing-unit);
@@ -508,7 +451,6 @@
     padding-left: var(--spacing-half);
   }
 
-  /* A quotation is ruled off, not tinted. */
   .item-prose blockquote {
     padding-left: var(--spacing-half);
     border-left: 2px solid var(--color-graphite);
@@ -544,7 +486,6 @@
     margin-inline: 0;
   }
 
-  /* Hotlinked from the publisher: never wider than the measure. */
   .item-prose img {
     max-width: 100%;
     height: auto;

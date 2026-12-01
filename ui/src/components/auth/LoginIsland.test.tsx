@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The login form's three states against a faked session: the Ward button is
- * there only when the server says Ward is configured, a Ward failure arrives
- * as the app's own sentence, and a signed-in browser is sent on instead of being
- * shown the form. The hooks are replaced; their behaviour is the library's and
- * is tested there.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

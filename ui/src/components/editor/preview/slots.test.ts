@@ -7,7 +7,6 @@ import { starterDocument } from "../starter.js";
 const SOURCE = starterDocument("2026-08-31");
 const DOC = parse(SOURCE).doc;
 
-/** Stand-in for "the compiler produced a box for this element". */
 function allRendered(): Set<number> {
   const out = new Set<number>();
   walk(DOC, (node) => {

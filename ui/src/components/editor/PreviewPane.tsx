@@ -1,11 +1,3 @@
-/**
- * The middle pane: every slide, compiled and painted from the same component
- * library and the same `resolveStyle` the Chromium renderer uses.
- *
- * It is a view of the markup and holds nothing the markup does not — the only
- * local state is the measured scale and the drop-zone geometry.
- */
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WzdDocument } from "@newspapper/core/wizard";
 import type { TNode, Theme } from "@newspapper/core/templates";
@@ -20,16 +12,11 @@ import { elementAtPath, slidePaths, type WzdPath } from "./paths.js";
 import { cn } from "../../lib/cn";
 import { compile } from "@/lib/motion";
 
-/** The preview scales by integer factors only: a resampled preview is not one (DESIGN.md §5, The Fixed Scale
-    Rule). 1080 ÷ 2, 4, 8. The working slide takes the largest factor its frame has room for; the contact strip is
-    always 1:8. */
 const FACTORS = [1 / 2, 1 / 4, 1 / 8] as const;
 const STRIP_SCALE = 1 / 8;
-/** The dimension leader above the slide and its gap: 16 + 8. The frame's own padding is outside the measured box. */
 const FRAME_CHROME = 24;
 const FRAME_SIDES = 48;
 const EMPTY_SLOTS: SlotDescriptor[] = [];
-/** A thumbnail is a picture of a slide: it takes no gesture and measures no drop zone. */
 const NO_GESTURES: NodeGestures = {
   onSelect: () => undefined,
   onDragStart: () => undefined,
@@ -51,12 +38,10 @@ function stampedOffsets(slides: readonly TNode[]): Set<number> {
 }
 
 export interface PreviewPaneProps {
-  /** The document the preview was compiled from — a debounce behind the source. */
   doc: WzdDocument | null;
   slides: readonly TNode[];
   theme: Theme | null;
   themeError: string | null;
-  /** Set while the source does not parse, so the preview shows the last good state. */
   stale: boolean;
   selectedPath: WzdPath | null;
   onSelectPath: (path: WzdPath | null) => void;
@@ -69,7 +54,6 @@ export interface PreviewPaneProps {
   onNudgeSlide: (path: WzdPath, delta: -1 | 1) => void;
 }
 
-/** A finding about the theme or the slide is a grease note, not a coloured banner. */
 const FINDING =
   "mx-snug mt-tight border-l-2 border-grease bg-paper py-[2px] pl-tight font-chrome text-hint leading-hint font-medium text-grease";
 
@@ -99,7 +83,6 @@ export function PreviewPane(props: PreviewPaneProps) {
   } = props;
 
   const frameBoxRef = useRef<HTMLDivElement>(null);
-  // The frame exists once the theme has loaded and there is a slide; the observer attaches then.
   const hasFrame = theme !== null && slides.length > 0;
   const [room, setRoom] = useState({ width: 270 + FRAME_SIDES, height: 270 + FRAME_CHROME });
 
@@ -117,7 +100,6 @@ export function PreviewPane(props: PreviewPaneProps) {
   const rendered = useMemo(() => stampedOffsets(slides), [slides]);
   const problems = useMemo(() => (theme ? collectStyleProblems(slides, theme) : []), [slides, theme]);
 
-  // The working slide is the one the selection is in; with none selected it is the one last picked on the strip.
   const [picked, setPicked] = useState(0);
   const selectedSlide = selectedPath ? paths.findIndex((p) => startsWith(selectedPath, p)) : -1;
   const current = Math.max(0, Math.min(selectedSlide >= 0 ? selectedSlide : picked, slides.length - 1));
@@ -127,8 +109,6 @@ export function PreviewPane(props: PreviewPaneProps) {
     return elementAtPath(doc, selectedPath)?.loc.start.offset ?? null;
   }, [doc, selectedPath]);
 
-  // Memoized as one array so the working canvas gets a stable `slots` identity and does not re-measure its drop
-  // zones on every render of the pane.
   const currentPath = paths[current];
   const currentSlots = useMemo<SlotDescriptor[]>(
     () => (doc && currentPath ? slotsForSubtree(doc, currentPath, dragType, rendered) : EMPTY_SLOTS),
@@ -139,8 +119,6 @@ export function PreviewPane(props: PreviewPaneProps) {
   const scale = FACTORS.find((f) => 1080 * f <= fit) ?? FACTORS[FACTORS.length - 1];
   const size = 1080 * scale;
 
-  // The compile: the marks round the working slide re-set around a slide that has just been set. The artwork
-  // inside the crop marks is never animated; see `lib/motion.ts`.
   const marksRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     compile(marksRef.current);
@@ -176,11 +154,7 @@ export function PreviewPane(props: PreviewPaneProps) {
   const working = theme && slides[current];
 
   return (
-    <section
-      aria-label="Preview"
-      // The stage: the one place the blue grid prints, on the board. Posts and the Reader have no paste-up.
-      className="flex h-full min-h-0 min-w-0 flex-col bg-board stage-grid shadow-waxed"
-    >
+    <section aria-label="Preview" className="flex h-full min-h-0 min-w-0 flex-col bg-board stage-grid shadow-waxed">
       <div className="flex h-[44px] shrink-0 items-center gap-snug border-b border-hairline bg-paper pr-[10px] pl-[14px] phone:h-[48px]">
         <span className="font-chrome text-label leading-label font-semibold text-graphite">Preview</span>
         <span className="font-galley text-label leading-label text-graphite">1 : {Math.round(1 / scale)}</span>

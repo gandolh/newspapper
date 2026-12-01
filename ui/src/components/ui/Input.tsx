@@ -7,9 +7,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
   error?: string;
-  /** An icon laid inside the field's left edge; give the field `pl-[36px]` to clear it. */
   leading?: ReactNode;
-  /** Lands on the field wrapper, for the caller's own width. */
   wrapperClassName?: string;
 }
 

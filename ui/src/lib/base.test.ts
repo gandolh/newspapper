@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { joinBase, normalizeBase, safeNext, stripPrefix } from "./base";
 
-/*
- * The pure two-argument forms are what is tested. `withBase`/`stripBase` are
- * these bound to `import.meta.env.BASE_URL`, which is fixed at `/` under
- * vitest — testing them would only ever exercise the root case, which is the
- * one case that cannot break.
- */
-
 describe("normalizeBase", () => {
   it('treats empty, undefined and "/" as the root', () => {
     expect(normalizeBase(undefined)).toBe("/");
@@ -58,8 +51,6 @@ describe("stripPrefix", () => {
   });
 
   it("maps the bare prefix to the app root", () => {
-    // Caddy's redirectBare normally adds the slash first; the router should not
-    // be the thing that depends on it.
     expect(stripPrefix("/newspapper/", "/newspapper")).toBe("/");
   });
 

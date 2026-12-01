@@ -1,50 +1,6 @@
-/*
- * Newspapper's docs are on the board.
- *
- * `corpus/wiki/design.md` §1 gives the north star: **"The Paste-Up Board."**
- * Newspapper is a mechanical on a layout artist's board — the slide pasted down
- * inside crop marks, the markup waxed on beside it as a galley, the inspector on
- * a tissue overlay, a non-photo blue grid printed under everything.
- *
- * Its four key characteristics are load-bearing, and three of them are directly
- * enforceable in a documentation surface:
- *
- *   1. **Zero radius everywhere.** "Nothing on a board has a rounded corner."
- *      Infima rounds code blocks, admonitions, cards and the search box by default;
- *      all of it is squared off below.
- *   2. **One 26px non-photo blue grid**, printed under everything, which "never
- *      carries information". It is drawn here at very low opacity on the page
- *      ground for the same reason it exists in the app: it governs alignment and
- *      must never be mistaken for content.
- *   3. **Two shadows, both physical** — waxed-down (hard, short) and hinged
- *      (soft, directional). Never ambient decoration. A docs page has one
- *      physical fact available to it: a code block or a diagram is *waxed onto*
- *      the board, so it gets the hard short shadow and nothing else does.
- *
- * The fourth — **state is a mark, not a colour badge** — is why the asides below
- * are given a left rule in rubylith or grease rather than a tinted pill. A pill
- * is a badge; a rule is a mark.
- *
- * §1 also draws the distinction this site has to respect: the world separates
- * the **workstation** from the **artwork**. The warm-industrial theme belongs to
- * the 1080² slide and appears nowhere else. These docs are workstation — board,
- * graphite and marks — and none of the slide palette is used here.
- *
- * Type is the app's own pair: Archivo for anything set, Spline Sans Mono for the
- * galley. Code on this site is galley.
- */
-
 @import '@fontsource-variable/archivo';
 @import '@fontsource/spline-sans-mono/400.css';
 
-/*
- * Ported from the Starlight theme (src/styles/theme.css) on 2026-10-19. The
- * selector map: .sl-markdown-content → .markdown, .starlight-aside →
- * .theme-admonition, .expressive-code / pre → .theme-code-block, --sl-* tokens →
- * --ifm-* tokens. Infima sits in a CSS cascade layer (future.v4), so these
- * unlayered rules win; that only holds while package.json keeps its
- * browserslist (see the migration guide's gotcha 2).
- */
 
 :root,
 :root[data-theme='light'],
@@ -76,11 +32,9 @@
   --font-set: 'Archivo Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-galley: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* The two physical shadows. There is no third. */
   --shadow-waxed: 0 1px 0 rgba(43, 43, 43, 0.16);
   --shadow-hinged: 2px 4px 12px rgba(43, 43, 43, 0.1);
 
-  /* The accent is process blue, the app's one working ink. */
   --ifm-color-primary: var(--process-blue);
   --ifm-color-primary-dark: #1a5997;
   --ifm-color-primary-darker: #19548f;
@@ -89,7 +43,6 @@
   --ifm-color-primary-lighter: #2172c1;
   --ifm-color-primary-lightest: #2681da;
 
-  /* Ground and ink. */
   --ifm-background-color: var(--board);
   --ifm-background-surface-color: var(--board);
   --ifm-navbar-background-color: var(--board);
@@ -100,7 +53,6 @@
   --ifm-toc-border-color: var(--hairline);
   --ifm-hr-background-color: var(--hairline);
 
-  /* Infima's greys, onto the board's. */
   --ifm-color-emphasis-0: var(--paper);
   --ifm-color-emphasis-100: #f4f4f0;
   --ifm-color-emphasis-200: var(--hairline);
@@ -118,14 +70,12 @@
   --ifm-code-font-size: 0.85em;
   --ifm-code-background: var(--tissue);
 
-  /* Nothing on the board floats: no ambient shadows. */
   --ifm-global-shadow-lw: none;
   --ifm-global-shadow-md: none;
   --ifm-global-shadow-tl: none;
   --ifm-navbar-shadow: none;
   --ifm-alert-shadow: none;
 
-  /* The sidebar: "you are here" is a process-blue cell, as Starlight had it. */
   --ifm-menu-color: var(--graphite-soft);
   --ifm-menu-color-active: var(--process-blue);
   --ifm-menu-color-background-active: transparent;
@@ -134,17 +84,12 @@
   --docusaurus-highlighted-code-line-bg: rgba(245, 217, 122, 0.45);
 }
 
-/* --- 1. Zero radius everywhere ------------------------------------------- */
 *,
 *::before,
 *::after {
   border-radius: 0 !important;
 }
 
-/* --- 2. The non-photo blue grid, printed under everything ---------------- */
-/* 26px, the app's pitch. Very low opacity: it governs alignment and must never
-   carry information, which on a text page means it must never compete with a
-   line of type. */
 body {
   background-color: var(--board);
   background-image:
@@ -153,7 +98,6 @@ body {
   background-size: 26px 26px;
 }
 
-/* The chrome sits on the same board; the grid shows through it. */
 .navbar,
 .main-wrapper,
 .theme-doc-sidebar-container,
@@ -170,7 +114,6 @@ body {
   border-right: 1px solid var(--hairline) !important;
 }
 
-/* --- Type ---------------------------------------------------------------- */
 .navbar__title {
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -191,20 +134,15 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Prose links only: --ifm-link-decoration would underline the sidebar, the TOC
-   and the navbar too. */
 .markdown a {
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
 
-/* --- The sidebar ----------------------------------------------------------- */
 .menu {
   font-size: 0.9rem;
 }
 
-/* Group labels, set rather than linked. A non-collapsible category is still a
-   .menu__link, and Infima marks the current page's group --active (blue). */
 .theme-doc-sidebar-item-category > .menu__list-item-collapsible > .menu__link,
 .theme-doc-sidebar-item-category > .menu__list-item-collapsible > .menu__link--active {
   color: var(--graphite);
@@ -216,8 +154,6 @@ body {
   background: transparent;
 }
 
-/* "You are here": an inverted cell. Not .menu__link--active, which Infima
-   also puts on the current page's parent category. */
 .menu__link[aria-current='page'],
 .menu__link[aria-current='page']:hover {
   background: var(--process-blue);
@@ -225,9 +161,6 @@ body {
   font-weight: 600;
 }
 
-/* --- Marks, not badges --------------------------------------------------- */
-/* A rule down the edge is a mark on a board; a tinted pill is a badge. The
-   rule's ink is the only thing that tells one admonition from another. */
 .theme-admonition {
   --ifm-alert-border-width: 0;
   --ifm-alert-border-left-width: 3px;
@@ -255,9 +188,6 @@ body {
   --ifm-alert-border-color: var(--rubylith-ink);
 }
 
-/* --- Paper is waxed onto board ------------------------------------------- */
-/* Anything waxed down is brighter than the board, which is what makes it read as
-   *on* it — and it casts the hard short shadow. Nothing else casts anything. */
 .markdown .theme-code-block,
 .markdown table {
   background: var(--paper);
@@ -288,14 +218,10 @@ body {
   vertical-align: baseline;
 }
 
-/* --- Tables: a register, dense and square -------------------------------- */
 .markdown table {
   --ifm-table-border-width: 0;
   --ifm-table-stripe-background: transparent;
   --ifm-table-head-background: transparent;
-  /* Infima makes a table a scrolling block. Let the block hug its rows, so the
-     waxed-down paper is exactly as wide as the register on it, and still
-     scroll when the register is wider than the column. */
   display: block;
   width: max-content;
   max-width: 100%;
@@ -323,7 +249,6 @@ body {
   vertical-align: top;
 }
 
-/* --- Diagram frames: pasted down inside a rule --------------------------- */
 .doc-diagram {
   margin: 1.75rem 0;
 }
@@ -344,7 +269,6 @@ body {
   line-height: 1.6;
 }
 
-/* --- Key/value facts: a caption slip ------------------------------------- */
 .doc-facts {
   display: grid;
   grid-template-columns: max-content 1fr;

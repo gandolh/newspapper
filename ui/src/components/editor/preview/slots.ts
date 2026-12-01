@@ -1,32 +1,15 @@
-/**
- * Drop slots — the only places a drag can land.
- *
- * A slot is a position *between* two existing children of a container. There
- * are no free positions and no coordinates in the document: the layout is
- * flow, so a drop is an index in a child list and nothing more. The canvas
- * turns each slot into a hit area by measuring the child it sits beside; this
- * module decides which slots exist, and the catalogue decides which of them
- * will accept what is being dragged.
- */
-
 import { getComponentSpec, isElement, type WzdDocument, type WzdElement } from "@newspapper/core/wizard";
 import { elementAtPath, type WzdPath } from "../paths.js";
 
 export interface SlotDescriptor {
-  /** The container the node lands in. */
   parentPath: WzdPath;
-  /** Insertion index within that container's children. */
   index: number;
-  /** Source offset of the container element — how the canvas finds its DOM node. */
   containerOffset: number;
-  /** The rendered child this slot is measured against; null for an empty container. */
   childOffset: number | null;
   side: "before" | "after" | "inside";
-  /** Nesting depth, so a slot inside a nested container wins the overlap. */
   depth: number;
 }
 
-/** True when the catalogue permits `childType` as a direct child of `containerType`. */
 export function canContain(containerType: string, childType: string): boolean {
   const container = getComponentSpec(containerType);
   const child = getComponentSpec(childType);
@@ -42,11 +25,6 @@ function isContainer(el: WzdElement): boolean {
   return spec?.role === "component" && spec.children === "elements";
 }
 
-/**
- * Every slot inside `rootPath` that would accept `dragType`, innermost last.
- * `rendered` is the set of source offsets that actually produced a DOM node —
- * a component the compiler skipped has no box to measure against.
- */
 export function slotsForSubtree(
   doc: WzdDocument,
   rootPath: WzdPath,

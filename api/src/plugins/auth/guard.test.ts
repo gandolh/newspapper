@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { isGuardedPath, requiresSession } from "./guard.js";
 
-/**
- * The route-pattern decision, without a server. The end-to-end cases (a real
- * request, a real 401) are in `auth.test.ts`; these pin the function itself.
- */
 describe("requiresSession", () => {
   it("guards the API, the render output and uploads", () => {
     expect(requiresSession("/api/posts", "/api/posts")).toBe(true);
@@ -20,7 +16,6 @@ describe("requiresSession", () => {
   });
 
   it("decides from the matched pattern when the raw URL hides the prefix", () => {
-    // find-my-way decodes `%61` before matching, so the pattern says /api/posts.
     expect(isGuardedPath("/%61pi/posts")).toBe(false);
     expect(requiresSession("/%61pi/posts", "/api/posts")).toBe(true);
   });

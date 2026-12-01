@@ -13,7 +13,6 @@ function only(source: string, code: WzdDiagnosticCode) {
   return lintSource(source).filter((d) => d.code === code);
 }
 
-/** A valid document with `inner` dropped into the first slide. */
 function inSlide(inner: string): string {
   return `<head>\n  <title>t</title>\n</head>\n\n<body>\n  <Slide>\n    ${inner}\n  </Slide>\n</body>\n`;
 }
@@ -90,7 +89,6 @@ describe("invalid-prop-value", () => {
   });
 
   it("triggers on a free-text value carrying both quote characters", () => {
-    // Unwriteable in source — Wizard has no escapes — but the visual editor can set it.
     const { doc } = parse(inSlide('<Quote by="x">a</Quote>'));
     const quote = doc.bodyElement!.children.filter(isElement)[0].children.filter(isElement)[0];
     quote.attributes[0].value = `he said "no", it's over`;

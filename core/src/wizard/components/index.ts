@@ -1,11 +1,3 @@
-/**
- * The component library: one renderer per catalogue component, keyed by name.
- *
- * Every renderer is `(element, context) => TNode | null`, built from theme
- * tokens only. Nothing here touches Node APIs, so the browser preview can run
- * the same code the renderer does.
- */
-
 import type { TNode } from "../../types.js";
 import type { WzdElement, WzdNode } from "../ast.js";
 import { WZD_RENDERABLE_NAMES } from "../catalogue.js";

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** A source as `listSources` returns it: its config and the Reader's last refresh of it. */
 const sourceSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -11,7 +10,6 @@ const sourceSchema = z.object({
   lastError: z.string().nullable(),
 });
 
-/** Every write answers with the whole list, as `GET /api/sources` does. */
 export const sourceListSchema = z.array(sourceSchema);
 
 export const sourceParamsSchema = z.object({ id: z.string() });
@@ -20,10 +18,6 @@ const required = "id, name, and rss are required";
 const category = z.string({ error: "category must be a string" }).nullable().optional();
 const enabled = z.boolean({ error: "enabled must be true or false" }).optional();
 
-/**
- * `POST /api/sources`. A blank or absent category is stored as uncategorized (null); `enabled` defaults to
- * true. The messages are the handler's old ones, so a 400 reads the same.
- */
 export const sourceInputSchema = z.object(
   {
     id: z.string({ error: required }).min(1, required),
@@ -35,7 +29,6 @@ export const sourceInputSchema = z.object(
   { error: required },
 );
 
-/** `PUT /api/sources/:id`: a partial patch. No body changes nothing, as before the schema. */
 export const sourcePatchSchema = z
   .object(
     {
@@ -48,7 +41,6 @@ export const sourcePatchSchema = z
   )
   .nullish();
 
-/** `POST /api/sources/:id/ping`: whether the feed answered, and how fast. */
 export const pingSchema = z.object({
   ok: z.boolean(),
   itemCount: z.number().optional(),

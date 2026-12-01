@@ -1,11 +1,3 @@
-/**
- * `POST /api/posts/:id/render` is the only production call site that
- * hands the render pipeline its `db`, and `db` is what lets the render browser
- * read `<Image>` bytes from disk now that `/uploads/*` is guarded. A
- * refactor dropping it compiles and every other test stays green while
- * production renders come out blank. This drives the real route, with real
- * Chromium behind the shared guard, and looks at the pixels it wrote.
- */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,7 +47,6 @@ afterEach(async () => {
 
 const post = (url: string) => app.inject({ method: "POST", url, cookies: session });
 
-/** The SSE frames of a finished stream, in order. */
 function events(body: string): { event: string; data: unknown }[] {
   return body
     .split("\n\n")
@@ -97,7 +88,6 @@ describe("POST /api/posts/:id/render", () => {
     createdOutputDirs.push(resolve(file, ".."));
     expect(existsSync(file)).toBe(true);
 
-    // The image is somewhere on the slide; count clearly-red pixels.
     const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
     let redPixels = 0;
     for (let i = 0; i < data.length; i += info.channels) {

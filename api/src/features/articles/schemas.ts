@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { queryInteger, queryString } from "../../lib/schemas.js";
 
-/** A saved article in full: `POST`, `PATCH` and the Reader's save answer with it. */
 export const articleSchema = z.object({
   id: z.number(),
   sourceId: z.string().nullable(),
@@ -15,7 +14,6 @@ export const articleSchema = z.object({
   note: z.string(),
 });
 
-/** `GET /api/articles`: the library list, with an excerpt in place of the body. */
 export const articleSummaryListSchema = z.array(
   z.object({
     id: z.number(),
@@ -41,10 +39,6 @@ export const articleQuerySchema = z.object({
 const title = "title is required";
 const optionalText = (field: string) => z.string({ error: `${field} must be a string` }).optional();
 
-/**
- * `POST /api/articles`: a search result, or an article typed by hand. Only the title is required; the
- * messages for it and the note are the handler's old ones.
- */
 export const articleInputSchema = z.object(
   {
     title: z.string({ error: title }).min(1, title),
@@ -59,7 +53,6 @@ export const articleInputSchema = z.object(
   { error: title },
 );
 
-/** A path id the handler turns into a row id; a non-numeric one is a 404 there, as before. */
 export const articleParamsSchema = z.object({ id: z.string() });
 
 const note = "note must be a string";

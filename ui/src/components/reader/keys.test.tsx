@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The Reader's keys are ignored while focus is in a text
- * field. Checked twice — on the pure mapping, and on a mounted hook receiving
- * real keydown events from real elements, so the guard is proven where it
- * actually runs (an event's `target`), not only on hand-built objects.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -42,7 +36,7 @@ describe("readerKeyAction", () => {
 
   it("leaves everything else alone", () => {
     expect(readerKeyAction(key("x"))).toBeNull();
-    expect(readerKeyAction(key("a"))).toBeNull(); // plain a is not Shift+A
+    expect(readerKeyAction(key("a"))).toBeNull();
     expect(readerKeyAction(key("J", { shiftKey: true }))).toBeNull();
     expect(readerKeyAction(key("Enter"))).toBeNull();
   });
@@ -61,7 +55,7 @@ describe("readerKeyAction", () => {
     const fields = [
       Object.assign(document.createElement("input"), { type: "text" }),
       Object.assign(document.createElement("input"), { type: "search" }),
-      document.createElement("input"), // no type: text
+      document.createElement("input"),
       document.createElement("textarea"),
       document.createElement("select"),
     ];

@@ -1,9 +1,3 @@
-/**
- * The tray and the bottom bar swap at 860px: below it (`phone:`, a `max-width: 859px` query) the tray thins to a
- * 48px bar with no places and the 64px bottom bar shows the four places, each with its label; from 860 up the tray
- * is 56px with the places and the bottom bar is gone. The test pins both sides of the edge in real Chromium, on the
- * shipped Sidebar and BottomBar.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";

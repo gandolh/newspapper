@@ -204,7 +204,6 @@ describe("migrate — idempotence", () => {
 });
 
 describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
-  /** A v3 DB, built from the schema as it shipped: legacy theme default and all. */
   function buildV3Db(dbPath: string) {
     const db = new Database(dbPath);
     db.exec(`
@@ -257,13 +256,6 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     db.close();
   }
 
-  /**
-   * A crash between `DROP TABLE posts` and the `RENAME` used to leave
-   * no `posts` table and `user_version` still 3, so every later boot died on
-   * the missing table. A view over `posts` makes the real rebuild fail exactly
-   * there: SQLite re-checks views on RENAME, and this one names a table the
-   * DROP just removed. Inside the step's transaction that must roll back.
-   */
   it("an interrupted rebuild rolls back to an intact, re-migratable v3", () => {
     const dbPath = join(tmpDir, "v3.db");
     buildV3Db(dbPath);
@@ -285,7 +277,6 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     expect(tables).not.toContain("posts_migrating");
     expect(titles).toEqual([{ title: "Legacy" }, { title: "Already moved" }]);
     expect(version).toBe(3);
-    // Fix the cause and it migrates, rows and child rows intact.
     after.exec("DROP VIEW post_titles");
     after.close();
     const db = getDb(dbPath);
@@ -564,7 +555,6 @@ describe("migrate — v1 schema (old CLI era)", () => {
 });
 
 describe("migrate — v5 → v6 (the Reader)", () => {
-  /** A v5 DB, built from the schema as it shipped, with a source and a saved article. */
   function buildV5Db(dbPath: string) {
     const db = new Database(dbPath);
     db.exec(`
@@ -735,8 +725,6 @@ describe("migrate — v5 → v6 (the Reader)", () => {
   it("a failing step rolls back to an intact, re-migratable v5", () => {
     const dbPath = join(tmpDir, "v5.db");
     buildV5Db(dbPath);
-    // A stray feed_items without sort_at: CREATE TABLE IF NOT EXISTS skips it,
-    // and the sort index then fails, after the step's ALTERs have run.
     const raw = new Database(dbPath);
     raw.exec("CREATE TABLE feed_items (id INTEGER PRIMARY KEY, source_id TEXT)");
     raw.close();
@@ -751,7 +739,6 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     expect(articleCols).not.toContain("note");
     expect(after.prepare("SELECT COUNT(*) AS n FROM articles").get()).toEqual({ n: 1 });
 
-    // Fix the cause and it migrates.
     after.exec("DROP TABLE feed_items");
     after.close();
     const db = getDb(dbPath);

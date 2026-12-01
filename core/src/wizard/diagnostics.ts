@@ -1,5 +1,3 @@
-/** Diagnostic shapes shared by the parser and the linter. */
-
 import type { WzdLoc } from "./ast.js";
 
 export type WzdSeverity = "error" | "warning";

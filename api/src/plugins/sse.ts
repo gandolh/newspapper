@@ -1,12 +1,7 @@
-/**
- * Server-sent events for the three long operations (search, render, the Reader's refresh). They are
- * POST endpoints: the UI reads the stream with fetch, not EventSource.
- */
 import { Socket } from "node:net";
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import fp from "fastify-plugin";
 
-/** The streams each app has open, keyed by its HTTP server, which every scope of one app shares. */
 const openStreams = new WeakMap<object, Set<FastifyReply>>();
 
 function streamsOf(server: object): Set<FastifyReply> {
@@ -18,16 +13,11 @@ function streamsOf(server: object): Set<FastifyReply> {
   return streams;
 }
 
-/** Whether the stream can still take an event: the server may have ended it, or the client gone. */
 function isOpen(reply: FastifyReply): boolean {
   return !reply.raw.writableEnded && !reply.raw.destroyed;
 }
 
 export function sseHeaders(reply: FastifyReply): void {
-  // A stream can go quiet for longer than the server's connectionTimeout: a feed or an article body
-  // may take its full 30 s fetch timeout before the next event. The socket's idle timeout would
-  // cut the stream mid-way, so this connection has none; each step's own timeout bounds it, and
-  // Node sets the keep-alive timeout once the response ends. (`inject()` has no real socket.)
   const socket = reply.raw.socket;
   if (socket instanceof Socket) socket.setTimeout(0);
   reply.raw.setHeader("Content-Type", "text/event-stream");

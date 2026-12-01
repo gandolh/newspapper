@@ -1,7 +1,3 @@
-/**
- * Two leaks on the shared, long-lived Chromium: concurrent launches
- * orphaning a browser, and a render whose setup failed leaving its context open.
- */
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
 
@@ -119,7 +115,6 @@ describe("renderInBrowser timeouts", () => {
 });
 
 describe("useBrowser idle close", () => {
-  // A fake browser, so fake timers can run without touching Playwright's own.
   function fakeLaunch() {
     const made: { connected: boolean; close: ReturnType<typeof vi.fn> }[] = [];
     const launch = vi.spyOn(chromium, "launch").mockImplementation((async () => {
@@ -179,7 +174,6 @@ describe("useBrowser idle close", () => {
     await useBrowser(async () => "warm", 1_000);
     await vi.advanceTimersByTimeAsync(999);
     let finish!: () => void;
-    // Started one tick before the timer: it cancels the timer and holds the browser.
     const joined = useBrowser(() => new Promise<void>((r) => (finish = r)), 1_000);
     await vi.advanceTimersByTimeAsync(10);
     expect(made[0]?.close).not.toHaveBeenCalled();
@@ -201,7 +195,6 @@ describe("useBrowser idle close", () => {
     await closeBrowser();
     const first = await useBrowser(async (b) => b, 50);
     expect(first.isConnected()).toBe(true);
-    // Closing Chromium takes longer on a loaded machine, so wait for it rather than a fixed time.
     await vi.waitFor(() => expect(first.isConnected()).toBe(false), { timeout: 5_000, interval: 25 });
     const second = await useBrowser(async (b) => b, 50);
     expect(second).not.toBe(first);

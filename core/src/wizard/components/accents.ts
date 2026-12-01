@@ -1,8 +1,3 @@
-/**
- * Accents and the one generated component — `Kicker`, `Divider`, `Spacer`,
- * `Source`, `PageCounter`.
- */
-
 import {
   alignOf,
   boxNode,

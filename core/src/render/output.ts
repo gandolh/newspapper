@@ -1,16 +1,8 @@
-/**
- * Output directory management for rendered runs.
- *
- * Convention: output/YYYY-MM-DD-N/  where N starts at 1 and increments.
- * Same-day re-runs never overwrite existing directories.
- */
-
 import { existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { outputRoot } from "../util/paths.js";
 
-/** Resolve the repo root (four levels up from core/src/render/output.ts). */
 function defaultOutputRoot(): string {
   return outputRoot();
 }
@@ -75,10 +67,6 @@ export interface OutputFile {
   data: Buffer | string;
 }
 
-/**
- * Slides are JPEG-only; a `.png` left over from an older render (or a rerun
- * that reused this directory) is stale and must not survive alongside it.
- */
 function removeStalePngs(dir: string): void {
   for (const name of readdirSync(dir)) {
     if (name.toLowerCase().endsWith(".png")) {

@@ -15,11 +15,6 @@ import { SESSION_COOKIE } from "./paths.js";
 import { createAppAccounts, seedFromEnv } from "./index.js";
 import { createFakeWard, signInCookie, testAccounts, TEST_ISSUER, type FakeWard } from "../../testing/ward.js";
 
-/**
- * Accounts, the guard and the Ward routes, end to end through a real Fastify
- * app. Ward itself is a fake `fetch` under the library's real client.
- */
-
 let tmpDir: string;
 let app: Awaited<ReturnType<typeof buildTestApp>>;
 
@@ -40,7 +35,6 @@ afterEach(async () => {
 
 const PASSWORD = "correct horse battery";
 
-/** The deploy's layout: the app lives under a base that the proxy strips. */
 async function boot(options: TestAppOptions = { wardClient: null }) {
   app = await buildTestApp({ ...options, env: { NEWSPAPPER_BASE: "/newspapper/" } });
   await app.ready();
@@ -50,7 +44,6 @@ async function boot(options: TestAppOptions = { wardClient: null }) {
 describe("local sign-in", () => {
   beforeEach(async () => {
     await boot();
-    // The database lives for the whole file, so the second test finds her already there.
     if (!(await testAccounts().findUserByUsername("ada"))) {
       await testAccounts().createUser({ username: "ada", password: PASSWORD, role: "editor" });
     }
@@ -108,7 +101,6 @@ describe("local sign-in", () => {
     expect(locked.statusCode).toBe(429);
     expect(locked.json()).toMatchObject({ error: "too_many_attempts" });
 
-    // The owner, from their own address, is not locked out by a stranger's guesses.
     expect((await attempt("203.0.113.99", "ada", PASSWORD)).statusCode).toBe(200);
   });
 
@@ -206,13 +198,11 @@ describe("the guard", () => {
     const session = await app.inject({ method: "GET", url: "/api/auth/session" });
     expect(session.statusCode).toBe(200);
     expect(session.json()).toMatchObject({ user: null, ward: { enabled: false } });
-    // The login page is a client route: whatever answers `/login` is not a 401.
     expect((await app.inject({ method: "GET", url: "/login" })).statusCode).not.toBe(401);
   });
 
   it("opens uploads to a signed-in session", async () => {
     const { cookies } = await signInCookie();
-    // Past the guard, the handler finds no such upload.
     expect((await app.inject({ method: "GET", url: "/uploads/some-ref", cookies })).statusCode).toBe(404);
   });
 
@@ -233,7 +223,6 @@ describe("the database", () => {
     await boot();
     const after = db().prepare("SELECT COUNT(*) AS n FROM auth_migrations").get() as { n: number };
     expect(after.n).toBe(before.n);
-    // The app's own tables were never part of the library's migrations.
     const tables = (
       db().prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{
         name: string;
@@ -282,7 +271,6 @@ describe("Ward routes", () => {
     });
 
     it("sends a failed round trip back to the app login page, not to a JSON error", async () => {
-      // No flow cookie: the round trip never started in this browser.
       const res = await app.inject({
         method: "GET",
         url: "/api/auth/ward/callback?error=access_denied",
@@ -293,7 +281,6 @@ describe("Ward routes", () => {
       expect(location.searchParams.get("ward_error")).toBe("invalid_callback");
     });
 
-    /** A Ward-originated session for a user linked to subject `sub-1`. */
     async function wardSession(username: string) {
       const accounts = testAccounts();
       const identities = createWardIdentities({ accounts });
@@ -311,7 +298,6 @@ describe("Ward routes", () => {
       const link = (payload?: object) =>
         app.inject({ method: "POST", url: "/api/auth/ward/link", cookies, ...(payload && { payload }) });
 
-      // The password is asked again: none, or a wrong one, starts nothing.
       expect((await link()).statusCode).toBe(400);
       const wrong = await link({ currentPassword: "not the password" });
       expect(wrong.statusCode).toBe(401);
@@ -321,7 +307,6 @@ describe("Ward routes", () => {
       expect(res.statusCode).toBe(200);
       expect(res.json<{ url: string }>().url.startsWith(`${TEST_ISSUER}/auth?`)).toBe(true);
 
-      // Linking is for a signed-in user: with no session it is a 401, not a Ward redirect.
       const anon = await app.inject({ method: "POST", url: "/api/auth/ward/link" });
       expect(anon.statusCode).toBe(401);
     });
@@ -329,7 +314,6 @@ describe("Ward routes", () => {
     it("lets Settings set a local password for a Ward-only user, then unlink Ward", async () => {
       const cookies = await wardSession("hedy");
 
-      // Refused while there is no local password.
       const early = await app.inject({
         method: "POST",
         url: "/api/auth/ward/unlink",
@@ -339,8 +323,6 @@ describe("Ward routes", () => {
       expect(early.statusCode).toBeGreaterThanOrEqual(400);
       expect(early.json()).toEqual({ error: "no_local_password" });
 
-      // A Ward session alone is not enough for a first password: it could be a
-      // silent sign-in on a shared machine. Settings must reauthenticate first.
       const unstamped = await app.inject({
         method: "POST",
         url: "/api/auth/ward/set-password",
@@ -350,7 +332,6 @@ describe("Ward routes", () => {
       expect(unstamped.statusCode).toBe(403);
       expect(unstamped.json()).toMatchObject({ error: "reauthentication_required" });
 
-      // What a successful reauthentication with Ward leaves on the session.
       const store = testAccounts().store as WardAuthStore;
       await store.setSessionReauthenticatedAt(hashSessionToken(cookies[SESSION_COOKIE]), Date.now());
       const set = await app.inject({
@@ -362,7 +343,6 @@ describe("Ward routes", () => {
       expect(set.statusCode).toBe(204);
       expect(await testAccounts().verifyCredentials("hedy", "a brand new password")).toBeDefined();
 
-      // Now Ward can be unlinked; the session that began with Ward ends with it.
       const send = (payload?: object) =>
         app.inject({ method: "POST", url: "/api/auth/ward/unlink", cookies, ...(payload && { payload }) });
       expect((await send()).statusCode).toBe(400);
@@ -374,7 +354,6 @@ describe("Ward routes", () => {
       expect(unlink.json()).toEqual({ signedOut: true });
       const after = await app.inject({ method: "GET", url: "/api/posts", cookies });
       expect(after.statusCode).toBe(401);
-      // …and the password still signs her in locally, with Ward gone from the picture.
       const login = await app.inject({
         method: "POST",
         url: "/api/auth/login",
@@ -407,7 +386,6 @@ describe("Ward routes", () => {
       expect(refused.json()).toEqual({ error: "unauthorized", reason: "ward_unavailable" });
       expect((await app.inject({ method: "GET", url: "/api/posts", cookies: local })).statusCode).toBe(200);
 
-      // Not a sign-out: the session row is kept and works again when Ward answers.
       ward.setStatus("active");
       ward.advance(31_000);
       expect((await app.inject({ method: "GET", url: "/api/posts", cookies: wardCookies })).statusCode).toBe(200);
@@ -440,7 +418,6 @@ describe("seedFromEnv", () => {
     const env = { SEED_USERNAME: "seeded", SEED_PASSWORD: PASSWORD, SEED_ROLE: "admin" };
 
     expect((await seedFromEnv(accounts, env)).created).toEqual(["seeded"]);
-    // Run again with a different password: the account is left as it was.
     const again = await seedFromEnv(accounts, { ...env, SEED_PASSWORD: "another long password" });
     expect(again).toEqual({ created: [], existing: ["seeded"] });
     expect(await accounts.verifyCredentials("seeded", PASSWORD)).toMatchObject({ role: "admin" });

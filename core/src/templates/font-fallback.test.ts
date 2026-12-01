@@ -1,28 +1,3 @@
-/**
- * The fallback-stack guard.
- *
- * Every typography token on disk declares a bare family ("Inter"), and
- * `resolveStyle` emits it as an *inline* style on the text node. An inline
- * style outranks the document's `body{font-family:'Inter',sans-serif}` rule, so
- * a bare family means the slide's failure mode is Chromium's default — a
- * **serif**. That is why the CORS defect of 2026-08-31 presented as Times rather than
- * as the intended sans.
- *
- * These tests hold two properties:
- *
- *  1. Structural, no browser: for **every theme on disk** — enumerated, not
- *     hardcoded, so a fourth theme is covered the day it is added — no emitted
- *     `font-family` is a bare family name, and the tail appended to a named
- *     face is a sans generic.
- *  2. Pixel, needs Chromium: with the named face unavailable, the slide renders
- *     identically to an explicitly `sans-serif` slide and *differently* from an
- *     explicitly `serif` one. Reasoning about CSS cascade is not proof; this is.
- *
- * If Chromium is missing the pixel tests are reported SKIPPED (never passed), a
- * banner goes to real stderr, and in CI they fail outright — "green because
- * nothing ran" is the failure mode this file exists to avoid.
- */
-
 import { describe, it, expect, afterAll } from "vitest";
 
 import { listThemes, loadTheme } from "../themes/index.js";
@@ -32,10 +7,6 @@ import { renderTemplate, resolveStyle, withFallbackFamily } from "./interpreter.
 import type { Theme, TNode } from "../types.js";
 import { htmlToPng } from "../render/screenshot.js";
 import { probeChromium } from "../render/test-support/chromium.js";
-
-// ---------------------------------------------------------------------------
-// CSS generic families — the vocabulary a complete stack ends in
-// ---------------------------------------------------------------------------
 
 const GENERICS = new Set([
   "serif",
@@ -53,7 +24,6 @@ const GENERICS = new Set([
   "fangsong",
 ]);
 
-/** The generics that are actually sans. A slide of text must not land on serif. */
 const SANS_GENERICS = new Set(["sans-serif", "ui-sans-serif", "system-ui", "ui-rounded"]);
 
 function families(decl: string): string[] {
@@ -72,19 +42,10 @@ function lastFamily(decl: string): string {
   return bare(list[list.length - 1] ?? "");
 }
 
-/**
- * Every `font-family` an HTML document declares, minus the `@font-face` blocks
- * — inside a face definition the property names the face being defined, where a
- * fallback stack would be meaningless.
- */
 function declaredFamilies(html: string): string[] {
   const withoutFaces = html.replace(/@font-face\{[^}]*\}/g, "");
   return [...withoutFaces.matchAll(/font-family:([^;"}]*)/g)].map((m) => (m[1] ?? "").trim());
 }
-
-// ---------------------------------------------------------------------------
-// 1. Structural — every theme on disk, no browser needed
-// ---------------------------------------------------------------------------
 
 const themeNames = listThemes();
 
@@ -117,8 +78,6 @@ describe("no emitted font-family is a bare family name", () => {
             `${name}/${token}: font-family "${emitted}" does not end in a CSS generic`,
           ).toBe(true);
 
-          // A theme that authors its own generic keeps it (that is how a future
-          // serif or monospace theme opts out). Anything else gets a sans tail.
           if (!GENERICS.has(lastFamily(declared))) {
             expect(
               SANS_GENERICS.has(lastFamily(emitted)),
@@ -179,15 +138,10 @@ describe("withFallbackFamily", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 2. Pixel — the fallback is a sans, proved by rendering it
-// ---------------------------------------------------------------------------
-
 const chromium = await probeChromium("font-fallback.test", "that the fallback stack renders as a sans");
 
 afterAll(() => chromium.close());
 
-/** A theme identical but for the family its typography asks for. */
 function themeWithFamily(fontFamily: string): Theme {
   return {
     name: `fallback-${fontFamily}`,
@@ -231,8 +185,6 @@ function html(fontFamily: string): string {
   return renderTemplate(slide, {}, themeWithFamily(fontFamily), {
     index: 1,
     total: 1,
-    // A path no font is served from: the family under test is the only thing
-    // deciding these pixels.
     fontBaseUrl: "/assets/fonts",
   });
 }
@@ -241,8 +193,6 @@ describe("the fallback a missing face lands on is a sans", () => {
   it("renders as sans-serif, not as the browser default serif", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
 
-    // Nothing on the machine may answer to this name, so the stack's tail is
-    // what draws the text.
     const missing = await htmlToPng(html("NoSuchFaceOnThisMachine"));
     const sans = await htmlToPng(html("sans-serif"));
     const sansAgain = await htmlToPng(html("sans-serif"));

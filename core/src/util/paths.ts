@@ -2,22 +2,12 @@ import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/**
- * Where everything lives, from one place.
- *
- * Eight files used to reach the repo root by counting `..` from their own depth
- * (two, three or four levels), and all had to land on the same directory. Move
- * one route a folder deeper and its root came out one level short, silently:
- * the render route string-slices output paths by it. Now only this file knows
- * its own depth. ESM, from `import.meta.url`, never `process.cwd()`.
- */
 const REPO_ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 
 export function repoRoot(): string {
   return REPO_ROOT;
 }
 
-/** An override path: absolute as given, relative to the repo root otherwise. */
 function fromEnv(name: string): string | null {
   const value = process.env[name]?.trim();
   if (!value) return null;

@@ -1,15 +1,3 @@
-/**
- * Wizard syntax highlighting, as a plain tokenizer.
- *
- * The source pane is a transparent `<textarea>` over a `<pre>` that paints
- * these tokens, so highlighting never touches what the caret does. The
- * tokenizer is deliberately independent of the parser: it has to colour a
- * half-typed tag, which the parser refuses to describe.
- *
- * Tokens tile the whole source with no gaps and no overlaps, which is what
- * lets diagnostics be sliced into them.
- */
-
 export type WzdTokenKind = "text" | "punct" | "component" | "structure" | "attr" | "value" | "comment" | "binding";
 
 export interface WzdToken {
@@ -62,7 +50,6 @@ class Tokenizer {
     return i;
   }
 
-  /** Consume a tag from `<`. Returns the offset just past it. */
   private tag(from: number): number {
     const src = this.src;
     let i = from + 1;
@@ -151,7 +138,6 @@ export function tokenize(source: string): WzdToken[] {
 }
 
 export interface WzdSpan extends WzdToken {
-  /** Extra classes layered over the token — lint marks, the selected element. */
   marks: string[];
 }
 
@@ -161,11 +147,6 @@ export interface WzdRangeMark {
   mark: string;
 }
 
-/**
- * Slice `tokens` at every mark boundary so each resulting span carries the
- * complete set of marks covering it. Zero-width marks are widened by one
- * character so a diagnostic pointing at an insertion point is still visible.
- */
 export function decorate(tokens: readonly WzdToken[], marks: readonly WzdRangeMark[], length: number): WzdSpan[] {
   if (!marks.length) return tokens.map((t) => ({ ...t, marks: [] }));
 

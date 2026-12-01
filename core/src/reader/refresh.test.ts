@@ -8,12 +8,6 @@ import { getSource, saveSources } from "../storage/sources.js";
 import { getFeedItem, insertFeedItems, listFeedItems } from "../storage/feed-items.js";
 import { isRefreshing, refreshSources, type RefreshProgressEvent } from "./refresh.js";
 
-/**
- * Refresh against local fixtures. `safeFetch` refuses loopback, so
- * there is no local HTTP server: fetch and DNS are injected the way
- * `safe-url.test.ts` does it, and the guard itself still runs on every URL.
- */
-
 const fixture = (name: string) => readFileSync(new URL(`../scrape/fixtures/${name}`, import.meta.url), "utf8");
 
 const lookup = async () => ["93.184.216.34"];
@@ -83,7 +77,6 @@ function itemByUrl(url: string) {
 describe("refreshSources", () => {
   it("stores RSS 2.0 and Atom items, and a second refresh inserts 0", async () => {
     const first = await refreshSources(db, { deps, now });
-    // RSS: 4 kept (hostile link and untitled skipped); Atom: 2.
     expect(first.newCount).toBe(6);
     expect(listFeedItems(db).items).toHaveLength(6);
     expect(itemByUrl("https://news.example/encoded")?.contentHtml).toContain("<em>full</em>");
@@ -106,7 +99,6 @@ describe("refreshSources", () => {
     expect(future.sortAt).toBe("2026-10-05T12:00:00.000Z");
     expect(future.fetchedAt).toBe("2026-10-05T12:00:00.000Z");
 
-    // So the future item does not pin itself above everything fetched later.
     clock = new Date("2026-10-05T13:00:00.000Z");
     routes[ATOM] = () =>
       new Response(
@@ -139,7 +131,6 @@ describe("refreshSources", () => {
     const rssCall = calls.find((c) => c.url === RSS)!;
     expect(rssCall.headers["If-None-Match"]).toBe('"v1"');
     expect(rssCall.headers["If-Modified-Since"]).toBe("Mon, 05 Oct 2026 11:00:00 GMT");
-    // Only the Atom feed (which sent no validators) was parsed.
     expect(parse).toHaveBeenCalledTimes(1);
     expect(result.newCount).toBe(0);
     expect(result.errors.map((e) => e.sourceId)).toEqual(["down"]);
@@ -147,7 +138,6 @@ describe("refreshSources", () => {
     const rss = getSource("rss", db)!;
     expect(rss.lastFetchedAt).toBe("2026-10-05T12:30:00.000Z");
     expect(rss.lastError).toBeNull();
-    // The validators are kept for the next round.
     expect(db.prepare(`SELECT etag, last_modified FROM sources WHERE id = 'rss'`).get()).toEqual({
       etag: '"v1"',
       last_modified: "Mon, 05 Oct 2026 11:00:00 GMT",
@@ -174,7 +164,6 @@ describe("refreshSources", () => {
       error: "connect ECONNREFUSED",
     });
 
-    // Once it answers, the error clears.
     routes[DOWN] = () => new Response(fixture("atom.xml").replaceAll("atom.example", "down.example"));
     await refreshSources(db, { deps, now });
     expect(getSource("down", db)?.lastError).toBeNull();
@@ -190,9 +179,7 @@ describe("refreshSources", () => {
 
     const [a, b] = await Promise.all([first, second]);
     expect(b).toBe(a);
-    // One fetch per enabled source, not two.
     expect(calls.map((c) => c.url).sort()).toEqual([ATOM, DOWN, RSS].sort());
-    // The joiner hears the run's events from the moment it joined.
     expect(
       late
         .filter((e) => e.status !== "fetching")
@@ -201,7 +188,6 @@ describe("refreshSources", () => {
     ).toEqual(["atom", "down", "rss"]);
     expect(isRefreshing(db)).toBe(false);
 
-    // Afterwards a new call starts a new run.
     await refreshSources(db, { deps, now });
     expect(calls).toHaveLength(6);
   });

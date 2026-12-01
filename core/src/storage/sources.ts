@@ -32,11 +32,6 @@ export function normalizeCategory(category: string | null | undefined): string |
   return trimmed === "" ? null : trimmed;
 }
 
-/**
- * Sources live in the DB as of schema v3 (seeded once from data/sources.json).
- * `db` is optional so callers that hold no handle — settings pages, one-shot
- * scripts — behave the way `getSettings` does: open the default DB and close it.
- */
 function withDb<T>(db: DB | undefined, fn: (db: DB) => T): T {
   if (db) return fn(db);
   const owned = getDb();
@@ -141,9 +136,6 @@ export function saveSources(all: SourceConfig[], db?: DB): void {
   });
 }
 
-// ---- The Reader's per-source bookkeeping ----
-// Used by `reader/refresh.ts`; not part of the public barrel.
-
 /** An enabled source as a refresh needs it: where to fetch, and the stored
  * validators for a conditional GET. */
 export interface RefreshTarget {
@@ -189,8 +181,6 @@ export function recordSourceFetched(
   ).run({ id, ...outcome });
 }
 
-/** Longest error text kept on a source. A feed can make an error message long
- * (a parser quoting the document); the rail only needs to know it failed. */
 const MAX_ERROR_CHARS = 500;
 
 /** A failed fetch: records why. `last_fetched_at` keeps the last success, and

@@ -1,13 +1,6 @@
-/**
- * "Mark all read" is bounded by what the list loaded. With a filter
- * active it marks exactly the loaded, matching, unread rows — the bulk route
- * takes no `q`, so using it there would mark items the filter hid. Without
- * one it is a single bulk call capped at the highest loaded id.
- */
 import { describe, expect, it, vi } from "vitest";
 import { markAllRead, planMarkAllRead, type ReaderCall } from "./markAllRead";
 
-/** Ids deliberately out of order: the list sorts by `sort_at`, not id. */
 const rows = [
   { id: 41, read: false },
   { id: 57, read: true },

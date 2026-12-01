@@ -15,14 +15,6 @@ interface ToastContextValue {
   addToast: (message: string, variant?: ToastVariant, duration?: number) => void;
 }
 
-/**
- * ToastProvider / useToast — thin wrapper over Base UI's Toast.
- * The public API (`useToast().addToast(message, variant, duration)`) is unchanged,
- * so existing callers don't need updating; Base UI handles timers, the live region,
- * stacking, swipe-to-dismiss, and animation lifecycle. The viewport sits in a
- * portal, so no ancestor's stacking context can put it under the page.
- * An error toast stays until its Dismiss button is pressed.
- */
 export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Toast.Provider>
@@ -40,7 +32,6 @@ export function useToast(): ToastContextValue {
   const manager = Toast.useToastManager();
   const addToast = useCallback(
     (message: string, variant: ToastVariant = "info", duration = 4000) => {
-      // An error stays until it is dismissed, whatever duration the caller gave.
       manager.add({
         title: message,
         type: variant,
@@ -53,8 +44,6 @@ export function useToast(): ToastContextValue {
   return useMemo(() => ({ addToast }), [addToast]);
 }
 
-/** The kind, said as a word in the mark face. Never colour alone. */
-/** The left rule and the mark word carry the kind; the slip stays paper. */
 const RULE: Record<ToastVariant, string> = {
   success: "border-l-graphite",
   error: "border-l-grease",

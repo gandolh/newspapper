@@ -1,18 +1,3 @@
-/**
- * A compiled `TNode` tree, painted in the browser.
- *
- * Style resolution is core's `resolveStyle` and nothing else — the same
- * function the Chromium renderer runs, so what the preview shows is what the
- * render produces. When a token does not exist in the theme, `resolveStyle`
- * throws; that is caught per declaration and reported as a visible warning on
- * the node rather than being swallowed, because a preview that renders happily
- * where the renderer refuses is worse than no preview at all.
- *
- * One `useDrag` per node turns a tap into a selection and a drag into a move.
- * The innermost node stops propagation, so a click always names the deepest
- * thing under the pointer.
- */
-
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useDrag } from "@use-gesture/react";
 import type { TNode, Theme } from "@newspapper/core/templates";
@@ -30,7 +15,6 @@ export interface NodeGestures {
 export interface TNodeViewProps {
   node: TNode;
   theme: Theme;
-  /** Source offset of the selected element, when it is on this slide. */
   selectedOffset: number | null;
   gestures: NodeGestures;
   registerNode: (offset: number, el: HTMLElement | null) => void;
@@ -56,23 +40,15 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
     { filterTaps: true, pointer: { keys: false } },
   );
 
-  // Preview-only chrome. Nothing here may change layout: the node's own resolved style is the whole of its geometry,
-  // so selection and findings are painted with outline and box-shadow, which take no space.
   const className = cn(
     "-outline-offset-2",
     offset !== null && "cursor-pointer touch-none hover:outline-1 hover:outline-graphite-tint hover:outline-dashed",
-    // Selected: the node lifts off the board, with the hard short half of the waxed shadow.
     selected &&
       "shadow-lifted outline-2 outline-graphite outline-solid hover:outline-2 hover:outline-graphite hover:outline-solid",
-    // Won't compile: the same rubylith that means "held out" everywhere else.
     problems.length > 0 &&
       "bg-rubylith-wash outline-2 outline-rubylith outline-dashed hover:bg-rubylith-wash hover:outline-2 hover:outline-rubylith hover:outline-dashed",
   );
 
-  // `bind()` recognizes the gesture on this node; every ancestor has its own
-  // recognizer listening for the same bubbling pointerdown, so propagation is
-  // stopped here to make the innermost node — the one under the pointer — the
-  // one that answers.
   const bound = offset === null ? {} : bind();
   const shared = {
     ...bound,

@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse } from "@newspapper/core/wizard";
 
-/**
- * Served at `/newspapper/`, every URL the *browser* resolves must
- * carry the base, and three call sites built theirs by hand: post links went to
- * the origin root, and post thumbnails, picker thumbnails and the preview
- * canvas's images all 404ed. `BASE` is read from `import.meta.env.BASE_URL` once
- * at module load, so each test stubs it and re-imports the modules fresh.
- */
 async function load(base: string) {
   vi.stubEnv("BASE_URL", base);
   vi.resetModules();

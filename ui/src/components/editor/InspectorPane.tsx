@@ -1,25 +1,3 @@
-/**
- * The tissue: the `<head>` block, and the selected component's props, on a sheet at 90% over the board.
- *
- * It hinges. Selecting a node swings the sheet down about its top edge and it
- * comes to rest with the notes already on it — the one authored moment this
- * surface has (`lib/motion.ts`). Under `prefers-reduced-motion` it is simply
- * at rest.
- *
- * Every control is generated from the catalogue — `propsFor` for the list,
- * `allowedValues` for an enum's options, `resolveProps` for what the compiler
- * will actually use. There is no raw-CSS field and no "advanced" section, by
- * design: a prop that carried a style value would be the one line that lets a
- * post drift off-brand.
- *
- * A prop whose values come from a named scale — `size`, `align`, `emphasis`,
- * and those are the only three — picks itself in a `ChipRow`, because the
- * whole scale should be on screen at once (DESIGN.md §5, Fields). The longest
- * of them is `size` at five steps, which a row in the 282px tissue holds; a
- * scale that grew past about six would have to go back to a `Select`. Content
- * props keep their field.
- */
-
 import { useEffect, useRef, useState } from "react";
 import {
   allowedValues,
@@ -43,11 +21,6 @@ const HEAD_LABELS: Record<string, string> = {
   hashtags: "Hashtags",
 };
 
-/**
- * An input that keeps a local draft and commits on blur. Committing on every
- * keystroke would run the text through the sanitizer mid-word and eat the
- * space you just typed.
- */
 function DraftField({
   label,
   value,
@@ -62,7 +35,6 @@ function DraftField({
   value: string;
   hint?: string;
   multiline?: boolean;
-  /** A field that is one line of text but shown on two, so none of it is cut: Enter commits instead of breaking. */
   singleLine?: boolean;
   className?: string;
   disabled?: boolean;
@@ -70,12 +42,6 @@ function DraftField({
 }) {
   const [draft, setDraft] = useState(value);
 
-  // The draft has to follow `value` when the markup changes underneath it — a
-  // source-pane edit, or a commit the sanitizer rewrote on the way through.
-  // Adjusted during render (React's "storing information from previous
-  // renders") rather than in an effect, so the corrected text lands in the same
-  // commit instead of one paint later. Typing does not trip it: `value` only
-  // moves when the document does.
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
     setLastValue(value);
@@ -140,7 +106,6 @@ export interface InspectorPaneProps {
   onDuplicate: (path: WzdPath) => void;
   onNudge: (path: WzdPath, delta: -1 | 1) => void;
   onPickImage: (path: WzdPath) => void;
-  /** True while the markup does not parse — no structural edit is safe then. */
   disabled: boolean;
 }
 
@@ -170,8 +135,7 @@ export function InspectorPane(props: InspectorPaneProps) {
   const resolved = element ? resolveProps(element) : {};
 
   return (
-    <section // The tissue: a translucent sheet hinged over the board, carrying the notes that must never print. It reads
-      // as a sheet (90% over the board), not as glass. One of the system's two shadows.
+    <section
       aria-label="Inspector"
       className="flex origin-top flex-col border border-tissue-edge bg-tissue px-card py-snug shadow-hinged"
       ref={sheetRef}
@@ -274,8 +238,6 @@ export function InspectorPane(props: InspectorPaneProps) {
 
               if (propSpec.kind === "enum") {
                 const values = allowedValues(element.type, propSpec.name) ?? [];
-                // `align` is the one prop the compiler inherits; the rest fall
-                // back to the catalogue default when they are not written.
                 const inherits = propSpec.name === "align";
                 const effective =
                   inherits && !isSet

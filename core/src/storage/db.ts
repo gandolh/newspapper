@@ -7,12 +7,6 @@ import type { SourceConfig } from "../types.js";
 
 export type { DB };
 
-/**
- * Default DB path. NEWSPAPPER_DB_PATH wins so tests and alternate instances can
- * point somewhere else; otherwise resolved from this file's location so it lands
- * on repo_root/data/newspapper.db regardless of the process CWD.
- * (`util/paths.ts` owns where the repo root is.)
- */
 function defaultDbPath(): string {
   return dbPath();
 }
@@ -38,14 +32,6 @@ export function open(path: string): DB {
   return getDb(path);
 }
 
-/*
- * Schema v6: the Reader's stored feed entries. An item becomes an
- * `articles` row only when saved; `guid` is the item's link, the same key
- * Search writes into `articles.guid`, so "is this item saved?" is a lookup on
- * `(source_id, guid)`. `id` is AUTOINCREMENT on purpose: mark-read takes an
- * `upToId`, which only means "everything the list had loaded" if a purged id
- * is never handed out again.
- */
 const FEED_ITEMS_SCHEMA = `
   CREATE TABLE IF NOT EXISTS feed_items (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,17 +53,6 @@ const FEED_ITEMS_SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_feed_items_source_read ON feed_items(source_id, read_at);
 `;
 
-/*
- * There is no `users` table. Identity is Ward's (2026-09-06): newspapper holds
- * no username, no password hash and no session row. `migrateV4ToV5` drops the
- * table from an existing database; this constant is what a fresh one gets, and
- * it deliberately never creates it.
- *
- * Nothing else here needed re-keying, which is worth stating because it is
- * unusual in this cutover: a post, an article, a render and an upload belong to
- * the **installation**, not to a person, so no row in this schema ever
- * referenced `users.id`.
- */
 const SCHEMA_CURRENT = `
   CREATE TABLE IF NOT EXISTS posts (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -164,11 +139,6 @@ ${FEED_ITEMS_SCHEMA}
   );
 `;
 
-/**
- * Copy data/sources.json into the sources table. Runs only for the default
- * installation DB — a caller-supplied path (tests, throwaway DBs) never picks
- * up the developer's feed list.
- */
 function seedSourcesFromJson(db: DB): void {
   if (resolve(db.name) !== defaultDbPath()) return;
   const jsonPath = defaultSourcesPath();
@@ -205,10 +175,6 @@ function seedSourcesFromJson(db: DB): void {
   tx(parsed as SourceConfig[]);
 }
 
-/**
- * v1 → v2: the CLI-era schema gains the columns the web app expects.
- * Kept so a very old DB can still be walked forward to v3 in one boot.
- */
 function migrateV1ToV2(db: DB): void {
   const postCols = (db.pragma("table_info(posts)") as Array<{ name: string }>).map((c) => c.name);
   if (!postCols.includes("title")) {
@@ -245,17 +211,6 @@ function migrateV1ToV2(db: DB): void {
   }
 }
 
-/**
- * v2 → v3: posts become authored `.wzd` documents and articles become a saved
- * library. Neither old table has a forward-compatible row:
- *
- * - `posts.payload` held a composed slide tree with no markup to derive it
- *   from, so every v2 post row is dropped with the column.
- * - `articles` held transient scrape output, which v3 no longer persists, so
- *   every v2 article row is dropped too.
- *
- * `settings` survives untouched.
- */
 function migrateV2ToV3(db: DB): void {
   db.exec(`
     DROP TABLE IF EXISTS posts;
@@ -267,17 +222,6 @@ function migrateV2ToV3(db: DB): void {
   db.exec(SCHEMA_CURRENT);
 }
 
-/**
- * v3 → v4: the single `warm-industrial` theme became the three-strong family
- * `warm-industrial-{1,2,3}`, and the unsuffixed JSON is gone — so a stored
- * `'warm-industrial'` would now throw `Theme not found` at render time.
- *
- * Rewrites the stored rows, the `defaultTheme` setting, and the `posts.theme`
- * column default. Only the column default needs a table rebuild, so that half
- * is skipped unless the legacy default is actually still in the schema, which
- * makes re-running this a no-op. Foreign keys go off for the rebuild: with
- * them on, `DROP TABLE posts` would cascade `post_keywords` and `renders` away.
- */
 const LEGACY_THEME = "warm-industrial";
 const RENAMED_THEME = "warm-industrial-1";
 
@@ -289,9 +233,6 @@ function migrateV3ToV4(db: DB): void {
     { sql: string } | undefined;
   if (!schema?.sql.includes(`DEFAULT '${LEGACY_THEME}'`)) return;
 
-  // Runs with foreign keys off (set by `migrate`, outside the transaction, where
-  // SQLite honours it): DROP TABLE posts would otherwise cascade into
-  // post_keywords and renders.
   db.exec(`
       CREATE TABLE posts_migrating (
         id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -317,37 +258,10 @@ function migrateV3ToV4(db: DB): void {
     `);
 }
 
-/**
- * v4 → v5: drop `users`. Identity moved to Ward.
- *
- * **This destroys the account**, which is the decision rather than a side
- * effect: newspapper had exactly one, its password hash is the only thing in
- * the row worth anything, and there is nothing to migrate it to — Ward keys
- * people on a subject it mints, and no mapping exists that was not invented
- * here. The replacement is an ordinary Ward account holding a `newspapper`
- * grant, created from Ward's console.
- *
- * Nothing references the table, so this needs no rebuild and no cascade: no row
- * in newspapper's schema was ever keyed on a user. Everything the app actually
- * holds — posts, articles, renders, uploads, sources, settings — is untouched.
- */
 function migrateV4ToV5(db: DB): void {
   db.exec(`DROP TABLE IF EXISTS users`);
 }
 
-/**
- * v5 → v6: the Reader. Adds `feed_items`, the Reader's columns on
- * `sources` (category, the conditional-GET validators, the last refresh's
- * outcome) and `articles.note`. Every existing row survives; the new columns
- * are NULL (or `''` for `note`).
- *
- * Each ADD COLUMN is guarded because a v1/v2 database reaches this step through
- * `migrateV2ToV3`, which builds its tables from `SCHEMA_CURRENT` and so already
- * has them. The new columns come last in `SCHEMA_CURRENT` too, so a migrated
- * table and a fresh one have the same column order. Then `SCHEMA_CURRENT`
- * (all `IF NOT EXISTS`) creates whatever is still missing: `feed_items` and
- * its indexes always, and any table a hand-built older DB never had.
- */
 const V6_SOURCE_COLUMNS = ["category", "etag", "last_modified", "last_fetched_at", "last_error"];
 
 function columnNames(db: DB, table: string): string[] {

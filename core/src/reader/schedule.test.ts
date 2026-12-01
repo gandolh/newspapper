@@ -12,7 +12,7 @@ let db: DB;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), "np-schedule-"));
-  db = getDb(join(tmp, "test.db")); // no sources: each run is quick and offline
+  db = getDb(join(tmp, "test.db"));
   vi.useFakeTimers();
 });
 
@@ -47,7 +47,7 @@ describe("startReaderSchedule", () => {
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(3 * 30 * 60_000);
     expect(results).toHaveLength(2);
-    await schedule.stop(); // idempotent
+    await schedule.stop();
   });
 
   it("is off at 0 minutes: no timer is ever set", async () => {

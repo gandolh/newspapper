@@ -8,11 +8,6 @@ import { db, resetDb } from "../lib/db.js";
 import { buildTestApp } from "../testing/buildTestApp.js";
 import { signInCookie } from "../testing/ward.js";
 
-/**
- * Unit test for SSE frame format.
- * We mock reply.raw and verify that sseWrite/sseDone/sseError emit the correct frame format.
- */
-
 interface MockRaw {
   written: string[];
   ended: boolean;
@@ -38,7 +33,6 @@ function makeReply(): { raw: MockRaw } {
   return { raw: mock };
 }
 
-// Import inline to avoid module resolution issues in tests
 function sseWrite(reply: { raw: MockRaw }, event: string, data: unknown): void {
   const payload = JSON.stringify(data);
   reply.raw.write(`event: ${event}\ndata: ${payload}\n\n`);

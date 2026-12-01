@@ -1,11 +1,3 @@
-/**
- * Screenshots of every screen, for comparing the build with the board's comps. Skipped unless `SHOTS_DIR` is set:
- *
- *   SHOTS_DIR=/some/folder npx playwright test -c e2e/playwright.config.ts shots
- *
- * One PNG per screen, theme and width, named `<screen>-<theme>-<width>.png`: the viewport at 1280 x 800 and
- * 390 x 844, plus the whole page where it scrolls. Nothing is written into the repo.
- */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -20,14 +12,11 @@ const SIZES = [
 interface Screen {
   name: string;
   path: string;
-  /** Runs after the page has settled, to open a dialog or pick a pane. */
   prepare?: (page: Page) => Promise<void>;
-  /** Only at these widths. */
   widths?: readonly number[];
   options?: Parameters<typeof stubApi>[1];
 }
 
-/** Below 1100px the Reader opens on the items; the rail is one tap back. */
 async function openRail(page: Page): Promise<void> {
   const back = page.getByRole("button", { name: "Feeds", exact: true });
   if (await back.isVisible()) await back.click();

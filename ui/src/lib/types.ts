@@ -1,14 +1,3 @@
-// MIRROR of core/src/types.ts — keep in sync
-// The @newspapper/core package exports from src/types.ts which is not a compiled
-// dist artefact; Vite/Astro can resolve it via the "exports" field for the dev
-// server but the types fight the Astro build. We therefore copy the types here
-// rather than re-exporting, to keep the UI self-contained.
-//
-// This mirror is core/src/types.ts minus the Node-side types (`Theme`,
-// `RenderTemplateOptions`). See
-// corpus/wiki/decisions-engineering.md "The UI keeps its own copy of the
-// shared types". ui/src/lib/types.test.ts fails if this drifts from core.
-
 export type SlideBlock =
   | { type: "title"; variant: "title-main"; text: string; kicker?: string }
   | { type: "title"; variant: "title-statement" | "title-question"; text: string }
@@ -29,10 +18,10 @@ export type SlideBlock =
     };
 
 export interface PostPayload {
-  date: string; // YYYY-MM-DD
+  date: string;
   title: string;
-  theme: string; // e.g. "warm-industrial-1"
-  slides: SlideBlock[]; // 2–8
+  theme: string;
+  slides: SlideBlock[];
   caption?: string;
   hashtags?: string[];
 }
@@ -47,11 +36,9 @@ export interface Article {
   publishedAt: string;
   body: string;
   savedAt: string;
-  /** The writer's note on why this was kept (schema v6). `''` when none. */
   note: string;
 }
 
-/** A search hit — not yet saved. Returned by POST /api/scrape, never persisted. */
 export interface ScrapedArticle {
   sourceId: string;
   sourceName: string;
@@ -144,20 +131,12 @@ export interface SourceConfig {
   name: string;
   rss: string;
   enabled: boolean;
-  /** The Reader's grouping (schema v6). Blank or absent means uncategorized,
-   * stored as NULL. */
   category?: string | null;
 }
 
-/**
- * A source as `GET /api/sources` returns it: its config plus the outcome of
- * the Reader's last refresh of it.
- */
 export interface Source extends SourceConfig {
   category: string | null;
-  /** When a refresh last reached the feed (a 200 or a 304). */
   lastFetchedAt: string | null;
-  /** Why the last refresh failed; `null` once one succeeds. */
   lastError: string | null;
 }
 
@@ -165,19 +144,10 @@ export interface Settings {
   defaultTheme: string;
 }
 
-/** A post as a list shows it: everything but the markup, which only the editor
- * needs. `GET /api/posts` returns these. */
 export type PostSummary = Omit<Post, "markup">;
 
-/** A saved article as the library lists it: the body is cut to an excerpt,
- * which is all the list shows. */
 export type ArticleSummary = Omit<Article, "body"> & { excerpt: string };
 
-// ---- The Reader (schema v6) ----
-// An **Item** is a stored feed entry. It becomes an **Article** only when saved
-// to the library, keyed on the same `(sourceId, guid)` with `guid` = its URL.
-
-/** An item as the Reader's list shows it. Never carries the HTML. */
 export interface FeedItemSummary {
   id: number;
   sourceId: string;
@@ -185,41 +155,29 @@ export interface FeedItemSummary {
   title: string;
   url: string;
   author: string | null;
-  /** As the feed dated it; `null` when it did not. */
   publishedAt: string | null;
-  /** The timeline position: the earlier of `publishedAt` and the fetch time. */
   sortAt: string;
   read: boolean;
-  /** The library has an article with the same `(sourceId, guid)`. */
   saved: boolean;
-  /** The start of `contentText`, at most 200 characters. */
   excerpt: string;
 }
 
-/** One item in full, for the reading pane. */
 export interface FeedItem extends Omit<FeedItemSummary, "excerpt"> {
-  /** The dedupe key: the item's URL. */
   guid: string;
-  /** The feed's HTML, UNSANITIZED. Only `components/reader/sanitize.ts` may
-   * turn it into markup. */
   contentHtml: string;
   contentText: string;
   fetchedAt: string;
   readAt: string | null;
-  /** The saved article's id when `saved`, else `null`. */
   articleId: number | null;
 }
 
-/** One page of the Reader's list. `nextCursor` is `null` on the last page. */
 export interface FeedItemPage {
   items: FeedItemSummary[];
   nextCursor: string | null;
 }
 
-/** Unread counts for the Reader's rail. */
 export interface ReaderCounts {
   unread: number;
   all: number;
-  /** Unread items per source id; every source is present, zero included. */
   unreadBySource: Record<string, number>;
 }

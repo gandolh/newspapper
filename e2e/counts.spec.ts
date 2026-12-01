@@ -1,11 +1,6 @@
-/**
- * What the first screen holds, measured: how many Reader items are whole above the fold, and whether the editor's
- * first slide is whole above the phone's bottom bar with the strip showing under it.
- */
 import { expect, test, type Page } from "@playwright/test";
 import { settle, stubApi } from "./fixtures";
 
-/** The lowest y a reader can see: the window's foot, or the top of the bottom bar when there is one. */
 async function floor(page: Page): Promise<number> {
   return page.evaluate(() => {
     const bar = document.querySelector("nav[aria-label='Places']");

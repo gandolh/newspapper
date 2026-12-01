@@ -1,11 +1,3 @@
-/**
- * The Light / Dark / System switch in real Chromium: the stylesheet's tokens, `color-scheme`, a first visit that
- * ignores the system's dark setting, a reload with no flash, and storage that is blocked.
- *
- * The page is the shipped stylesheet (bundled with Tailwind) and the real inline script from `ui/index.html`. The
- * "no flash" case loads the page with the app's bundle withheld: the theme is there from the inline script alone,
- * before any of the app's JavaScript runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
@@ -68,7 +60,6 @@ afterAll(async () => {
   await chromium.close();
 });
 
-/** A page at `/` (inline script, stylesheet, bundle) or `/nobundle` (inline script and stylesheet only). */
 async function open(options: {
   colorScheme?: "dark" | "light";
   stored?: string;

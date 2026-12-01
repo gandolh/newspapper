@@ -2,11 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fetchFeed, fetchFeedConditional } from "./rss.js";
 
-/** What the Reader takes from a feed, checked on real fixtures. */
-
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 
-/** Every test host resolves to one public address; nothing hits the network. */
 const lookup = async () => ["93.184.216.34"];
 
 function serve(body: string | null, init: ResponseInit = {}) {
@@ -33,7 +30,6 @@ describe("fetchFeedConditional — RSS 2.0", () => {
     expect(item.contentHtml).toBe(
       '<p>The <em>full</em> story, with an <img src="https://img.example/a.jpg" alt="A"> image.</p>',
     );
-    // Search's plain-text summary is unchanged: rss-parser's snippet of `description`.
     expect(item.summary).toBe("Short teaser only.");
     expect(item.author).toBe("Ana Popescu");
   });

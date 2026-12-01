@@ -1,22 +1,9 @@
-/**
- * The component palette: three groups collapsed and Content open.
- *
- * Every item is draggable into a slot and clickable for the same result, so
- * the whole post can be assembled without a pointer gesture — and so a drag
- * that ends nowhere costs nothing. The list is `WZD_COMPONENTS` read straight
- * from the catalogue; nothing here restates what a component is or takes.
- */
-
 import { useMemo, useState } from "react";
 import { useDrag } from "@use-gesture/react";
 import { WZD_COMPONENTS, type WzdComponentSpec } from "@newspapper/core/wizard";
 import { Icon } from "../ui";
 import { cn } from "../../lib/cn";
 
-/**
- * Each component renders as the thing it produces (The Showing Rule): a `Heading` is set at heading weight and
- * width, a `Stat` as a heavy wide numeral, a `Quote` in italic. Everything else is the plain chip.
- */
 const SHOWINGS = {
   showHeading: "py-[2px] text-head leading-head font-extrabold wdth-head",
   showStat: "py-[2px] text-head leading-head font-extrabold wdth-title",
@@ -36,7 +23,6 @@ const GROUP_LABELS: Record<string, string> = {
   generated: "Generated",
 };
 
-/** Content is open; the other three start collapsed, and each stays as the operator left it. */
 const DEFAULT_OPEN: readonly string[] = ["content"];
 const OPEN_KEY = "newspapper-palette-open";
 
@@ -56,7 +42,6 @@ export interface PalettePaneProps {
   onDragMove: (x: number, y: number) => void;
   onDragEnd: () => void;
   onInsert: (component: string) => void;
-  /** Names that have nowhere to go given the current selection. */
   unavailable: ReadonlySet<string>;
   dragging: string | null;
   disabled: boolean;
@@ -75,7 +60,6 @@ function PaletteItem({
   spec: WzdComponentSpec;
   disabled: boolean;
   dragging: boolean;
-  /** A word in a collapsed group: the same working chip, set as a plain word until it is hovered. */
   word: boolean;
   onDragStart: (component: string) => void;
   onDragMove: (x: number, y: number) => void;
@@ -110,11 +94,9 @@ function PaletteItem({
           word
             ? "min-h-[28px] border-0 border-b border-transparent bg-transparent px-[4px] text-label leading-label font-semibold hover:border-b-field-edge hover:text-graphite phone:min-h-(--target) phone:px-snug"
             : [
-                // A cell of the showing: a field-edge ring, and inside it the component set the way it sets.
                 "min-h-[28px] border border-field-edge bg-paper px-[9px] py-[3px] text-hint leading-[18px] font-semibold text-graphite phone:min-h-(--target) phone:px-snug",
                 showing && SHOWINGS[showing],
               ],
-          // Nowhere to put it: the hatch and a dashed edge, the one "held out" mark.
           disabled && "cursor-not-allowed border-dashed border-graphite-tint bg-(image:--hatch) text-graphite-soft",
         )}
         title={spec.description}
@@ -143,7 +125,6 @@ export function PalettePane({
   const groups = useMemo(() => {
     const out = new Map<string, WzdComponentSpec[]>();
     for (const spec of Object.values(WZD_COMPONENTS)) {
-      // `Slide` is added with the slide controls, not dropped into one.
       if (spec.role !== "component" || spec.name === "Slide") continue;
       const list = out.get(spec.group) ?? [];
       list.push(spec);

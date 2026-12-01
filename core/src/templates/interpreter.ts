@@ -1,22 +1,5 @@
-/**
- * TNode interpreter — pure browser-safe module (no Node APIs).
- *
- * This is the compile target for `.wzd` documents (see `core/src/wizard/compile.ts`),
- * not an authoring surface — the JSON template documents this used to interpret,
- * and the type that described them, are gone (see decisions.md "The template
- * system is removed").
- *
- * renderTemplate() → complete self-contained HTML document string from a TNode root.
- * resolveStyle()   → CSS property map for a single TStyle node (also called directly
- *                    by the browser preview — see decisions-engineering.md).
- * validateSlideData() — throws if the data blob handed to renderTemplate isn't usable.
- */
-
 import type { TNode, TStyle, Theme, RenderTemplateOptions } from "../types.js";
 
-// ---------------------------------------------------------------------------
-// Unitless CSS properties (no `px` suffix)
-// ---------------------------------------------------------------------------
 const UNITLESS = new Set([
   "lineHeight",
   "line-height",
@@ -35,21 +18,6 @@ const UNITLESS = new Set([
   "flex-order",
 ]);
 
-// ---------------------------------------------------------------------------
-// Font-family fallback
-//
-// Theme typography tokens declare a bare family ("Inter"). resolveStyle emits
-// them as an *inline* style on the text node, which outranks the body rule
-// below — so a bare family means that when the face fails to load the slide
-// lands on Chromium's default, which is a **serif**. The product is a square
-// image of text; a silent switch to serif changes what ships.
-//
-// The stack is appended here rather than stored in the theme JSON: resolveStyle
-// is the single funnel every emitted declaration passes through (render and
-// browser preview both), so one theme added later cannot forget it.
-// ---------------------------------------------------------------------------
-
-/** CSS generic families. A stack ending in one of these is already complete. */
 const GENERIC_FAMILIES = new Set([
   "serif",
   "sans-serif",
@@ -71,13 +39,8 @@ const GENERIC_FAMILIES = new Set([
   "revert-layer",
 ]);
 
-/**
- * What an unstacked family falls back to. Also the tail of the body rule in
- * renderTemplate, so the inline styles and the document agree.
- */
 const FALLBACK_FAMILY = "sans-serif";
 
-/** Strip one layer of matching quotes from a family name. */
 function unquoteFamily(name: string): string {
   const m = /^(['"])(.*)\1$/.exec(name);
   return m ? m[2] : name;
@@ -110,16 +73,10 @@ export function withFallbackFamily(value: string): string {
   return [...families, FALLBACK_FAMILY].join(",");
 }
 
-// ---------------------------------------------------------------------------
-// camelCase → kebab-case
-// ---------------------------------------------------------------------------
 function toKebab(key: string): string {
   return key.replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);
 }
 
-// ---------------------------------------------------------------------------
-// HTML-escape a string value
-// ---------------------------------------------------------------------------
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -129,9 +86,6 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-// ---------------------------------------------------------------------------
-// Resolve a single style value: token ref, number → px, pass-through
-// ---------------------------------------------------------------------------
 function resolveValue(key: string, value: string | number, theme: Theme): string {
   if (typeof value === "number") {
     const kebab = toKebab(key);
@@ -139,7 +93,6 @@ function resolveValue(key: string, value: string | number, theme: Theme): string
     return `${value}px`;
   }
   if (typeof value === "string" && value.startsWith("$")) {
-    // token ref: "$color.primary", "$spacing.lg", "$rounded.md"
     const parts = value.slice(1).split(".");
     const group = parts[0];
     const tokenKey = parts.slice(1).join(".");
@@ -163,19 +116,14 @@ function resolveValue(key: string, value: string | number, theme: Theme): string
   return value;
 }
 
-// ---------------------------------------------------------------------------
-// resolveStyle — exported so the visual builder can reuse it
-// ---------------------------------------------------------------------------
 export function resolveStyle(style: TStyle, theme: Theme): Record<string, string> {
   const result: Record<string, string> = {};
 
-  // Handle typography expansion first
   const typographyKey = style["typography"];
   if (typographyKey !== undefined) {
     const typKey = String(typographyKey);
     const typToken = theme.typography[typKey];
     if (!typToken) throw new Error(`Unknown typography token: ${typKey}`);
-    // Expand typography fields
     for (const [k, v] of Object.entries(typToken)) {
       if (v !== undefined && v !== "") {
         result[toKebab(k)] = v;
@@ -183,41 +131,19 @@ export function resolveStyle(style: TStyle, theme: Theme): Record<string, string
     }
   }
 
-  // Process all other keys
   for (const [rawKey, rawValue] of Object.entries(style)) {
-    if (rawKey === "typography") continue; // already handled above
+    if (rawKey === "typography") continue;
     const resolved = resolveValue(rawKey, rawValue, theme);
     const cssKey = toKebab(rawKey);
-    result[cssKey] = resolved; // explicit keys override typography expansion
+    result[cssKey] = resolved;
   }
 
-  // Whatever produced it — typography token or an explicit `fontFamily` — the
-  // emitted stack must end in a generic, or the failure mode is Times.
   const family = result["font-family"];
   if (family !== undefined) result["font-family"] = withFallbackFamily(family);
 
   return result;
 }
 
-// ---------------------------------------------------------------------------
-// Convert a resolved style map to an inline CSS string
-// ---------------------------------------------------------------------------
-
-/**
- * Escape a fragment destined for a double-quoted `style="…"` attribute.
- *
- * Style values are data — a theme token, a `$color.*` lookup, a `.wzd`-authored
- * literal — and one containing a `"` would close the attribute early, leaving
- * everything after it to be parsed as markup. Keys go through the same funnel:
- * `toKebab` does not constrain them to identifiers.
- *
- * `&` is replaced first, or the escaping would re-escape its own output. Single
- * quotes are deliberately left alone: the attribute is always double-quoted, so
- * an apostrophe cannot close it, and `font-family:'Inter'` has to survive
- * verbatim. `<` and `>` cannot terminate an attribute value either, but they
- * are escaped anyway — cheap, and it keeps a value from reading as markup to
- * anything less careful than a spec-compliant parser.
- */
 function escapeStyle(fragment: string): string {
   return fragment.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -228,10 +154,6 @@ function styleToString(styleMap: Record<string, string>): string {
     .join(";");
 }
 
-// ---------------------------------------------------------------------------
-// Dot-path binding resolution
-// Supports: {{name}}, {{item.label}}, {{_index}}, {{_total}}, {{_date}}
-// ---------------------------------------------------------------------------
 function resolvePath(path: string, data: Record<string, unknown>): string {
   const parts = path.split(".");
   let cur: unknown = data;
@@ -243,9 +165,6 @@ function resolvePath(path: string, data: Record<string, unknown>): string {
   return String(cur);
 }
 
-// ---------------------------------------------------------------------------
-// Substitute {{binding}} tokens in a text string
-// ---------------------------------------------------------------------------
 function substituteBindings(text: string, data: Record<string, unknown>): string {
   return text.replace(/\{\{([^}]+)\}\}/g, (_match, path: string) => {
     const trimmed = path.trim();
@@ -254,9 +173,6 @@ function substituteBindings(text: string, data: Record<string, unknown>): string
   });
 }
 
-// ---------------------------------------------------------------------------
-// Render a single TNode to HTML string
-// ---------------------------------------------------------------------------
 function renderNode(node: TNode, data: Record<string, unknown>, theme: Theme): string {
   if (node.kind === "box") {
     const styleMap = node.style ? resolveStyle(node.style, theme) : {};
@@ -283,7 +199,6 @@ function renderNode(node: TNode, data: Record<string, unknown>, theme: Theme): s
 
     const rendered = items
       .map((item, idx) => {
-        // Build per-item data context
         const itemData: Record<string, unknown> = {
           ...data,
           i: idx + 1,
@@ -296,7 +211,6 @@ function renderNode(node: TNode, data: Record<string, unknown>, theme: Theme): s
                 }
               : item,
         };
-        // Allow {{item}} to resolve to stringified value for non-object items
         if (typeof item !== "object" || item === null) {
           itemData["item"] = item;
         }
@@ -307,14 +221,10 @@ function renderNode(node: TNode, data: Record<string, unknown>, theme: Theme): s
     return `<div${styleAttr}>${rendered}</div>`;
   }
 
-  // Should never reach here with correct types
   const exhaustive: never = node;
   throw new Error(`Unknown node kind: ${JSON.stringify(exhaustive)}`);
 }
 
-// ---------------------------------------------------------------------------
-// Font face CSS
-// ---------------------------------------------------------------------------
 function fontFaceCss(fontBaseUrl: string): string {
   const weights: Array<[string, string]> = [
     ["400", "Regular"],
@@ -332,16 +242,12 @@ function fontFaceCss(fontBaseUrl: string): string {
     .join("\n");
 }
 
-// ---------------------------------------------------------------------------
-// renderTemplate — main export
-// ---------------------------------------------------------------------------
 export function renderTemplate(
   root: TNode,
   data: Record<string, unknown>,
   theme: Theme,
   opts: RenderTemplateOptions,
 ): string {
-  // Inject built-ins into data
   const fullData: Record<string, unknown> = {
     ...data,
     _index: opts.index,
@@ -358,12 +264,6 @@ body{margin:0;font-family:'Inter',${FALLBACK_FAMILY};}
 </style></head><body><div style="width:1080px;height:1080px;overflow:hidden;display:flex;">${bodyContent}</div></body></html>`;
 }
 
-// ---------------------------------------------------------------------------
-// validateSlideData — guards the `data` argument handed to renderTemplate.
-// There is no more per-template field spec to check required-ness against —
-// the wizard compiler resolves every binding before a TNode exists, so this
-// is just the non-null-object precondition renderTemplate's substitution needs.
-// ---------------------------------------------------------------------------
 export function validateSlideData(data: unknown): void {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new Error("Slide data must be an object");

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSaveQueue, type SaveBody } from "./saveQueue";
 
-/** A fake server: requests resolve only when the test says so, in any order. */
 function fakeServer() {
   const db = new Map<number, SaveBody>();
   let nextId = 1;
@@ -29,7 +28,7 @@ function fakeServer() {
           kind: "PUT",
           body,
           resolve: () => {
-            db.set(id, body); // last writer wins, as the real route does
+            db.set(id, body);
             resolve();
           },
         });
@@ -80,21 +79,21 @@ describe("createSaveQueue", () => {
 
   it("overlapping edits on an existing post: the DB ends on the last edit, and so does the UI", async () => {
     const { server, queue, shown, edit } = harness(5);
-    const a = queue.save(); // sends v1
+    const a = queue.save();
     edit("v2");
-    void queue.save(); // queued, not sent
+    void queue.save();
     edit("v3");
-    const c = queue.save(); // coalesces with the queued one
+    const c = queue.save();
     await flush();
-    expect(server.pending).toHaveLength(1); // never two PUTs in flight
+    expect(server.pending).toHaveLength(1);
     server.pending[0].resolve();
     await flush();
     expect(server.pending).toHaveLength(2);
-    expect(server.pending[1].body.markup).toBe("v3"); // reads content at send time
+    expect(server.pending[1].body.markup).toBe("v3");
     server.pending[1].resolve();
     await Promise.all([a, c]);
     expect(server.db.get(5)?.markup).toBe("v3");
-    expect(shown.map((b) => b.markup)).toEqual(["v1", "v3"]); // in order; v1 never after v3
+    expect(shown.map((b) => b.markup)).toEqual(["v1", "v3"]);
   });
 
   it("a failed save ends the run and the next save tries again", async () => {

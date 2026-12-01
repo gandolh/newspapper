@@ -1,11 +1,3 @@
-/**
- * The Reader's keyboard set. A fixed set, no remapping.
- *
- * Every key is ignored while focus is in a text field — typing "just" into the
- * filter must not open three items and save one — and inside an open dialog,
- * where the keys belong to the dialog. A key with Ctrl, ⌘ or Alt is the
- * browser's, never ours.
- */
 import { useEffect, useEffectEvent } from "react";
 
 export type ReaderKeyAction =
@@ -20,7 +12,6 @@ export type ReaderKeyAction =
   | "markAllRead"
   | "legend";
 
-/** The legend, in the order the `?` dialog lists it. */
 export const READER_KEYS: ReadonlyArray<{
   keys: string[];
   action: ReaderKeyAction;
@@ -49,7 +40,6 @@ const SINGLE: Readonly<Record<string, ReaderKeyAction>> = {
   "/": "focusFilter",
 };
 
-/** `<input>` types that take no typing; a key pressed on one is still ours. */
 const NON_TEXT_INPUTS = new Set([
   "button",
   "checkbox",
@@ -70,7 +60,6 @@ interface ElementLike {
   closest?: (selector: string) => unknown;
 }
 
-/** Focus is somewhere a key types a character. */
 export function isTextField(target: EventTarget | null): boolean {
   const el = target as ElementLike | null;
   if (!el || typeof el.tagName !== "string") return false;
@@ -91,7 +80,6 @@ export type KeyLike = Pick<
   "key" | "shiftKey" | "ctrlKey" | "metaKey" | "altKey" | "target" | "defaultPrevented"
 > & { isComposing?: boolean };
 
-/** The action a keydown asks for, or `null` when it is not the Reader's. */
 export function readerKeyAction(event: KeyLike): ReaderKeyAction | null {
   if (event.defaultPrevented || event.isComposing) return null;
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
@@ -99,14 +87,9 @@ export function readerKeyAction(event: KeyLike): ReaderKeyAction | null {
 
   if (event.key === "?") return "legend";
   if (event.shiftKey) return event.key.toLowerCase() === "a" ? "markAllRead" : null;
-  // Caps Lock sends `J` with no Shift; it is still j.
   return SINGLE[event.key.length === 1 ? event.key.toLowerCase() : event.key] ?? null;
 }
 
-/**
- * Listen on the window while `enabled`. The handler always sees the latest
- * render's state; the listener is attached once per `enabled` change.
- */
 export function useReaderKeys(
   enabled: boolean,
   onAction: (action: ReaderKeyAction, event: KeyboardEvent) => void,

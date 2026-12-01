@@ -40,11 +40,8 @@ interface UploadResponse {
   height: number | null;
   bytes: number;
   createdAt: string;
-  /** The value to write into `<Image src="...">`. */
   src: string;
-  /** Normalized bytes — what the renderer and the picker load. */
   url: string;
-  /** The untouched upload. */
   originalUrl: string;
 }
 
@@ -65,7 +62,6 @@ function toUploadResponse(upload: Upload): UploadResponse {
   };
 }
 
-/** A rejection's status, as one the route declares: core rejects with 400, 413 or 415. */
 function rejectionStatus(status: number): 400 | 413 | 415 {
   return status === 413 || status === 415 ? status : 400;
 }
@@ -94,13 +90,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 8, parts: 12, headerPairs: 200 },
   });
 
-  /**
-   * POST /api/uploads — multipart/form-data with a single file part.
-   *
-   * The body is multipart, which no body schema reads (scripts/conventions.json records the
-   * exception); `req.file()` and the plugin's limits take its place. The reply is JSON, and declares
-   * each status the handler sends.
-   */
   const postSchema = {
     response: { 201: storedUploadSchema, 400: uploadErrorSchema, 413: uploadErrorSchema, 415: uploadErrorSchema },
   };
@@ -137,9 +126,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     }
   });
 
-  /**
-   * GET /api/uploads?limit=&offset=
-   */
   fastify.get(
     "/api/uploads",
     { schema: { querystring: uploadQuerySchema, response: { 200: uploadListSchema } } },
@@ -149,9 +135,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * GET /api/uploads/:id
-   */
   fastify.get(
     "/api/uploads/:id",
     { schema: { params: uploadParamsSchema, response: { 200: uploadSchema, 404: errorSchema } } },
@@ -163,9 +146,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * DELETE /api/uploads/:id — removes both files and the row.
-   */
   fastify.delete(
     "/api/uploads/:id",
     { schema: { params: uploadParamsSchema, response: { 200: deletedSchema, 404: errorSchema } } },
@@ -177,26 +157,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * GET /uploads/:ref — normalized bytes. **Guarded**, as of the Ward cutover.
-   *
-   * This route used to be `config: { public: true }`, because the headless
-   * Chromium that renders slides fetches images mid-render and carries no
-   * session cookie. While newspapper was loopback-only that exposure was
-   * bounded by the ref's entropy **and by an unreachable port**; moving to the
-   * shared VPS would have left only the entropy.
-   *
-   * It is closed now because the renderer stopped making the request:
-   * `core/src/render/uploads-route.ts` intercepts `/uploads/*` inside the
-   * browser context and fulfils it from disk — the same mechanism `fonts.ts`
-   * already used, and chosen over a render-scoped token because it removes the
-   * request rather than authorising it. **If rendering ever starts producing
-   * blank images, that interception is what broke**, and the fix is there
-   * rather than reopening this route.
-   *
-   * A file stream, so no response schema (scripts/conventions.json records the exception). The ref
-   * is parsed by its params schema; one that isn't a ref is the handler's 404.
-   */
   fastify.get("/uploads/:ref", { schema: { params: refParamsSchema } }, async (req, reply) => {
     const { ref } = req.params;
     const upload = ref ? findUploadByRef(db(), ref) : undefined;
@@ -204,13 +164,6 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     return sendFile(reply, uploadFiles(upload).served, upload.mime);
   });
 
-  /**
-   * GET /uploads/:ref/original — the untouched upload. Guarded, same as above.
-   *
-   * The render interception deliberately does **not** serve this variant: the
-   * renderer only ever wants the normalized bytes, and widening it would be a
-   * second decision hiding inside a performance change.
-   */
   fastify.get("/uploads/:ref/original", { schema: { params: refParamsSchema } }, async (req, reply) => {
     const { ref } = req.params;
     const upload = ref ? findUploadByRef(db(), ref) : undefined;

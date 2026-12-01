@@ -1,11 +1,3 @@
-/**
- * The Wizard linter — where meaning lives, as opposed to the formatter, which
- * owns whitespace.
- *
- * It reads the catalogue and returns a list. It never throws, and an invalid
- * prop value is a finding rather than a silent fallback.
- */
-
 import {
   WZD_DOCUMENT_PARENT,
   elementChildren,
@@ -42,7 +34,6 @@ function zeroWidth(loc: WzdLoc): WzdLoc {
   return { start: loc.start, end: loc.start };
 }
 
-/** A range inside a text node, mapped back to document coordinates. */
 function sliceLoc(node: WzdText, start: number, end: number): WzdLoc {
   let line = node.loc.start.line;
   let column = node.loc.start.column;

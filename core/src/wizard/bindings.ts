@@ -1,11 +1,3 @@
-/**
- * `{field}` bindings — the one place a slide reads from `<head>`.
- *
- * The linter reports an unresolved binding; the compiler substitutes a
- * resolved one. Both read this module so they can never disagree about what
- * counts as a binding.
- */
-
 import { WZD_HEAD_FIELDS } from "./catalogue.js";
 
 /** A `{name}` occurrence inside a text run. */

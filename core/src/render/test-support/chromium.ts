@@ -1,17 +1,3 @@
-/**
- * The one Chromium guard every browser-driving test file uses.
- *
- * A pixel test that cannot launch a browser must never read as a pass. So:
- *
- * - **locally** it skips, with a boxed banner on stderr naming what went
- *   unverified and how to fix it (`npx playwright install chromium`);
- * - **under `CI`**, where Chromium is installed on purpose, a missing browser
- *   is a failure: `orSkip` throws instead of skipping.
- *
- * Two of the four Chromium suites used to `console.warn(...); return;`, which
- * reports *passed* while asserting nothing. That is the "green because nothing
- * ran" pattern, in the files closest to what the product outputs.
- */
 import { closeBrowser, getBrowser } from "../browser.js";
 
 export interface ChromiumGuard {

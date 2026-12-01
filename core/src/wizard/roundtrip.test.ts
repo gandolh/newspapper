@@ -4,7 +4,6 @@ import { format } from "./format.js";
 import { parse } from "./parse.js";
 import { WZD_SAMPLES } from "./samples.js";
 
-/** Everything about a tree except where it sat in the file. */
 function shape(node: WzdNode): unknown {
   if (node.kind === "text") return { text: node.value };
   if (node.kind === "comment") return { comment: node.value };

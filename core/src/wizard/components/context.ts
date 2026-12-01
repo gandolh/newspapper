@@ -1,10 +1,3 @@
-/**
- * What a component renderer is handed, and the prop resolution every one of
- * them shares.
- *
- * Browser-safe: no Node APIs.
- */
-
 import type { TNode, TStyle, Theme } from "../../types.js";
 import type { WzdElement, WzdNode } from "../ast.js";
 import { getComponentSpec } from "../catalogue.js";

@@ -1,8 +1,3 @@
-/**
- * The app as a whole, through fastify.inject(): the one error handler. The routes' own tests are
- * beside each feature, in features/<name>/.
- */
-
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from "vitest";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +6,6 @@ import { buildTestApp } from "./testing/buildTestApp.js";
 import { db as appDb, resetDb } from "./lib/db.js";
 import { signInCookie } from "./testing/ward.js";
 
-// Use an isolated temp DB for tests to avoid collisions with dev data.
 let tmpDir: string;
 
 beforeAll(() => {
@@ -25,16 +19,11 @@ afterAll(() => {
   rmSync(tmpDir, { recursive: true, force: true });
 });
 
-// =========================================================================
-// Error bodies: a 5xx never echoes the exception's own text
-// =========================================================================
-
 describe("the global error handler", () => {
   let app: Awaited<ReturnType<typeof buildTestApp>>;
 
   beforeEach(async () => {
     app = await buildTestApp();
-    // Routes outside the guarded prefixes, so no session is needed to reach them.
     app.get("/__test/boom", async () => {
       throw new Error("secret internal detail: /srv/newspapper/data/newspapper.db");
     });
@@ -62,8 +51,6 @@ describe("the global error handler", () => {
     expect(res.json()).toEqual({ error: "title is required" });
   });
 
-  // The routes are plugins registered inside buildApp. Until 2026-11-11 the handler was set after
-  // them, so they kept Fastify's default handler, which sends a 500's message.
   it("keeps a real route's 500 detail out of the body too", async () => {
     const session = (await signInCookie()).cookies;
     appDb().exec("ALTER TABLE articles RENAME TO articles_gone");
@@ -92,8 +79,6 @@ describe("the global error handler", () => {
 });
 
 describe("a reply its response schema refuses", () => {
-  // A row the store hands back in a shape the schema doesn't allow is a bug, never the client's
-  // fault: a 500 with the fixed body, the zod issues in the log only.
   it("is a 500 with no detail", async () => {
     const app = await buildTestApp();
     await app.ready();
@@ -106,7 +91,6 @@ describe("a reply its response schema refuses", () => {
         payload: { markup: "<head><title>Fine</title></head>" },
       });
       const { id } = created.json<{ id: number }>();
-      // A blob: TEXT affinity would turn a number back into text, but leaves a blob alone.
       appDb().prepare("UPDATE posts SET title = x'6869' WHERE id = ?").run(id);
       const res = await app.inject({ method: "GET", url: `/api/posts/${id}`, cookies: session });
       expect(res.statusCode).toBe(500);

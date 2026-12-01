@@ -15,14 +15,6 @@ export interface ConfirmDialogProps {
   loading?: boolean;
 }
 
-/**
- * ConfirmDialog — Base UI `AlertDialog`: a question with two answers.
- *
- * An alert dialog is dismissed by an explicit choice, so it has no ✕ and an
- * outside press does nothing; Esc and Cancel close it. While `loading` is true
- * (the request is in flight) nothing closes it, and Cancel is disabled. Cancel
- * has the focus on open, so the safe answer is the one a stray Enter gives.
- */
 export function ConfirmDialog({
   open,
   onClose,
@@ -41,7 +33,6 @@ export function ConfirmDialog({
       open={open}
       onOpenChange={(nextOpen, details) => {
         if (nextOpen || loading) return;
-        // The same Escape guard as `Modal`: an Esc a control inside used is not ours.
         if (details.reason === "escape-key" && details.event.defaultPrevented) return;
         onClose();
       }}

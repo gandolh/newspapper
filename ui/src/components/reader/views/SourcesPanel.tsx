@@ -1,15 +1,3 @@
-/**
- * The Reader's Sources view.
- *
- * There is no /sources route — feed management was folded into the articles
- * sheet on 2026-08-27, and that sheet became the Reader on 2026-10-09 — so this is
- * a view of the Reader and not an island of its own: it renders inside
- * `ReaderIsland`'s `ToastProvider` and carries no provider of its own. It
- * got a module on 2026-08-31; the Reader moved it, unchanged in how it looks, and gave
- * a feed a **category** (the Reader's rail groups by it) and a health cell that
- * reports the Reader's last refresh when no ping has been taken.
- */
-
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Button,
@@ -30,10 +18,6 @@ import { formatDate } from "../format";
 import { cn } from "../../../lib/cn";
 import { CLIPPING } from "./clippingLooks";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 interface PingResult {
   ok: boolean;
   itemCount?: number;
@@ -43,10 +27,6 @@ interface PingResult {
 
 type PingState = { loading: boolean; result?: PingResult };
 type PingMap = Record<string, PingState>;
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function slugify(name: string): string {
   return name
@@ -69,10 +49,6 @@ function truncateUrl(url: string, max = 55): string {
   return url.length > max ? url.slice(0, max) + "…" : url;
 }
 
-// ---------------------------------------------------------------------------
-// PingMark — the feed's health, said as a mark. Never a coloured pill.
-// ---------------------------------------------------------------------------
-
 function PingMark({ state }: { state: PingState }) {
   if (state.loading) {
     return <Mark>Pinging…</Mark>;
@@ -93,12 +69,6 @@ function PingMark({ state }: { state: PingState }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// RefreshMark — the Reader's last refresh of the feed, when no ping has been
-// taken. The same marks as a ping: a failure is the rubylith word, its reason
-// on hover; a success says when.
-// ---------------------------------------------------------------------------
-
 function RefreshMark({ source }: { source: Source }) {
   if (source.lastError) {
     return (
@@ -112,10 +82,6 @@ function RefreshMark({ source }: { source: Source }) {
   }
   return <span className="text-[12px] text-graphite-soft">—</span>;
 }
-
-// ---------------------------------------------------------------------------
-// CopyableUrl
-// ---------------------------------------------------------------------------
 
 function CopyableUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
@@ -141,27 +107,14 @@ function CopyableUrl({ url }: { url: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// SourceFormModal
-// ---------------------------------------------------------------------------
-
 interface SourceFormModalProps {
   open: boolean;
-  source: Source | null; // null = add mode
-  /** Every category already in use, offered as suggestions. */
+  source: Source | null;
   categories: string[];
   onClose: () => void;
   onSaved: (sources: Source[]) => void;
 }
 
-/**
- * The form is seeded straight from `source` rather than copied into state by an
- * effect on open. `SourcesPanel` bumps `formKey` when it opens the modal, so a
- * fresh instance mounts already holding the right values — no first render
- * showing the previous feed's details, and no second render to correct it.
- * The key is bumped on open only, never on close, so the dialog still animates
- * out of an intact tree.
- */
 function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceFormModalProps) {
   const isEdit = source !== null;
   const { addToast } = useToast();
@@ -174,12 +127,6 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  /**
-   * In add mode the id is slugged from the name as you type — from the
-   * keystroke, not from a lifecycle. Doing it here rather than in an effect is
-   * also what lets the field stay editable: the slug is a consequence of
-   * changing the name, so typing directly into the id field survives.
-   */
   function handleNameChange(next: string) {
     setName(next);
     if (!isEdit) setId(slugify(next));
@@ -305,10 +252,6 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
   );
 }
 
-// ---------------------------------------------------------------------------
-// SourcesPanel
-// ---------------------------------------------------------------------------
-
 const COLUMNS: Array<{ label: string; center: boolean }> = [
   { label: "Feed", center: false },
   { label: "Category", center: false },
@@ -325,17 +268,13 @@ export function SourcesPanel() {
   const [pings, setPings] = useState<PingMap>({});
   const [pingAllLoading, setPingAllLoading] = useState(false);
 
-  // Modal state. `formKey` remounts the form on each open so it seeds itself
-  // from `editTarget` instead of being repopulated by an effect.
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Source | null>(null);
   const [formKey, setFormKey] = useState(0);
 
-  // Confirm delete state
   const [deleteTarget, setDeleteTarget] = useState<Source | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  // Load sources
   const loadSources = useCallback(async () => {
     try {
       const data = await api<Source[]>("/api/sources");
@@ -356,7 +295,6 @@ export function SourcesPanel() {
     [sources],
   );
 
-  // Toggle enabled
   async function handleToggle(source: Source, enabled: boolean) {
     setSources((prev) => prev.map((s) => (s.id === source.id ? { ...s, enabled } : s)));
     try {
@@ -370,7 +308,6 @@ export function SourcesPanel() {
     }
   }
 
-  // Ping single
   async function handlePing(source: Source) {
     setPings((p) => ({ ...p, [source.id]: { loading: true } }));
     try {
@@ -389,28 +326,24 @@ export function SourcesPanel() {
     }
   }
 
-  // Ping all
   async function handlePingAll() {
     setPingAllLoading(true);
     await Promise.all(sources.map((s) => handlePing(s)));
     setPingAllLoading(false);
   }
 
-  // Open add modal
   function handleAdd() {
     setEditTarget(null);
     setFormKey((k) => k + 1);
     setModalOpen(true);
   }
 
-  // Open edit modal
   function handleEdit(source: Source) {
     setEditTarget(source);
     setFormKey((k) => k + 1);
     setModalOpen(true);
   }
 
-  // Confirm delete
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleteLoading(true);
@@ -439,7 +372,6 @@ export function SourcesPanel() {
 
   return (
     <div>
-      {/* Header */}
       <PageHeader
         title="Sources"
         subtitle="The feeds the Reader follows and Search scans."
@@ -457,7 +389,6 @@ export function SourcesPanel() {
         }
       />
 
-      {/* Empty state */}
       {sources.length === 0 ? (
         <EmptyState
           icon={<Icon name="plus" size={28} />}
@@ -538,7 +469,6 @@ export function SourcesPanel() {
         </div>
       )}
 
-      {/* Add/Edit modal */}
       <SourceFormModal
         key={formKey}
         open={modalOpen}
@@ -548,7 +478,6 @@ export function SourcesPanel() {
         onSaved={(updated) => setSources(updated)}
       />
 
-      {/* Delete confirm */}
       <ConfirmDialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}

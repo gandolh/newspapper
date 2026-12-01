@@ -1,15 +1,3 @@
-/**
- * The Reader's list: a filter, Mark all read, the rows, and Load more.
- *
- * In Unread every row is unread and is set bold. In All an unread row carries a 6px graphite square, and a read row
- * drops to medium weight; neither is ever said by colour alone. The source, the
- * age and a Saved mark run under the title. The open row is pulled forward
- * the way every selection on the board is — paper and the waxed shadow.
- *
- * "Load more" is a button at the end, not infinite scroll: what the list has
- * loaded is what Mark all read is bounded by, so loading has to be a thing you
- * did.
- */
 import { useEffect, useRef, type ReactNode } from "react";
 import type { FeedItemSummary, Source } from "@/lib/types";
 import { Button, ChipRow, Finding, Input, Mark, Skeleton } from "../ui";
@@ -26,7 +14,6 @@ export interface ItemListProps {
   filterInput: string;
   onFilterChange: (value: string) => void;
   rows: FeedItemSummary[];
-  /** No result yet for the current selection: show the skeleton. */
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -35,13 +22,10 @@ export interface ItemListProps {
   onLoadMore: () => void;
   selectedId: number | null;
   onOpen: (id: number) => void;
-  /** The clock the ages are measured against, taken when the page loaded. */
   now: number;
   canMarkAllRead: boolean;
   onMarkAllRead: () => void;
-  /** The narrowed source, when its last refresh failed. */
   failing: Source | null;
-  /** What an empty list says for this selection. */
   empty: ReactNode;
   onBack: () => void;
 }
@@ -55,7 +39,6 @@ export function ItemList(props: ItemListProps) {
   const { rows, selectedId } = props;
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Keep the open row in view as j and k walk the list.
   useEffect(() => {
     if (selectedId === null) return;
     const row = listRef.current?.querySelector<HTMLElement>(`[data-item-id="${selectedId}"]`);
@@ -139,8 +122,6 @@ export function ItemList(props: ItemListProps) {
           <ul className="flex flex-col border-t border-hairline" ref={listRef}>
             {rows.map((row) => {
               const selected = row.id === selectedId;
-              // In All, an unread row carries the square and a read row drops to medium weight; in Unread every
-              // row is unread, so neither is needed.
               const all = props.scope === "all";
               return (
                 <li key={row.id}>

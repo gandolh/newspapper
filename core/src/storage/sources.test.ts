@@ -28,7 +28,6 @@ const src1: SourceConfig = {
 };
 const src2: SourceConfig = { id: "cnn", name: "CNN", rss: "https://cnn.com/rss", enabled: false };
 
-/** What listSources adds to a config that has never been refreshed. */
 const neverRefreshed = { category: null, lastFetchedAt: null, lastError: null };
 
 describe("sources — DB-backed CRUD", () => {

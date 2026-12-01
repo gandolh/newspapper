@@ -1,21 +1,3 @@
-/**
- * The preview shares no CSS with the render, and must not drift from it.
- *
- * `TNodeView` paints each node with core's `resolveStyle` as an inline style,
- * the same function the Chromium render runs, and the render's whole
- * stylesheet is a reset (`*{margin:0;padding:0;box-sizing:border-box}`) plus
- * the body font. So the risk is one-way: **a global rule in the app's
- * stylesheet that reaches inside the 1080² canvas changes the preview and not
- * the render.** Nothing else would notice.
- *
- * In real Chromium, one slide is shown twice on one page: the interpreter's
- * own HTML (`renderTemplate`, in an iframe, as the render builds it) and the
- * app's `SlideCanvas` at scale 1 (the shipped component with the app's
- * stylesheet). Node for node, in DOM order, the box and the text properties
- * that decide a slide's look must be equal. The control injects a global
- * `div { padding-top: 2px }` and the comparison must then fail: a parity test
- * that has never failed has not been shown to reach anything.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { readFile as readFileAsync } from "node:fs/promises";
@@ -40,7 +22,6 @@ let chromium: ChromiumGuard;
 let page: Page | null = null;
 const pageErrors: string[] = [];
 
-/** A virtual entry that mounts the real SlideCanvas and exposes `mount()`. */
 function entry(): Plugin {
   const id = "virtual:parity-entry";
   return {
@@ -165,7 +146,6 @@ interface NodeFacts {
   style: Record<string, string>;
 }
 
-/** Shows `slide` in both ways and returns node-by-node differences. */
 async function differences(slideTree: unknown, referenceHtml: string): Promise<string[]> {
   return page!.evaluate(
     async ({ slide, theme, html, props }) => {
@@ -191,8 +171,6 @@ async function differences(slideTree: unknown, referenceHtml: string): Promise<s
           const style: Record<string, string> = {};
           for (const p of props) {
             const value = cs[p] ?? "";
-            // The fallback tail after Inter differs on purpose and shows only when Inter fails to load
-            // (the render's is "sans-serif", the app's the system stack), so the first family is compared.
             style[p] = p === "fontFamily" ? (value.split(",")[0] ?? "").trim() : value;
           }
           return { rect: [r.left - base.left, r.top - base.top, r.width, r.height], style };
@@ -219,7 +197,6 @@ async function differences(slideTree: unknown, referenceHtml: string): Promise<s
   );
 }
 
-/** Every clean sample's slides, as the render builds them. */
 const cases = WZD_SAMPLES.filter((s) => s.clean).flatMap((sample) => {
   const doc = parse(sample.source).doc;
   const { slides } = compile(doc, theme);
@@ -234,7 +211,6 @@ const cases = WZD_SAMPLES.filter((s) => s.clean).flatMap((sample) => {
   }));
 });
 
-/** Every node of the mounted canvas: box, text and colour properties, as the browser computes them. */
 async function canvasFacts(): Promise<string> {
   return page!.evaluate(() => {
     const canvas = document.getElementById("host")!.firstElementChild!.firstElementChild!;
@@ -296,7 +272,6 @@ describe("the slide canvas does not follow the Light / Dark / System switch", ()
 
     await page!.evaluate(() => (document.documentElement.dataset["theme"] = "dark"));
     try {
-      // The chrome did change: the board is dark now (the control: the test can see a theme switch at all).
       const board = await page!.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(board).toBe("rgb(18, 19, 21)");
       expect(await canvasFacts()).toBe(light);

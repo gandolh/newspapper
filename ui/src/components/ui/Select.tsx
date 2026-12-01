@@ -21,19 +21,11 @@ export interface SelectProps {
   name?: string;
   id?: string;
   className?: string;
-  /** Lands on the label: a place that names the control another way hides it with `sr-only`. */
   labelClassName?: string;
-  /** Lands on the field wrapper, for the caller's own width. */
   wrapperClassName?: string;
-  /** Render the popup wider than the trigger when labels are long. */
   popupClassName?: string;
 }
 
-/**
- * Select — Base UI `Select` styled as a board control: square, Archivo, field-edged, with a chevron.
- * Replaces the native `<select>` with an accessible, fully styleable listbox.
- * Controlled via `value` + `onValueChange(value)` (was the native `onChange`).
- */
 export function Select({
   label,
   hint,

@@ -1,11 +1,3 @@
-/**
- * The Newspapper Wizard component catalogue, as data.
- *
- * The parser knows nothing about this file; the linter and the compiler both
- * read it. It is the single definition of what a component is called, what it
- * accepts, and where it may appear.
- */
-
 import { WZD_DOCUMENT_PARENT } from "./ast.js";
 
 export type WzdPropKind = "enum" | "text";
@@ -21,13 +13,7 @@ export interface WzdPropSpec {
   description: string;
 }
 
-export type WzdChildModel =
-  /** No children at all — conventionally written self-closing. */
-  | "none"
-  /** Text (and `{binding}` tokens) only. */
-  | "text"
-  /** Element children only. */
-  | "elements";
+export type WzdChildModel = "none" | "text" | "elements";
 
 export type WzdComponentGroup = "document" | "metadata" | "structure" | "content" | "accent" | "generated";
 
@@ -87,7 +73,6 @@ export type WzdHeadField = (typeof WZD_HEAD_FIELDS)[number];
 /** Head fields that must be present for a document to be valid. */
 export const WZD_REQUIRED_HEAD_FIELDS: readonly WzdHeadField[] = ["title"];
 
-/** Components that render — everything capitalized. */
 const RENDERABLE = [
   "Slide",
   "Stack",
@@ -106,7 +91,6 @@ const RENDERABLE = [
   "PageCounter",
 ] as const;
 
-/** Anything that may sit inside a `Slide`, `Stack` or `Row`. */
 const SLIDE_CONTENT: readonly string[] = RENDERABLE.filter((n) => n !== "Slide" && n !== "Item");
 
 function metadata(name: WzdHeadField, description: string): WzdComponentSpec {

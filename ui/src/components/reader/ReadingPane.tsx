@@ -1,11 +1,3 @@
-/**
- * The reading pane: one item, set to read, with the ways to keep it.
- *
- * "Inspire" is clip and copy, never seed (the owner's call, 2026-10-09): save
- * to the library with a note, copy the title and link, copy a selected passage
- * as an attributed quote. There is no "start a post from this" here, by
- * decisions.md — a saved article is a reference, not a pipeline input.
- */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FeedItem, FeedItemSummary } from "@/lib/types";
 import { Button, buttonClasses, EmptyState, Icon, Mark, Skeleton, Textarea } from "../ui";
@@ -13,18 +5,14 @@ import { BackControl } from "./BackControl";
 import { ItemBody } from "./ItemBody";
 import { formatDate } from "./format";
 
-/** The inline note field under the actions. `save` saves the item with it;
- * `edit` replaces the saved article's note. */
 export interface NoteDraft {
   mode: "save" | "edit";
   text: string;
-  /** The existing note is still being fetched (`edit` only). */
   loading: boolean;
   busy: boolean;
 }
 
 export interface ReadingPaneProps {
-  /** The selected row (or the item itself), shown while the full item loads. */
   summary: Omit<FeedItemSummary, "excerpt"> | null;
   item: FeedItem | null;
   error: string | null;
@@ -40,7 +28,6 @@ export interface ReadingPaneProps {
   onBack: () => void;
 }
 
-/** A button-shaped link: the same chip a `Button` prints, as a real `<a>`. */
 const LINK_BUTTON = buttonClasses("secondary", "sm");
 
 function Kbd({ children }: { children: string }) {
@@ -56,9 +43,6 @@ export function ReadingPane(props: ReadingPaneProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [passage, setPassage] = useState("");
 
-  // Copy quote is live only while text is selected inside the pane. The
-  // selection is read on every change rather than on click, because by the
-  // time a click lands some browsers have already collapsed it.
   useEffect(() => {
     function onSelectionChange() {
       const selection = document.getSelection();
@@ -156,7 +140,6 @@ export function ReadingPane(props: ReadingPaneProps) {
               variant="ghost"
               disabled={!passage}
               title={passage ? undefined : "Select a passage in the item first"}
-              // Keep the selection: a press on the button must not collapse it.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => props.onCopyQuote(passage)}
             >

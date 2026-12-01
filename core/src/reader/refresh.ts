@@ -10,7 +10,6 @@ import { readerRetentionDays } from "./config.js";
 const DEFAULT_USER_AGENT = "Newspapper/3.0";
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-/** Feeds fetched at once, the same cap Search uses. */
 const SOURCE_CONCURRENCY = 4;
 
 /** Per-source progress. The same shape Search streams, so the UI's progress
@@ -50,8 +49,6 @@ interface Running {
   listeners: Set<(e: RefreshProgressEvent) => void>;
 }
 
-/** The refresh in flight per connection. A WeakMap so a closed test DB takes
- * its entry with it. */
 const running = new WeakMap<DB, Running>();
 
 /**
@@ -139,7 +136,6 @@ async function runRefresh(
     try {
       let inserted = 0;
       db.transaction(() => {
-        // A 304 parses nothing: there is nothing new by the server's own word.
         if (result.status === "ok") {
           inserted = insertFeedItems(db, source.id, result.items, fetchedAt);
         }

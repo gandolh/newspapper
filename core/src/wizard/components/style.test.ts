@@ -47,14 +47,9 @@ describe("requiredThemeTokens", () => {
   });
 });
 
-/**
- * These walk the catalogue rather than a hand-written list, so a component
- * added to `catalogue.ts` is covered without anyone remembering to come here.
- */
 describe("typography scales", () => {
   const scaled = Object.keys(WZD_TYPOGRAPHY_SCALES);
 
-  /** `Item` takes its size from the enclosing `List`, so it declares no `size` prop of its own. */
   const sizesFor = (name: string): readonly WzdSize[] =>
     (allowedValues(name, "size") ?? WZD_PROP_SCALES.size) as readonly WzdSize[];
 

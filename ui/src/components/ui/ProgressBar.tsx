@@ -1,7 +1,6 @@
 import { cn } from "../../lib/cn";
 
 export interface ProgressBarProps {
-  /** 0–100 */
   value: number;
   label?: string;
   showPercent?: boolean;

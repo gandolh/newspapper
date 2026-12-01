@@ -1,15 +1,3 @@
-/**
- * The Reader's Library view — saved articles: filter by source, search title
- * + body, edit the note, delete.
- *
- * Moved out of the old `/articles` sheet (`ArticlesIsland`) on 2026-10-09. What
- * it gained there is the note: a saved article is a reference you write from
- * (decisions.md), and the note is why you kept it. It shows on the card and is
- * edited in place with `PATCH /api/articles/:id`.
- *
- * It renders inside `ReaderIsland`'s `ToastProvider` and carries none of its
- * own.
- */
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/lib/api";
 import type { Article, ArticleSummary, Source } from "@/lib/types";
@@ -64,10 +52,6 @@ export function LibraryPanel() {
   }, []);
 
   useEffect(() => {
-    // Kept as an effect: a fetch keyed on the query, not derivable state.
-    // `load` opens with `setLoading(true)` and that is deliberate — a refilter
-    // has to swap the rows for the skeleton, otherwise the table sits showing
-    // results for a filter the user has already changed.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);

@@ -1,10 +1,5 @@
 import { cn } from "../../lib/cn";
 
-/**
- * The stroke icons: one square-capped, mitred 24 grid line set, the weight the Contact sheet comps draw (1.9 at
- * 16px, 1.75 at 20px). An icon is a word's companion, never its replacement: it sits beside a label or carries an
- * `aria-label` of its own on the control that wraps it.
- */
 const PATHS = {
   pulse: ["M2 12h5l3-8 4 16 3-8h5"],
   board: ["M4 9V4h5", "M15 4h5v5", "M20 15v5h-5", "M9 20H4v-5", "M9 9h6v6H9z"],
@@ -39,10 +34,8 @@ export type IconName = keyof typeof PATHS;
 
 export interface IconProps {
   name: IconName;
-  /** 16 by default; 20 for the places, 28 for an empty state. */
   size?: number;
   className?: string;
-  /** `box` is drawn dashed: the "not rendered" mark. */
   dashed?: boolean;
 }
 

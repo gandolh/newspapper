@@ -13,7 +13,6 @@ import {
 
 type Listener = () => void;
 
-/** A controllable `prefers-color-scheme: dark`. */
 function stubSystem(initial: boolean) {
   const state = { dark: initial, listeners: new Set<Listener>() };
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -122,7 +121,6 @@ describe("the Light / Dark / System choice", () => {
 describe("the inline script in index.html", () => {
   const script = /<script>\s*([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
 
-  /** Runs the page's script against a stored value and a system setting; returns what it painted. */
   function bootWith(stored: string | null, systemDark: boolean): { theme: string | undefined; color: string | null } {
     stubSystem(systemDark);
     window.localStorage.clear();

@@ -5,63 +5,33 @@ import { BlockList, isIP, type LookupFunction } from "node:net";
 import { pipeline, Readable } from "node:stream";
 import zlib from "node:zlib";
 
-/**
- * Server-side fetches of URLs that a third party chose: feed URLs, and the
- * `<link>` of every item a feed returns.
- *
- * newspapper runs on a shared VPS now, not on loopback, so a fetch the server
- * makes on a feed's say-so is a fetch from *inside* that box. Without this, a
- * hostile item linking to `http://127.0.0.1:<sibling-port>/` or the metadata
- * address, or to a public page that 302s there, was fetched, and an HTML answer
- * was stored and shown as the article body. A multi-gigabyte body was buffered
- * whole, in parallel across items.
- *
- * So: http(s) only; the host must resolve to public addresses only; redirects
- * are followed by hand with the same check at every hop; and bodies are read
- * through a byte cap.
- *
- * The socket connects only to an address that was checked. `fetch` resolved
- * the name a second time when it connected, so whoever runs a feed's DNS could
- * answer a public address to the check and a private one to the connection (DNS
- * rebinding, with a short TTL). The requests therefore go through `node:http`
- * and `node:https`, whose `lookup` option replaces the connection's own name
- * resolution: `vettingLookup` resolves the host, refuses unless every address
- * is public, and hands the socket only those addresses. TLS still checks the
- * certificate against the host name. A literal IP host never reaches `lookup`,
- * since there is nothing to resolve and so nothing to rebind; `vetUrl` has
- * judged it already. Kept-alive sockets live in this module's own agents, so a
- * reused socket was opened through the same check.
- */
-
-/** Addresses the server must never fetch on a feed's behalf. */
 const BLOCKED = new BlockList();
 for (const [net, prefix] of [
-  ["0.0.0.0", 8], // "this network"
+  ["0.0.0.0", 8],
   ["10.0.0.0", 8],
-  ["100.64.0.0", 10], // carrier-grade NAT
+  ["100.64.0.0", 10],
   ["127.0.0.0", 8],
-  ["169.254.0.0", 16], // link-local, incl. cloud metadata
+  ["169.254.0.0", 16],
   ["172.16.0.0", 12],
   ["192.0.0.0", 24],
   ["192.168.0.0", 16],
-  ["198.18.0.0", 15], // benchmarking
-  ["224.0.0.0", 4], // multicast
-  ["240.0.0.0", 4], // reserved, incl. broadcast
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
 ] as const) {
   BLOCKED.addSubnet(net, prefix, "ipv4");
 }
 for (const [net, prefix] of [
-  ["::", 128], // unspecified
+  ["::", 128],
   ["::1", 128],
-  ["2002::", 16], // 6to4: the relay it routes through is anyone's
-  ["fc00::", 7], // unique-local
-  ["fe80::", 10], // link-local
-  ["ff00::", 8], // multicast
+  ["2002::", 16],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
 ] as const) {
   BLOCKED.addSubnet(net, prefix, "ipv6");
 }
 
-/** An IPv6 address (already known to be one) as its eight 16-bit groups. */
 function ipv6Groups(address: string): number[] {
   let text = address;
   const dotted = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
@@ -76,12 +46,6 @@ function ipv6Groups(address: string): number[] {
   return [...left, ...zeros, ...right].map((group) => parseInt(group, 16));
 }
 
-/**
- * The IPv4 address an IPv6 address carries in its last 32 bits, for the three
- * forms that reach it: IPv4-mapped (`::ffff:0:0/96`), NAT64 (`64:ff9b::/96`)
- * and the deprecated IPv4-compatible form (`::/96`, which also covers `::` and
- * `::1`). `null` for any other address.
- */
 function embeddedIPv4(address: string): string | null {
   const g = ipv6Groups(address);
   const zero = (from: number, to: number) => g.slice(from, to).every((x) => x === 0);
@@ -97,7 +61,7 @@ function embeddedIPv4(address: string): string | null {
  * `::ffff:127.0.0.1` and `64:ff9b::7f00:1` are blocked too; 6to4 is blocked
  * outright. */
 export function isPublicAddress(address: string): boolean {
-  const bare = address.replace(/%.*$/, ""); // an IPv6 zone id
+  const bare = address.replace(/%.*$/, "");
   const family = isIP(bare);
   if (family === 4) return !BLOCKED.check(bare, "ipv4");
   if (family !== 6) return false;
@@ -171,18 +135,13 @@ export function vettingLookup(
   };
 }
 
-/** One pool per scheme, used by nothing else, so every kept-alive socket in it
- * was opened through `vettingLookup`. */
 const AGENTS: Record<string, http.Agent> = {
   "http:": new http.Agent({ keepAlive: true }),
   "https:": new https.Agent({ keepAlive: true }),
 };
 
-/** Statuses whose response has no body: `new Response` refuses one. */
 const NULL_BODY = new Set([204, 205, 304]);
 
-/** Decoding stops at the end of what arrived instead of failing on a body
- * cut short, as `fetch` does. */
 const ZLIB_LENIENT = {
   flush: zlib.constants.Z_SYNC_FLUSH,
   finishFlush: zlib.constants.Z_SYNC_FLUSH,
@@ -192,13 +151,6 @@ const BROTLI_LENIENT = {
   finishFlush: zlib.constants.BROTLI_OPERATION_FLUSH,
 };
 
-/**
- * The body with its `Content-Encoding` undone, as `fetch` did: gzip, deflate
- * (the zlib format HTTP specifies) and br, last applied first undone. An
- * unknown coding leaves the bytes as they came. The decoders keep the stream's
- * backpressure, so `readCapped`'s cap holds on the decompressed bytes and a
- * small compressed body cannot inflate past what is read.
- */
 function decoded(res: http.IncomingMessage): Readable {
   const codings = (res.headers["content-encoding"] ?? "")
     .toLowerCase()
@@ -217,8 +169,6 @@ function decoded(res: http.IncomingMessage): Readable {
   return pipeline([res, ...decoders], () => {}) as unknown as Readable;
 }
 
-/** The answer as a web `Response`: status, every header, and the body as a web
- * stream (none for a 204, 205 or 304). */
 function toResponse(res: http.IncomingMessage): Response {
   const status = res.statusCode ?? 0;
   const headers = new Headers();
@@ -237,16 +187,10 @@ function toResponse(res: http.IncomingMessage): Response {
   return new Response(body, { status, headers });
 }
 
-/**
- * One request, no redirects followed, connecting through `lookup`. Resolves
- * once the status and headers arrive. Network errors, a refused address and
- * aborts reject, as `fetch` does; an abort after that errors the body.
- */
 function request(url: URL, init: RequestInit, lookup: LookupFunction): Promise<Response> {
   return new Promise((resolve, reject) => {
     if (init.body != null) throw new TypeError("safeFetch sends no request body");
     const headers = new Headers(init.headers);
-    // What `fetch` sends; `decoded` undoes either.
     if (!headers.has("accept-encoding")) headers.set("accept-encoding", "gzip, deflate");
     const send = url.protocol === "https:" ? https.request : http.request;
     const req = send(

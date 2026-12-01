@@ -22,15 +22,6 @@ import {
   statusInputSchema,
 } from "./schemas.js";
 
-/**
- * The index columns are derived from the markup's `<head>`, server-side, so a
- * client cannot save a post whose title disagrees with its own document. The
- * markup stays the source of truth; these columns exist to list and search.
- *
- * A post is saved on a debounce while it is being written, so a `<head>` that
- * is half-typed must not fail the write — a missing title falls back rather
- * than 400ing. The linter is what tells the author their title is missing.
- */
 function deriveInput(markup: string, theme?: string): PostInput {
   const { head } = parse(markup).doc;
   const keywords = (head["keywords"] ?? "")
@@ -46,11 +37,6 @@ function deriveInput(markup: string, theme?: string): PostInput {
   };
 }
 
-/**
- * An omitted or blank theme means "leave it to the column default"; anything
- * else must name a theme on disk. `loadTheme` throws at render time otherwise,
- * which would turn a bad save into a failure two steps later.
- */
 function themeOf(theme: string | null | undefined): string | undefined {
   const trimmed = theme?.trim();
   return trimmed === "" ? undefined : trimmed;
@@ -61,17 +47,12 @@ function unknownTheme(theme: string | undefined): boolean {
 }
 
 export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
-  /**
-   * GET /api/posts?status=&keyword=&search=&limit=&offset=
-   */
   fastify.get(
     "/api/posts",
     { schema: { querystring: postQuerySchema, response: { 200: postSummaryListSchema } } },
     async (req, reply) => {
       const query = req.query;
       const status = query.status === "draft" || query.status === "published" ? query.status : undefined;
-      // Summaries, without each post's markup: the grid never reads it, and it
-      // was most of the payload. `GET /api/posts/:id` still returns the full post.
       return reply.send(
         queryPostSummaries(db(), {
           status,
@@ -84,9 +65,6 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * POST /api/posts  { markup, theme? }
-   */
   fastify.post(
     "/api/posts",
     { schema: { body: postInputSchema, response: { 201: postSchema, 400: errorSchema } } },
@@ -100,9 +78,6 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * GET /api/posts/:id
-   */
   fastify.get(
     "/api/posts/:id",
     { schema: { params: postParamsSchema, response: { 200: postSchema, 404: errorSchema } } },
@@ -114,9 +89,6 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * PUT /api/posts/:id  { markup, theme? }
-   */
   fastify.put(
     "/api/posts/:id",
     {
@@ -141,9 +113,6 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * PUT /api/posts/:id/status  { status: 'draft' | 'published' }
-   */
   fastify.put(
     "/api/posts/:id/status",
     {
@@ -161,9 +130,6 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * DELETE /api/posts/:id — render records and keyword links cascade away.
-   */
   fastify.delete(
     "/api/posts/:id",
     { schema: { params: postParamsSchema, response: { 200: deletedSchema, 404: errorSchema } } },

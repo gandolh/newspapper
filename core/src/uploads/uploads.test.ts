@@ -51,7 +51,6 @@ async function makeImage(format: "jpeg" | "png" | "webp", width = 120, height = 
   return base.webp().toBuffer();
 }
 
-/** A JPEG carrying EXIF, including an orientation that demands a 90° turn. */
 async function makeRotatedJpegWithExif(): Promise<Buffer> {
   const base = await makeImage("jpeg", 120, 60);
   return sharp(base)
@@ -63,7 +62,6 @@ async function makeRotatedJpegWithExif(): Promise<Buffer> {
     .toBuffer();
 }
 
-/** A tiny PNG whose IHDR lies about being 30000x30000. */
 async function makeDecompressionBombHeader(): Promise<Buffer> {
   const png = await makeImage("png", 4, 4);
   const buf = Buffer.from(png);

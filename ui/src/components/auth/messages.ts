@@ -1,14 +1,5 @@
 import type { AuthError } from "@/lib/auth";
 
-/**
- * Every word the person reads about sign-in. The library supplies stable codes
- * and nothing else; this is the one place they become sentences, so the login
- * page, the tray and Settings cannot drift apart on what a code means.
- *
- * `context` is for the codes whose honest wording depends on where they came
- * from: a wrong password at the login form is "wrong username or password",
- * but in the change-password form it is "your current password".
- */
 export type AuthContext = "login" | "password" | "ward" | "username";
 
 export function authMessage(error: AuthError, context: AuthContext = "login"): string {
@@ -69,10 +60,6 @@ export function authMessage(error: AuthError, context: AuthContext = "login"): s
   }
 }
 
-/**
- * The messages for a session `reason` (what a refused cookie said), or
- * `undefined` for a reason that needs none.
- */
 export function reasonMessage(reason: string | null | undefined): string | undefined {
   if (!reason) return undefined;
   if (reason === "ward_unavailable" || reason === "ward_session_ended") {

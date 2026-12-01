@@ -1,22 +1,8 @@
 // @vitest-environment happy-dom
-/**
- * `/articles` became the Reader. The old path redirects to
- * `/reader` the way `/history` → `/posts` does, the Reader is a sheet inside
- * the one `<App>`, and the tray's clipping compartment is the Reader's and is
- * the current one on `/reader`.
- *
- * Mounted for real (happy-dom): `usePathname` is a `useSyncExternalStore`
- * with no server snapshot, so server rendering — `router.test.tsx`'s tool —
- * cannot render the routes or the tray at all. The islands, the session cell
- * and the health probe are stubbed: this is about which sheet a path selects
- * and what the tray says, not about what each sheet fetches.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-// `virtual:proof-sheet` comes from a plugin the root vitest config never
-// loads; `null` is its production body.
 vi.mock("./proofSheet", () => ({ default: null }));
 
 function stubIsland(name: string, exportName: string) {
@@ -41,7 +27,6 @@ const { navigate } = await import("./router");
 let root: Root | null = null;
 let container: HTMLDivElement;
 
-/** Mount the routes at `path`, letting the Redirect effect run. */
 async function mountAt(path: string) {
   window.history.replaceState({}, "", path);
   container = document.createElement("div");

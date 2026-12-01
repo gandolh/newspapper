@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Which cards Settings shows for which account: a Ward-only user is offered a
- * local password and cannot unlink until they have one; a user with a password
- * changes it and may link Ward; an app without Ward shows no Ward card. The
- * hooks are faked, because what they do is the library's; this is what the page
- * does with their state.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -71,7 +64,6 @@ async function mount() {
 const titles = () => [...container.querySelectorAll("h2")].map((h) => h.textContent);
 const field = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
 
-/** Types into a controlled input the way a person does, so React sees the change. */
 async function type(input: HTMLInputElement, value: string) {
   const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
   await act(async () => {

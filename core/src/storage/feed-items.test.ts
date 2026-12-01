@@ -55,7 +55,6 @@ afterEach(() => {
 
 const FETCHED = "2026-10-05T12:00:00.000Z";
 
-/** An item dated `day` days into October 2026, so order is easy to read. */
 function item(slug: string, day: number, extra: Partial<NewFeedItem> = {}): NewFeedItem {
   return {
     title: `Item ${slug}`,
@@ -77,8 +76,8 @@ describe("insertFeedItems", () => {
     expect(insertFeedItems(db, "bbc", [item("a", 1, { title: "Edited" }), item("c", 3)], FETCHED)).toBe(1);
     const a = getFeedItem(db, idOf("https://news.example/a"))!;
     expect(a.guid).toBe("https://news.example/a");
-    expect(a.title).toBe("Item a"); // the stored row is untouched
-    expect(a.read).toBe(true); // and so is its read state
+    expect(a.title).toBe("Item a");
+    expect(a.read).toBe(true);
   });
 
   it("the same URL under another source is another item", () => {
@@ -94,7 +93,7 @@ describe("insertFeedItems", () => {
   });
 
   it("caps content_html at 256 KB of UTF-8, never splitting a character", () => {
-    const huge = `<p>${"ș".repeat(200 * 1024)}</p>`; // ~400 KB: ș is two bytes
+    const huge = `<p>${"ș".repeat(200 * 1024)}</p>`;
     insertFeedItems(db, "bbc", [item("big", 1, { contentHtml: huge })], FETCHED);
     const big = getFeedItem(db, idOf("https://news.example/big"))!;
     expect(Buffer.byteLength(big.contentHtml, "utf8")).toBeLessThanOrEqual(MAX_CONTENT_HTML_BYTES);
@@ -179,7 +178,6 @@ describe("listFeedItems", () => {
   });
 
   it("pages with a keyset cursor on (sort_at, id), stable across ties", () => {
-    // Three share a sort_at (undated, one fetch), two are dated earlier.
     insertFeedItems(
       db,
       "bbc",
@@ -271,7 +269,6 @@ describe("listFeedItems", () => {
 
     it("keeps chronological order rather than ranking", () => {
       const ordered = listFeedItems(db, { q: "azi" }).items.map((i) => i.title);
-      // Same sort_at (undated, one fetch), so newest id first.
       expect(ordered).toEqual(["Reduceri 500 azi", "Reduceri 50% azi", "ȘTIRI de azi"]);
     });
   });
@@ -285,7 +282,6 @@ describe("read state", () => {
     expect(getFeedItem(db, id)!.read).toBe(false);
     expect(setFeedItemRead(db, id, true, new Date("2026-10-06T00:00:00.000Z"))).toBe(true);
     expect(getFeedItem(db, id)!.readAt).toBe("2026-10-06T00:00:00.000Z");
-    // Marking it read again keeps the first read time.
     setFeedItemRead(db, id, true, new Date("2026-10-07T00:00:00.000Z"));
     expect(getFeedItem(db, id)!.readAt).toBe("2026-10-06T00:00:00.000Z");
     expect(setFeedItemRead(db, id, false)).toBe(true);
@@ -299,7 +295,6 @@ describe("read state", () => {
     const loaded = listFeedItems(db, { scope: "unread" }).items;
     const upToId = Math.max(...loaded.map((i) => i.id));
 
-    // A refresh lands while the list is on screen.
     insertFeedItems(db, "bbc", [item("late", 3)], FETCHED);
 
     expect(markFeedItemsRead(db, { upToId })).toBe(2);
@@ -342,10 +337,9 @@ describe("read state", () => {
 
 describe("purgeFeedItems", () => {
   const NOW = new Date("2026-10-09T00:00:00.000Z");
-  const OLD = "2026-08-01T00:00:00.000Z"; // ~69 days before NOW
+  const OLD = "2026-08-01T00:00:00.000Z";
   const RECENT = "2026-10-08T00:00:00.000Z";
 
-  /** `n` items for a source, each dated a minute apart, newest last. */
   function many(source: string, n: number, fetchedAt: string) {
     const rows: NewFeedItem[] = Array.from({ length: n }, (_, i) => ({
       title: `${source}-${i}`,
@@ -362,16 +356,16 @@ describe("purgeFeedItems", () => {
     ).map((r) => r.title);
 
   it("keeps the newest 50 per source and deletes the rest past the window", () => {
-    many("bbc", 60, OLD); // 10 too many, all old
-    many("hot", 5, OLD); // old, but under the floor
-    many("blog", 3, RECENT); // inside the window
+    many("bbc", 60, OLD);
+    many("hot", 5, OLD);
+    many("blog", 3, RECENT);
 
     const deleted = purgeFeedItems(db, { retentionDays: 30, now: NOW });
 
     expect(deleted).toBe(10);
     const bbc = titles("bbc");
     expect(bbc).toHaveLength(50);
-    expect(bbc[0]).toBe("bbc-10"); // the ten oldest went
+    expect(bbc[0]).toBe("bbc-10");
     expect(bbc[49]).toBe("bbc-59");
     expect(titles("hot")).toHaveLength(5);
     expect(titles("blog")).toHaveLength(3);

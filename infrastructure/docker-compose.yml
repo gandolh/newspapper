@@ -1,20 +1,9 @@
-# Newspapper's compose file. The build context is the repo root (..) because the
-# image needs the root lockfile and every workspace manifest.
-#
-#   docker compose -f infrastructure/docker-compose.yml up -d newspapper
-#
-# `.env` in THIS directory is read twice: compose interpolates ${...} below from
-# it, and the service declares it as env_file so the same values reach the
-# process. It is git-ignored — it carries WARD_OIDC_CLIENT_KEY, newspapper's own
-# private key for Ward, which is a secret and is never written to the repo.
 services:
   newspapper:
     build:
       context: ..
       dockerfile: infrastructure/Dockerfile
       target: prod
-      # Sub-path build arg (default root, for a standalone run). The VPS deploy
-      # exports NEWSPAPPER_BASE=/newspapper/ before `docker compose build`.
       args:
         NEWSPAPPER_BASE: ${NEWSPAPPER_BASE:-/}
     image: newspapper:3.0
@@ -27,11 +16,7 @@ services:
     env_file:
       - .env
     volumes:
-      # The database and the upload store. Bind-mounted from the host so a
-      # deploy replaces the image and never the content.
       - ${NEWSPAPPER_DATA_DIR:-../data}:/data
-      # Rendered output, at the app's default <repo>/output (the app could take
-      # OUTPUT_DIR, but existing runs live here). See the Dockerfile's note.
       - ${NEWSPAPPER_OUTPUT_DIR:-../output}:/app/output
     restart: unless-stopped
     healthcheck:

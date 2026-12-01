@@ -1,15 +1,3 @@
-/**
- * The Reader's rail: what to read, and where else to go.
- *
- * Unread and All with their counts; the sources grouped by category,
- * uncategorized last, each with its unread count; Refresh with live
- * per-source progress; and the Search, Library and Sources views.
- *
- * A source whose last refresh failed carries the rubylith word — the one way
- * the board says something is not working — with the reason on hover and, once
- * selected, as a note over the list. A disabled source takes the hatch, the
- * board's "held out" at this scale.
- */
 import type { ReaderCounts, Source } from "@/lib/types";
 import { Button, HATCH, Icon, Mark, ProgressBar, Skeleton, type IconName } from "../ui";
 import { groupSources, sameNarrow, unreadIn, type Narrow, type ReaderScope } from "./query";
@@ -25,7 +13,6 @@ export interface SourceProgress {
 
 export interface RefreshState {
   progress: Record<string, SourceProgress>;
-  /** How many sources this refresh covers. */
   total: number;
 }
 
@@ -64,11 +51,8 @@ function ProgressMark({ p }: { p: SourceProgress | undefined }) {
   return p.count ? <Mark tone="ink">+{p.count}</Mark> : null;
 }
 
-/** One entry: a label, any marks, and a count on the right edge, 28px (48 on a phone). The current entry is the
- * tinted row with a 3px graphite bar on its left edge. */
 const ITEM =
   "group/row flex min-h-[28px] w-full cursor-pointer items-center justify-between gap-tight border-0 border-l-[3px] border-l-transparent bg-transparent px-card text-left font-chrome text-body leading-body font-semibold tracking-label text-graphite hover:bg-graphite/5 aria-[current=true]:border-l-graphite aria-[current=true]:bg-board aria-[current=true]:font-extrabold phone:min-h-(--target)";
-/** A category heading, set as a label, still a button: it narrows the list to every source under it. */
 const CATEGORY =
   "mt-[4px] min-h-[24px] border-t border-t-hairline pt-snug pb-[2px] text-label leading-label font-semibold text-graphite-soft aria-[current=true]:font-extrabold aria-[current=true]:text-graphite phone:min-h-(--target)";
 const LABEL = "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap";

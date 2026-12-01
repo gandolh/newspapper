@@ -4,7 +4,6 @@ import { withBase } from "@/lib/base";
 
 interface Props {
   children: ReactNode;
-  /** Where "go back" leads. The editor sends people to the post list. */
   backHref?: string;
   backLabel?: string;
 }
@@ -13,16 +12,6 @@ interface State {
   error: Error | null;
 }
 
-/**
- * Catches a render error in its subtree and shows what happened instead of a
- * white page.
- *
- * There was no boundary anywhere in the app, so one exception unmounted the
- * whole tree. The case that found it: a document the parser could
- * not handle threw on every keystroke and on every reload of `?post=<id>`, so
- * the post could never be opened again through the UI. The editor now sits
- * inside one of these, and the person can get back to their posts.
- */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
 

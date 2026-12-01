@@ -1,23 +1,3 @@
-/**
- * The Reader — `/reader`. It replaced `/articles`, which now
- * redirects here.
- *
- * Three panes on the board's full width: the rail (what to read), the list
- * (the items) and the reading pane (one item). The old sheet's Search,
- * Library and Sources panels are the Reader's other views, reached from the
- * rail; they were moved here, not rewritten.
- *
- * Below 1100px the panes stack and show one at a time — rail → list →
- * article — each with a way back. Which one shows is `stage`, read only by
- * CSS: on a wide board every pane is on screen and `stage` changes nothing.
- *
- * What is selected (scope, source, category, filter, open item) lives here in
- * component state, not in the URL: `router.tsx` knows only the pathname.
- *
- * Loading is modelled as "no result yet for the current selection" rather
- * than as a flag an effect switches on — a list whose key is not the current
- * one is loading. The effects only ever set state when a request settles.
- */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, sse } from "@/lib/api";
 import type {
@@ -44,7 +24,6 @@ import { SearchPanel } from "./views/SearchPanel";
 import { SourcesPanel } from "./views/SourcesPanel";
 import { cn } from "../../lib/cn";
 
-/** Which pane shows below the narrow breakpoint. */
 type Stage = "rail" | "list" | "article";
 
 interface ListState {
@@ -55,13 +34,11 @@ interface ListState {
   items: FeedItemSummary[];
   nextCursor: string | null;
   error: string | null;
-  /** The clock row ages are measured against. */
   loadedAt: number;
 }
 
 const FILTER_ID = "reader-filter";
 const FILTER_DEBOUNCE_MS = 300;
-/** Mirrors the `reader-narrow` variant in styles/index.css (1099px). */
 const NARROW_QUERY = "(max-width: 1099px)";
 
 function selectionKey(scope: ReaderScope, narrow: Narrow, q: string): string {
@@ -109,14 +86,9 @@ function ReaderPage() {
   const [marking, setMarking] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
 
-  /** Bumped on every open, so a slow response for an item the reader has
-   * already moved past is dropped. */
   const openSeq = useRef(0);
   const refreshAbort = useRef<AbortController | null>(null);
 
-  // ---- data ---------------------------------------------------------------
-
-  // The filter box applies after a pause in typing, not on every keystroke.
   useEffect(() => {
     const handle = window.setTimeout(() => setQ(filterInput.trim()), FILTER_DEBOUNCE_MS);
     return () => window.clearTimeout(handle);
@@ -166,8 +138,6 @@ function ReaderPage() {
     };
   }, [railEpoch]);
 
-  // A refresh still streaming when the page goes away is abandoned, not left
-  // reading into an unmounted tree.
   useEffect(() => {
     const aborts = refreshAbort;
     return () => aborts.current?.abort();
@@ -177,8 +147,6 @@ function ReaderPage() {
   const rows = list && !listLoading ? list.items : [];
   const selectedRow = rows.find((r) => r.id === selectedId) ?? null;
   const shown = item ?? selectedRow;
-
-  // ---- selection ----------------------------------------------------------
 
   function select(nextScope: ReaderScope | null, nextNarrow: Narrow) {
     if (view !== "read") setRailEpoch((e) => e + 1);
@@ -209,12 +177,6 @@ function ReaderPage() {
     setCounts((c) => c && adjustUnread(c, target.sourceId, read ? -1 : 1));
   }
 
-  /**
-   * Open an item. Opening is what marks it read — a separate write, because
-   * the GET has no side effect — and it is sent the moment the item is
-   * opened, alongside the GET rather than after it. Walking down the list with
-   * j marks every item it lands on, however fast.
-   */
   async function openItem(id: number) {
     const seq = ++openSeq.current;
     const row = rows.find((r) => r.id === id) ?? null;
@@ -238,11 +200,9 @@ function ReaderPage() {
 
     try {
       const full = await api<FeedItem>(`/api/reader/items/${id}`);
-      // The GET may have been answered before the PATCH landed.
       const read = (await marked) || full.read;
       if (seq !== openSeq.current) return;
       setItem({ ...full, read, readAt: read ? (full.readAt ?? new Date().toISOString()) : null });
-      // Opened from somewhere other than the loaded list: mark it now.
       if (!row && !full.read) await setRead(full, true);
     } catch (err) {
       if (seq === openSeq.current) setItemError(messageOf(err));
@@ -292,10 +252,6 @@ function ReaderPage() {
     }
   }
 
-  // ---- keeping it ---------------------------------------------------------
-
-  /** Save to library opens the note field; on a saved item it edits the note,
-   * which is fetched first so the field starts from what is there. */
   async function startSave() {
     if (!item) return;
     if (!item.saved || item.articleId === null) {
@@ -310,7 +266,6 @@ function ReaderPage() {
       if (seq !== openSeq.current) return;
       const article = library.find((a) => a.id === target.articleId);
       if (!article) {
-        // Deleted from the library since the item loaded: saving is the way back.
         setItem((it) => (it && it.id === target.id ? { ...it, saved: false, articleId: null } : it));
         patchRow(target.id, { saved: false });
         setNote({ mode: "save", text: "", loading: false, busy: false });
@@ -334,8 +289,6 @@ function ReaderPage() {
           method: "POST",
           json: text ? { note: text } : {},
         });
-        // Saving an item that is already saved returns it unchanged, note
-        // included; a note typed now still has to land.
         if (text && article.note !== text) {
           await api<Article>(`/api/articles/${article.id}`, {
             method: "PATCH",
@@ -375,8 +328,6 @@ function ReaderPage() {
   function copyQuote(passage: string) {
     if (shown && passage) void copy(attributedQuote(passage, shown), "Copied the quote");
   }
-
-  // ---- refresh ------------------------------------------------------------
 
   async function runRefresh() {
     if (refresh || refreshAbort.current) return;
@@ -439,8 +390,6 @@ function ReaderPage() {
     }
   }
 
-  // ---- mark all read ------------------------------------------------------
-
   const filterActive = !!list?.q;
   const unreadHere = counts && sources ? unreadIn(counts, narrow, sources) : 0;
   const canMarkAllRead =
@@ -470,8 +419,6 @@ function ReaderPage() {
       setRailEpoch((e) => e + 1);
     }
   }
-
-  // ---- keys ---------------------------------------------------------------
 
   function focusFilter() {
     setStage("list");
@@ -508,8 +455,6 @@ function ReaderPage() {
   }
 
   useReaderKeys(view === "read" && !legendOpen && !confirmMarkAll, onKey);
-
-  // ---- render -------------------------------------------------------------
 
   const narrowedSource = narrow?.kind === "source" ? (sources?.find((s) => s.id === narrow.sourceId) ?? null) : null;
   const heading =
@@ -574,10 +519,6 @@ function ReaderPage() {
 
       <div
         className={cn(
-          // Feeds (264), items (360) and the reading pane (the rest): three cards, each scrolling on its own inside
-          // a sheet that fills the window under the band, the way the editor does. Below 1100px they stack and show
-          // one at a time (feeds, items, article), each with a way back (BackControl), and the page scrolls as a
-          // document again. NARROW_QUERY says the same number.
           "group/reader grid min-h-0 flex-1 grid-cols-[264px_360px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-column px-gutter py-card",
           "reader-narrow:block reader-narrow:min-h-0 reader-narrow:px-card reader-narrow:pt-0 reader-narrow:pb-[40px]",
         )}
@@ -688,9 +629,7 @@ function ReaderPage() {
   );
 }
 
-/** The three panes' shared box: a card that scrolls on its own. */
 const PANE = "min-h-0 min-w-0 overflow-y-auto bg-paper shadow-waxed reader-narrow:overflow-visible";
-/** The Search, Library, Sources and empty views take everything right of the rail; not shown at the rail stage. */
 const VIEW = cn(
   PANE,
   "col-[2/-1] flex flex-col gap-snug p-card reader-narrow:p-snug reader-narrow:group-data-[stage=rail]/reader:hidden",

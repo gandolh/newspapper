@@ -1,34 +1,3 @@
-/**
- * The typeface guard.
- *
- * A rendered slide must be set in Inter. It was not: `renderTemplate` injects
- * `@font-face` rules pointing at `http://localhost:3001/assets/fonts/...`, and
- * `page.setContent` gives the render document an *opaque* origin (`Origin:
- * null`). Font fetches are always CORS-mode, the API's CORS allowlist is the UI
- * origin only, so Chromium fetched the TTF (200, full bytes — which is why the
- * font looked "served") and then discarded it: `FontFace.status === 'error'`.
- * Every slide silently fell back to the default sans.
- *
- * These tests render through the real interpreter output against a font origin
- * with the *same* CORS posture as the API, and assert the pixels are not the
- * fallback's.
- *
- * The comparison is only worth anything if the control genuinely cannot be set
- * in Inter. The first version of this file built its control by renaming
- * `'Inter'` in the HTML, which worked only while the inline `font-family` was
- * unquoted — quote it and the rename reached the text too, the `@font-face`
- * still loaded the real TTF, and control and subject became the same document.
- * The control is now a document that **never names Inter at all**, checked
- * after it is built (`assertCannotLoadInter`) rather than assumed from how it
- * was built. See `noInterHtml` below.
- *
- * If Chromium is missing the pixel tests are reported SKIPPED (never passed), a
- * banner goes to stderr, and in CI they fail outright — "green because nothing
- * ran" is the failure mode this file exists to avoid. The control's own
- * structural property is asserted without a browser, so that half is never
- * skipped.
- */
-
 import { describe, it, expect, afterAll } from "vitest";
 import { createServer, type Server } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -40,17 +9,9 @@ import { htmlToJpeg } from "./screenshot.js";
 import { probeChromium } from "./test-support/chromium.js";
 import { FONT_DIR, localFontPath } from "./fonts.js";
 
-// ---------------------------------------------------------------------------
-// Browser availability — probed once, loudly
-// ---------------------------------------------------------------------------
-
 const chromium = await probeChromium("fonts.test", "that rendered slides are set in Inter");
 
 afterAll(() => chromium.close());
-
-// ---------------------------------------------------------------------------
-// A font origin with the API's CORS posture: bytes served, no ACAO header.
-// ---------------------------------------------------------------------------
 
 const servers: Server[] = [];
 
@@ -75,8 +36,6 @@ async function startFontOrigin(): Promise<FontOrigin> {
       res.end();
       return;
     }
-    // Deliberately no Access-Control-Allow-Origin — this is what the API does
-    // for the renderer's null origin.
     res.setHeader("Content-Type", "font/ttf");
     res.end(readFileSync(file));
   });
@@ -86,27 +45,12 @@ async function startFontOrigin(): Promise<FontOrigin> {
   return { baseUrl: `http://localhost:${port}/assets/fonts`, hits };
 }
 
-// ---------------------------------------------------------------------------
-// A slide whose only interesting property is its text
-// ---------------------------------------------------------------------------
-
-/**
- * The family the subject's typography tokens declare.
- *
- * The one knob in this file. Quoting it (`"'Inter'"`) must change nothing about
- * whether the guard works — that is the property the guard fix of 2026-08-31 exists to establish,
- * and the way to re-check it by hand is to quote this string, run the file, and
- * put it back.
- */
 const FACE = "Inter";
 
-/** `FACE` without whatever quoting the theme puts around it. */
 const FACE_NAME = FACE.replace(/^['"]|['"]$/g, "");
 
-/** A family name nothing on any machine answers to, and nothing here defines. */
 const ABSENT_NAME = "NoSuchFaceOnThisMachine";
 
-/** The guard's slide theme, parameterised by the family its text asks for. */
 function themeWithFamily(fontFamily: string): Theme {
   return {
     name: "font-guard",
@@ -157,22 +101,10 @@ const slide: TNode = {
   ],
 };
 
-/** The subject: the real interpreter output, asking for the real face. */
 function slideHtml(fontBaseUrl: string): string {
   return renderTemplate(slide, {}, themeWithFamily(FACE), { index: 1, total: 1, fontBaseUrl });
 }
 
-/**
- * Throw unless `html` is *structurally* incapable of being set in Inter: it
- * defines no font face at all, and it does not name the face anywhere, in any
- * case or quoting. A document that never asks for a family cannot be drawn in
- * it — no reasoning about quoting or the cascade required.
- *
- * This checks the finished string, not the edits that produced it. That is the
- * whole point: the previous control was correct only as a side effect of a
- * regex matching less than its author thought, and the way that goes wrong is
- * silent.
- */
 function assertCannotLoadInter(html: string): void {
   if (/@font-face/i.test(html)) {
     throw new Error("the no-Inter control still defines an @font-face — it can load a face, so it is not a control");
@@ -187,25 +119,6 @@ function assertCannotLoadInter(html: string): void {
   }
 }
 
-/**
- * The control, derived from the subject document itself by two unconditional,
- * quoting-blind edits:
- *
- *   1. every `@font-face` block is deleted, so the document defines no face at
- *      all and there is nothing for the disk route in `fonts.ts` to fulfil;
- *   2. every mention of the face is renamed to a family nothing answers to —
- *      matched as a word, so `Inter`, `'Inter'` and `"Inter"` all go.
- *
- * Because the control *is* the subject document, everything that is not the
- * face — the text, the colours, the sizes, the `,sans-serif` fallback tail —
- * is identical by construction, so a pixel difference is Inter and only Inter.
- *
- * The guarantee is not those two edits. It is `assertCannotLoadInter`, which
- * reads the finished string and refuses to hand back a document that still
- * defines a face or still names Inter. However the interpreter chooses to
- * quote, order or spell what it emits, a control that came back from here
- * cannot be set in Inter.
- */
 function noInterHtml(fontBaseUrl: string): string {
   const control = slideHtml(fontBaseUrl)
     .replace(/@font-face\{[^}]*\}/g, "")
@@ -214,15 +127,10 @@ function noInterHtml(fontBaseUrl: string): string {
   return control;
 }
 
-/** Every `font-family` declared after the `<style>` block — i.e. the inline ones. */
 function inlineFamilies(html: string): string[] {
   const body = html.slice(html.indexOf("</style>"));
   return [...body.matchAll(/font-family:([^;"]*)/g)].map((m) => (m[1] ?? "").trim());
 }
-
-// ---------------------------------------------------------------------------
-// The control itself — asserted with no browser, so it is never skipped
-// ---------------------------------------------------------------------------
 
 describe("the no-Inter control", () => {
   it("defines no font face and never names Inter", () => {
@@ -257,10 +165,6 @@ describe("the no-Inter control", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The guard
-// ---------------------------------------------------------------------------
-
 describe("rendered slides are set in Inter", () => {
   it("a rendered slide does not match the same slide with no Inter in it", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
@@ -272,7 +176,6 @@ describe("rendered slides are set in Inter", () => {
     const interAgain = await htmlToJpeg(html);
     const control = await htmlToJpeg(noInterHtml(origin.baseUrl));
 
-    // Rendering is deterministic, so the comparison below means something.
     expect(
       inter.equals(interAgain),
       "two renders of the same slide differ — the comparison below is noise, not signal",
@@ -298,10 +201,6 @@ describe("rendered slides are set in Inter", () => {
     ).toEqual([]);
   }, 60_000);
 });
-
-// ---------------------------------------------------------------------------
-// Always runs — no browser needed
-// ---------------------------------------------------------------------------
 
 describe("localFontPath", () => {
   it("resolves every weight the interpreter injects", () => {

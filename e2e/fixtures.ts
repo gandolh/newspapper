@@ -1,10 +1,3 @@
-/**
- * The API, stubbed. Every `/api/*` request the app makes is answered here, from made-up data about "Sample City":
- * the demo posts of docs/images/shots.md and a small Reader (four feeds, 24 items, 19 of them unread).
- *
- * Nothing leaves the machine. The Reader's refresh, a live search and a feed ping are aborted, not answered, and a
- * request with no stub gets a 404 and is listed in `stub.unhandled` so a spec can assert there were none.
- */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Page, Route } from "@playwright/test";
@@ -104,10 +97,8 @@ export const SOURCES = [
   { id: "politica", name: "Politica la Minut", rss: "https://feeds.example.test/politica.xml", category: null },
 ].map((s) => ({ ...s, enabled: true, lastFetchedAt: "2026-11-13T08:00:00.000Z", lastError: null as string | null }));
 
-/** From item 2 the feeds cycle Harbour, Tech, Loose, Metro; item 1 is Metro. */
 const ITEM_SOURCES = ["harbour", "tech", "loose", "metro"];
 const IDS = Array.from({ length: 24 }, (_, i) => i + 1);
-/** Five of the 24 items are read, so 19 are unread (Harbour 5, Metro 4, Tech 5, Loose 5). */
 const READ = new Set([1, 6, 21, 23, 24]);
 
 function sourceName(id: string): string {
@@ -156,20 +147,14 @@ const unreadCounts = {
 };
 
 export interface StubOptions {
-  /** No session: `/api/auth/session` answers signed out. */
   signedOut?: boolean;
-  /** Posts to list; none gives the empty state. */
   posts?: typeof POSTS;
-  /** The post a new save returns the id of. */
   failReader?: boolean;
 }
 
 export interface Stub {
-  /** `METHOD /path` of every request answered, in order. */
   requests: string[];
-  /** Requests no stub covers; a spec asserts this is empty. */
   unhandled: string[];
-  /** Requests that would have reached the outside and were aborted. */
   blocked: string[];
 }
 
@@ -270,7 +255,6 @@ export async function stubApi(page: Page, options: StubOptions = {}): Promise<St
       });
     }
 
-    // Anything that would reach a feed or the outside is refused, not answered.
     if (path === "/api/reader/refresh" || path === "/api/scrape" || /\/api\/sources\/[^/]+\/ping$/.test(path)) {
       stub.blocked.push(`${method} ${path}`);
       return route.abort();
@@ -283,7 +267,6 @@ export async function stubApi(page: Page, options: StubOptions = {}): Promise<St
   return stub;
 }
 
-/** Waits until the web fonts are in, so a measurement or a shot is of the final type. */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(250);

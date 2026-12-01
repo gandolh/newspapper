@@ -1,22 +1,6 @@
-/**
- * "Mark all read", bounded by what the list loaded.
- *
- * Two paths, and choosing between them is the whole point of this module:
- *
- * - **No filter.** `POST /api/reader/mark-read` with `upToId` = the highest id
- *   among the loaded rows, narrowed to the list's source or category. Items
- *   that arrived after the list loaded have higher ids and stay unread. The
- *   highest *id*, not the last row's: the list is ordered by `sort_at`, and a
- *   late-fetched item can sit anywhere in it.
- * - **A filter is active.** The bulk route takes no `q`, so calling it here
- *   would mark every unread item in the scope, including the ones the filter
- *   hid. Instead each loaded, unread, matching row is marked on its own — the
- *   rows on screen are exactly the ones the filter matched — and nothing else.
- */
 import type { FeedItemSummary } from "@/lib/types";
 import type { Narrow } from "./query";
 
-/** The API call this needs: `api()` from `lib/api.ts`, or a fake in a test. */
 export type ReaderCall = (path: string, init: { method: string; json?: unknown }) => Promise<unknown>;
 
 export type MarkAllReadPlan =
@@ -28,7 +12,6 @@ export type MarkAllReadPlan =
       body: { upToId: number; sourceId?: string; category?: string | null };
     };
 
-/** How many PATCHes run at once on the filtered path. */
 const ROW_CONCURRENCY = 4;
 
 export function planMarkAllRead(
@@ -51,10 +34,7 @@ export function planMarkAllRead(
 }
 
 export interface MarkAllReadResult {
-  /** How many items the server marked. */
   marked: number;
-  /** Which loaded rows are now read: every one at or below `upToId` on the
-   * bulk path, or exactly the patched ids on the filtered one. */
   isNowRead: (row: Pick<FeedItemSummary, "id">) => boolean;
 }
 

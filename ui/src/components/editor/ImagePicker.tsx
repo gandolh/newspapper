@@ -1,20 +1,8 @@
-/**
- * Choosing what an `<Image>` points at.
- *
- * `src` carries a bare upload ref, never a path — the compiler is what turns
- * it into a URL, so the same markup renders correctly in the browser and in
- * headless Chromium. The list's `url` is a same-origin relative path, and
- * `width`/`height` describe the normalized copy, so the aspect ratio is right
- * without measuring anything.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, EmptyState, Modal, Skeleton } from "../ui";
 import { api, ApiError } from "@/lib/api";
 import { withBase } from "@/lib/base";
 
-/** An upload's thumbnail URL. `upload.url` is the server's origin-relative
- * `/uploads/<ref>`; the browser resolves it, so it needs the base. */
 export function uploadThumbSrc(url: string): string {
   return withBase(url);
 }
@@ -53,11 +41,6 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
   }, []);
 
   useEffect(() => {
-    // Kept as an effect. Opening the picker is an event, but not one this
-    // component sees: `open` is flipped by three separate call sites in
-    // `EditorIsland` (the palette's Image button, the inspector's Choose, and a
-    // drop). The prop flip is the one place that sees all of them, and the list
-    // must be re-read on each open or a just-finished upload is missing.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (open) void load();
   }, [open, load]);
@@ -116,9 +99,7 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
       )}
 
       {uploads !== null && uploads.length > 0 && (
-        <ul // Every thumbnail at one fixed scale on a shared baseline, so the grid is a true comparison (The Fixed Scale Rule).
-          className="grid max-h-[50vh] grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-snug overflow-auto"
-        >
+        <ul className="grid max-h-[50vh] grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-snug overflow-auto">
           {uploads.map((upload) => (
             <li key={upload.id}>
               <Button

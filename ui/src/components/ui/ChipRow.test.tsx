@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * ChipRow's two kinds. A `filter` is a radiogroup that the arrow keys move and
- * choose in; a `picker` is a toggle group whose arrow keys only move focus, that
- * never goes empty, and that emits on Space or a click. Found by role and name.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -144,7 +139,7 @@ describe("ChipRow kind=picker", () => {
     await mount(<Picker onChange={onChange} />);
     const second = chipButtons()[1]!;
     second.focus();
-    await act(async () => second.click()); // a browser turns Space or Enter on a button into a click
+    await act(async () => second.click());
     expect(onChange).toHaveBeenLastCalledWith("md");
   });
 });

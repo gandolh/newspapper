@@ -1,7 +1,3 @@
-/**
- * What the Reader's two copy actions put on the clipboard, and how
- * a list row says an item's age.
- */
 import { describe, expect, it } from "vitest";
 import { attributedQuote, excerpt, formatAge, titleAndLink } from "./format";
 

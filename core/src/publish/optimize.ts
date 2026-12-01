@@ -1,15 +1,3 @@
-/**
- * The publish-time optimization pass: re-encode rendered slide JPEGs at a
- * smaller quality, in place, for whatever `output/` directory a render wrote.
- *
- * Draft renders use a high quality (~92) because they only need to look
- * right on screen. Publishing is what a person does once, when a post is
- * actually going out — that's when file size starts to matter, so this pass
- * re-encodes down to ~85. It never touches anything outside `output/`: the
- * `uploads/` store is inputs, not outputs, and is normalized once at upload
- * time (see `core/src/uploads`).
- */
-
 import sharp from "sharp";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

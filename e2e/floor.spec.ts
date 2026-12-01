@@ -1,8 +1,3 @@
-/**
- * The Floor, per screen: a visible focus ring on every Tab stop, no running animation or transition under
- * `prefers-reduced-motion: reduce`, no sideways overflow at phone widths, and the Light / Dark / System switch with
- * a light first visit. Every screen runs on the stubbed API of `fixtures.ts`.
- */
 import { expect, test, type Page } from "@playwright/test";
 import { settle, stubApi } from "./fixtures";
 
@@ -47,7 +42,6 @@ test.describe("focus ring", () => {
         stops += 1;
         if (!stop.ring) bare.push(stop.label);
       }
-      // The loop ended because focus left the page, not because the cap was reached.
       expect(wrapped).toBe(true);
       expect(stops).toBeGreaterThan(1);
       expect(bare).toEqual([]);

@@ -1,6 +1,3 @@
-/**
- * The `?` legend: every Reader key, in the existing `Modal`.
- */
 import { Modal } from "../ui";
 import { READER_KEYS } from "./keys";
 

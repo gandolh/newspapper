@@ -46,11 +46,6 @@ function cleanNote(note: string | undefined): string {
   return (note ?? "").trim();
 }
 
-/**
- * A saved article keeps `source_name` as a snapshot, so it survives its source
- * being deleted. An id that is not (or no longer) a known source is stored as
- * NULL for the same reason.
- */
 function resolveSourceId(db: DB, sourceId: string | null | undefined): string | null {
   if (!sourceId) return null;
   const row = db.prepare("SELECT id FROM sources WHERE id = ?").get(sourceId) as { id: string } | undefined;
@@ -156,7 +151,6 @@ export function listArticles(db: DB, filter: ArticleFilter = {}): Article[] {
   return rows.map(rowToArticle);
 }
 
-/** Characters of body the library list carries; the UI shows ~220. */
 const EXCERPT_CHARS = 300;
 
 /**

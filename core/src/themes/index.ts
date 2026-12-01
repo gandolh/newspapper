@@ -1,10 +1,3 @@
-/**
- * Theme loader — Node-only (uses fs).
- * Exported from core main entry, not from the browser subpath.
- *
- * Theme JSON files live at: assets/design-systems/<name>.json
- */
-
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { designSystemsDir } from "../util/paths.js";

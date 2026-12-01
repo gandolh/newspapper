@@ -13,16 +13,11 @@ import {
 } from "./schemas.js";
 
 export const articlesRoutes: FastifyPluginAsyncZod = async (fastify) => {
-  /**
-   * GET /api/articles?sourceId=&search=&limit=&offset=
-   * The saved library — never the transient results of a search.
-   */
   fastify.get(
     "/api/articles",
     { schema: { querystring: articleQuerySchema, response: { 200: articleSummaryListSchema } } },
     async (req, reply) => {
       const query = req.query;
-      // Excerpts, not full bodies: the library list shows only the excerpt.
       const articles = listArticleSummaries(db(), {
         sourceId: query.sourceId || undefined,
         search: query.search || undefined,
@@ -33,12 +28,6 @@ export const articlesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * POST /api/articles  (body: NewArticle, `note` included)
-   * Saves a search result — or a manually typed article — to the library.
-   * Idempotent on (source_id, guid): saving the same article twice returns
-   * the existing row rather than creating a second one, its note unchanged.
-   */
   fastify.post(
     "/api/articles",
     { schema: { body: articleInputSchema, response: { 201: articleSchema } } },
@@ -50,10 +39,6 @@ export const articlesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * PATCH /api/articles/:id  { note } → Article
-   * Replaces the note: why this article was kept. `''` clears it.
-   */
   fastify.patch(
     "/api/articles/:id",
     {
@@ -71,11 +56,6 @@ export const articlesRoutes: FastifyPluginAsyncZod = async (fastify) => {
     },
   );
 
-  /**
-   * DELETE /api/articles/:id
-   * Removing an article never touches its source — and removing a source
-   * never touches its already-saved articles (source_name is the snapshot).
-   */
   fastify.delete(
     "/api/articles/:id",
     { schema: { params: articleParamsSchema, response: { 200: okSchema, 404: errorSchema } } },

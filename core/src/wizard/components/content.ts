@@ -1,7 +1,3 @@
-/**
- * Content — `Heading`, `Text`, `List`, `Item`, `Quote`, `Stat`, `Image`.
- */
-
 import type { TNode } from "../../types.js";
 import { isElement } from "../ast.js";
 import {
@@ -29,7 +25,6 @@ import {
   spacingToken,
 } from "./style.js";
 
-/** A run of words: a typography token, a colour token, an alignment. */
 function words(el: Parameters<WzdComponentRenderer>[0], ctx: WzdRenderContext, text: string): TNode {
   return textNode(text, {
     typography: WZD_TYPOGRAPHY_SCALES[el.type][sizeOf(el)],
@@ -57,7 +52,6 @@ export const List: WzdComponentRenderer = (el, ctx) => {
   );
 };
 
-/** The bullet is content, so it costs nothing in tokens. */
 const BULLET = "•";
 
 export const Item: WzdComponentRenderer = (el, ctx) => {

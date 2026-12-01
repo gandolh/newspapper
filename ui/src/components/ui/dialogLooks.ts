@@ -1,5 +1,3 @@
-/** What `Modal` and `ConfirmDialog` share: a card laid over the board. A dialog has to pick one of the two shadows,
- * and takes the hard short one, never an ambient glow. */
 export const DIALOG_LOOKS = {
   backdrop: "fixed inset-0 z-overlay bg-graphite/32",
   popup:

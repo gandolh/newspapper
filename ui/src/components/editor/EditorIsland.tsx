@@ -1,19 +1,3 @@
-/**
- * The editor — the whole product, in one island.
- *
- * `source` is the only state that matters. Everything else is derived from it:
- * the parse, the diagnostics, the compiled slides, what the inspector shows.
- * The visual panes never hold a fact the markup does not, which is what makes
- * "write it by typing" and "write it by dragging" the same feature rather than
- * two that have to be kept in step.
- *
- * Selection is a **path** — child indices from the document root — not an
- * offset, because a reformat moves every offset and a path survives it. Both
- * directions of the round trip go through that path: a caret offset becomes a
- * path via `elementPathAtOffset`, and a path becomes a source range via the
- * element's own `loc`.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { format, isFormatted, lintSource, parse, WZD_RENDERABLE_NAMES } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
@@ -46,34 +30,19 @@ import { withBase } from "@/lib/base";
 import { createSaveQueue, type SaveQueue } from "./saveQueue";
 import { ErrorBoundary } from "../ErrorBoundary";
 
-/**
- * Compile options for the live preview canvas. Its `<Image>` backgrounds are
- * resolved by the *browser*, so `/uploads/<ref>` needs the base, or every image
- * 404s under `/newspapper/`. (The server-side render keeps the origin-relative
- * default: Fastify never sees the prefix.)
- */
 export function previewCompileOptions(): { uploadBaseUrl: string } {
   return { uploadBaseUrl: withBase("/uploads") };
 }
 
 const PREVIEW_DEBOUNCE_MS = 200;
 const AUTOSAVE_DEBOUNCE_MS = 900;
-/** Below this width the editor shows one pane at a time and the tray becomes a bottom bar (the `phone` variant). */
 const PHONE_PX = 860;
 
-/** Everything the palette can offer. `Slide` has its own controls. */
 const PALETTE_NAMES = WZD_RENDERABLE_NAMES.filter((name) => name !== "Slide");
 
 export interface EditorIslandProps {
-  /**
-   * The post to open. When omitted the island reads `?post=` from the URL;
-   * with neither, it opens the starter document and creates the post on the
-   * first save.
-   */
   postId?: number | null;
-  /** Markup to open with. Defaults to the starter document. */
   initialMarkup?: string;
-  /** Theme to open with. Defaults to the app's configured default. */
   initialTheme?: string;
 }
 
@@ -126,8 +95,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [pickerOpen, setPickerOpen] = useState(false);
   const pendingImage = useRef<{ path: WzdPath } | { insert: InsertionPoint } | null>(null);
 
-  // The two column widths, once the operator drags a splitter; until then the stylesheet's own (400, or 560 from
-  // 1400px, and 300).
   const [leftWidth, setLeftWidth] = useState<number | null>(null);
   const [rightWidth, setRightWidth] = useState<number | null>(null);
   const [phone, setPhone] = useState(false);
@@ -137,17 +104,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const zonesRef = useRef(new Map<string, MeasuredZone[]>());
   const activeZone = useRef<MeasuredZone | null>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
-  // Latest-value mirrors, for the two callbacks that must not be re-created on
-  // every keystroke: `write` and `endDrag` both close over `[]`-ish deps and
-  // read the current text / drag payload out of a ref instead.
-  //
-  // Written at commit, not during render. A render can be started and thrown
-  // away under concurrent rendering, and a ref written by a discarded render
-  // would leave `write` splicing an edit into markup that was never shown.
-  // Nothing regresses by waiting for the commit: every `setSource` call site
-  // (`write`, `onSourceChange`, the post load below) already assigns
-  // `sourceRef.current` eagerly on the same line, so two edits chained inside
-  // one tick still see the newer text.
   const sourceRef = useRef(source);
   const dragRef = useRef<DragPayload | null>(null);
 
@@ -158,8 +114,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   useEffect(() => {
     dragRef.current = drag;
   }, [drag]);
-
-  // ---- derived -----------------------------------------------------------
 
   const parsed = useMemo(() => parse(source), [source]);
   const doc = parsed.doc;
@@ -179,17 +133,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     return el ? [el.loc.start.offset, el.loc.end.offset] : null;
   }, [doc, selectedPath]);
 
-  // ---- source -> preview, on a debounce ----------------------------------
-
   useEffect(() => {
     if (broken) return;
     const timer = setTimeout(() => setPreviewSource(source), PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [source, broken]);
 
-  // ---- edits -------------------------------------------------------------
-
-  /** Every visual edit lands here: replace the text, then move the selection. */
   const write = useCallback((next: string, nextSelection?: WzdPath | null) => {
     if (next !== sourceRef.current) {
       sourceRef.current = next;
@@ -223,8 +172,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     setRevealToken((token) => token + 1);
   }, []);
 
-  // ---- where a click-to-insert lands -------------------------------------
-
   const targetFor = useCallback(
     (component: string): InsertionPoint | null => {
       const selected = selectedPath ? elementAtPath(doc, selectedPath) : null;
@@ -255,8 +202,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   const insertAt = useCallback(
     (at: InsertionPoint, component: string) => {
-      // `<Image src>` is required, so an image is chosen before it is inserted
-      // rather than landing as a lint error.
       if (component === "Image") {
         pendingImage.current = { insert: at };
         setPickerOpen(true);
@@ -282,16 +227,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     return out;
   }, [targetFor, broken]);
 
-  // ---- drag --------------------------------------------------------------
-
   const onZonesMeasured = useCallback((slideKey: string, zones: MeasuredZone[]) => {
     if (zones.length) zonesRef.current.set(slideKey, zones);
     else zonesRef.current.delete(slideKey);
   }, []);
 
   const onDragMove = useCallback((x: number, y: number) => {
-    // The ghost follows the pointer through the DOM rather than through state:
-    // a re-render per pointer move would re-render every slide.
     if (ghostRef.current) {
       ghostRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       ghostRef.current.style.visibility = "visible";
@@ -335,8 +276,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     [previewDoc, onDragMove, endDrag, selectFromView],
   );
 
-  // ---- slides ------------------------------------------------------------
-
   const addSlide = useCallback(
     (index: number) => {
       const at = bodyPath(doc);
@@ -357,8 +296,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     },
     [write],
   );
-
-  // ---- theme, post, save -------------------------------------------------
 
   useEffect(() => {
     void (async () => {
@@ -387,10 +324,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     })();
   }, [initialTheme]);
 
-  // Saves go through one queue: at most one request in flight, so a new post
-  // gets one POST and an older PUT can never land after a newer one
-  // (`saveQueue.ts`). It is created in an effect and reads the content through
-  // refs when it sends, never during render.
   const themeRef = useRef(themeName);
   const addToastRef = useRef(addToast);
   useEffect(() => {
@@ -411,8 +344,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           url.searchParams.set("post", String(id));
           window.history.replaceState({}, "", url);
         }
-        // Clean only if nothing changed while the request was out; otherwise
-        // the edit still needs saving and stays dirty.
         const current = body.markup === sourceRef.current && body.theme === themeRef.current;
         if (current) setDirty(false);
         setSaveState(current ? "saved" : "dirty");
@@ -429,15 +360,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     if (initialMarkup !== undefined) return;
     const id = propPostId ?? postIdFromUrl();
     if (!id) return;
-    // Kept as an effect: opening a post is a fetch — server state that arrives
-    // later, with nothing to derive from and nothing to lift to. The flagged
-    // line is what puts the skeleton up before the request resolves.
-    //
-    // It could only become the initial value of `loading` by calling
-    // `postIdFromUrl()` from a lazy `useState` initializer, which would make
-    // this component's first render depend on `window.location` — the one
-    // coupling that breaks the moment anything renders it anywhere but a
-    // browser tab. Not a bet worth taking to save one render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     void (async () => {
@@ -452,10 +374,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setDirty(false);
         setSaveState("clean");
       } catch (err) {
-        // Through the ref, not `addToast`: showing a toast changes the toast
-        // manager, and with it `addToast`'s identity, so listing it here ran this
-        // effect again, fetched again and failed again, for as long as the page
-        // stayed open.
         const message =
           err instanceof ApiError && err.status === 404
             ? "That post no longer exists."
@@ -487,8 +405,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       setRendering(false);
     }
   }, [postId, addToast]);
-
-  // ---- layout ------------------------------------------------------------
 
   useEffect(() => {
     const update = (): void => setPhone(window.innerWidth < PHONE_PX);
@@ -532,9 +448,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   );
 
   const sidePane = (
-    <div // So the tissue's hinge is a real rotation about its top edge and not a flat skew (lib/motion.ts).
-      className="flex flex-col gap-card [perspective:900px] max-[1099px]:flex-row max-[1099px]:flex-wrap max-[1099px]:items-start max-[1099px]:*:flex-[1_1_300px] phone:flex-col phone:*:flex-none"
-    >
+    <div className="flex flex-col gap-card [perspective:900px] max-[1099px]:flex-row max-[1099px]:flex-wrap max-[1099px]:items-start max-[1099px]:*:flex-[1_1_300px] phone:flex-col phone:*:flex-none">
       <PalettePane
         onDragStart={(component) => setDrag({ kind: "new", component })}
         onDragMove={onDragMove}
@@ -684,8 +598,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       )}
 
       <div
-        ref={ghostRef} // The dragged component, on the pointer: a paper card with the waxed shadow, because that is what it
-        // will be once it lands. JS moves it with an inline transform.
+        ref={ghostRef}
         className="pointer-events-none invisible fixed top-0 left-0 z-ghost mt-half ml-half [transform:translate3d(-1000px,-1000px,0)] bg-paper px-snug py-[4px] font-chrome text-hint leading-hint font-bold text-graphite shadow-waxed"
         aria-hidden="true"
       >

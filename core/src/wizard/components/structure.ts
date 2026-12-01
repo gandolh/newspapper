@@ -1,15 +1,7 @@
-/**
- * Structure — `Slide`, `Stack`, `Row`.
- *
- * `Slide` fills the 1080×1080 frame the renderer wraps it in; it never states
- * that size itself, so the same tree previews at any scale.
- */
-
 import type { TNode, TStyle } from "../../types.js";
 import { alignOf, boxNode, sizeOf, textAlign, type WzdComponentRenderer, type WzdRenderContext } from "./context.js";
 import { WZD_SLIDE_GAP, WZD_SLIDE_PADDING, WZD_SPACING_BY_SIZE, colorToken, spacingToken } from "./style.js";
 
-/** Columns in a `Row` share the width evenly. */
 function asColumn(node: TNode): TNode {
   const style: TStyle = { ...(node.style ?? {}), flex: 1, minWidth: "0" };
   return { ...node, style };

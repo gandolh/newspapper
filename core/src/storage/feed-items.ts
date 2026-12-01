@@ -4,13 +4,6 @@ import { stripHtml } from "../scrape/body.js";
 import { saveArticle } from "./articles.js";
 import { normalizeCategory } from "./sources.js";
 
-/*
- * The Reader's stored items (schema v6). An item is a feed entry
- * kept for reading; it becomes an `articles` row only when saved. Both are
- * keyed on `(source_id, guid)` with `guid` = the item's URL, so "saved" is a
- * lookup, never a copy of state.
- */
-
 /** An item to store, as `fetchFeedConditional` produces it. */
 export interface NewFeedItem {
   title: string;
@@ -40,13 +33,10 @@ export function capUtf8(html: string, maxBytes: number = MAX_CONTENT_HTML_BYTES)
   const bytes = Buffer.from(html, "utf8");
   if (bytes.byteLength <= maxBytes) return html;
   let end = maxBytes;
-  // Back off continuation bytes (10xxxxxx) to the start of a character.
   while (end > 0 && (bytes[end] & 0xc0) === 0x80) end -= 1;
   return bytes.subarray(0, end).toString("utf8");
 }
 
-/** Only absolute http(s) links are stored: the URL becomes an `href` in the
- * reading pane, and a feed chooses it. */
 function isHttpUrl(raw: string): boolean {
   try {
     const { protocol } = new URL(raw);
@@ -56,8 +46,6 @@ function isHttpUrl(raw: string): boolean {
   }
 }
 
-/** The earlier of the feed's date and the fetch time, so a future-dated item
- * cannot pin itself to the top of the timeline. Undated → the fetch time. */
 function sortAtFor(publishedAt: string | null, fetchedAt: string): string {
   if (!publishedAt) return fetchedAt;
   const published = Date.parse(publishedAt);
@@ -105,13 +93,6 @@ export function insertFeedItems(db: DB, sourceId: string, items: readonly NewFee
   return inserted;
 }
 
-// ---- The `q` filter ----
-
-/**
- * The connections that have `np_lower`. SQLite's `lower()` and `LIKE` fold
- * ASCII only, so `ș` would never match `Ș`; the filter lower-cases in JS
- * instead, the way Search's keyword match does (`toLowerCase`).
- */
 const withLower = new WeakSet<DB>();
 
 function ensureLower(db: DB): void {
@@ -131,8 +112,6 @@ export function filterTerms(q: string | undefined): string[] {
     .map((t) => t.trim().toLowerCase())
     .filter(Boolean);
 }
-
-// ---- Listing ----
 
 export type FeedItemScope = "unread" | "all";
 
@@ -178,7 +157,6 @@ function decodeCursor(cursor: string): { sortAt: string; id: number } {
   throw new InvalidCursorError();
 }
 
-/** The SQL and params selecting items by source and/or category. */
 function scopeClauses(
   where: string[],
   params: Record<string, unknown>,
@@ -215,7 +193,6 @@ interface SummaryRow {
   excerpt_head: string;
 }
 
-/** At most `EXCERPT_MAX_CHARS` UTF-16 units, cut on a character boundary. */
 function excerptOf(text: string): string {
   if (text.length <= EXCERPT_MAX_CHARS) return text;
   let out = "";
@@ -263,8 +240,6 @@ export function listFeedItems(db: DB, query: FeedItemQuery = {}): FeedItemPage {
   const terms = filterTerms(query.q);
   if (terms.length > 0) {
     ensureLower(db);
-    // `instr`, not LIKE: there are no wildcards to escape, so `%` and `_` are
-    // matched as the characters they are.
     const ors = terms.map((term, i) => {
       params[`term${i}`] = term;
       return `instr(np_lower(fi.title), @term${i}) > 0 OR instr(np_lower(fi.content_text), @term${i}) > 0`;
@@ -349,8 +324,6 @@ export function getFeedItem(db: DB, id: number): FeedItem | undefined {
   };
 }
 
-// ---- Read state ----
-
 /** Mark one item read or unread. Marking a read item read keeps its first
  * `read_at`. Returns `false` if there is no such item. */
 export function setFeedItemRead(db: DB, id: number, read: boolean, now: Date = new Date()): boolean {
@@ -400,8 +373,6 @@ export function getReaderCounts(db: DB): ReaderCounts {
   return { unread, all: all.n, unreadBySource };
 }
 
-// ---- Purge ----
-
 export interface PurgeOptions {
   /** Items fetched longer ago than this are deleted. */
   retentionDays: number;
@@ -438,8 +409,6 @@ export function purgeFeedItems(db: DB, opts: PurgeOptions): number {
     });
   return r.changes;
 }
-
-// ---- Saving to the library ----
 
 /**
  * Save an item to the library as an article: `guid` = its URL, the same key

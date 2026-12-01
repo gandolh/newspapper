@@ -1,9 +1,3 @@
-/**
- * The list request. The API reads `category` three ways — absent (no filter),
- * blank (uncategorized), named — so the one way to get it wrong silently is to
- * send `category=` when nothing was narrowed, which would quietly show only the
- * uncategorized sources.
- */
 import { describe, expect, it } from "vitest";
 import type { Source } from "@/lib/types";
 import { adjustUnread, groupSources, itemsPath, unreadIn } from "./query";

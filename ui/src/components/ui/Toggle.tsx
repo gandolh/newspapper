@@ -15,10 +15,6 @@ export interface ToggleProps {
   "aria-label"?: string;
 }
 
-/**
- * Toggle — Base UI `Switch` styled as a board control: square, mono, tick-edged.
- * Controlled via `checked` + `onCheckedChange(checked)` (was the native `onChange`).
- */
 export function Toggle({
   checked,
   defaultChecked,
@@ -40,7 +36,6 @@ export function Toggle({
         <Switch.Root
           id={toggleId}
           className={cn(
-            // A two-position slide switch on a machined track. Square, both ends.
             "group relative inline-flex h-[14px] w-unit shrink-0 cursor-pointer items-center border border-field-edge bg-paper p-0 transition-[background,border-color] duration-[120ms] ease-[ease]",
             "data-checked:border-graphite data-checked:bg-graphite data-disabled:cursor-not-allowed",
             disabled && HATCH,

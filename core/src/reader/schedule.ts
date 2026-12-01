@@ -7,7 +7,6 @@ import { refreshSources, type RefreshOptions, type RefreshResult } from "./refre
  * compete with startup. */
 export const READER_FIRST_RUN_DELAY_MS = 15_000;
 
-/** `setTimeout`'s ceiling; a longer delay would fire at once. */
 const MAX_TIMER_MS = 2_147_483_647;
 
 export interface ReaderScheduleOptions {

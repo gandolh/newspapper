@@ -1,25 +1,3 @@
-/**
- * The sanitizer is the only line of defence between a
- * feed's HTML and the app's origin (there is no CSP), so it is tested as one.
- *
- * **It runs in real Chromium, not in happy-dom**, and that is the finding of
- * writing it. Under happy-dom 20.14.5, `DOMPurify.isSupported` is `true` and
- * DOMPurify still does not work: happy-dom's `NodeIterator` is a `TreeWalker`
- * that does not adjust when the node it stands on is removed, so DOMPurify's
- * walk ends at the first element it removes. `<p>a</p><script>…</script><p
- * onclick>` came back with the script and the handler intact. A suite of
- * one-dangerous-element-per-input cases would have passed there anyway — the
- * dangerous node is the first one removed, so it goes — while real feed HTML,
- * where the bad node is the fifth, would not have been sanitized at all. It
- * mangles clean markup too: `<p>a</p><p>b</p>` comes back as `a<p>b</p>`. So
- * `isSupported` alone is not "it ran"; a walk that continues past a removal
- * is, and every multi-node case below checks that.
- *
- * The module under test is the shipped one: `sanitize.ts` and the pinned
- * DOMPurify are bundled by Vite and loaded into a Chromium page, through the
- * same Chromium guard the render tests use — skipped with a banner locally if
- * Chromium is missing, a failure under `CI`.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { WindowLike } from "dompurify";
@@ -30,27 +8,16 @@ import { createItemSanitizer, safeHttpUrl, textParagraphs } from "./sanitize";
 
 type SanitizeModule = typeof import("./sanitize");
 
-/** Playwright's `Page`, taken from core's `getBrowser` rather than imported
- * from `playwright`, which `ui/package.json` does not declare: a type that
- * resolves only through hoisting is lesson #8 of green-because-nothing-ran. */
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof getBrowser>>["newPage"]>>;
 
 interface Sanitized {
   html: string;
-  /** Every element in the output, in document order, with its attributes. */
   elements: Array<{ tag: string; attrs: Record<string, string> }>;
 }
 
 let chromium: ChromiumGuard;
 let page: Page | null = null;
 
-/**
- * `sanitize.ts` + DOMPurify as one IIFE exposing `window.ReaderSanitize`.
- *
- * `configFile: false` means none of ui/vite.config.ts applies — no `@/` alias
- * among it — so `sanitize.ts` must import nothing from `@/lib/*`, or this
- * bundle stops building and the suite fails rather than testing.
- */
 async function bundle(): Promise<string> {
   const result = (await build({
     configFile: false,
@@ -85,8 +52,6 @@ afterAll(async () => {
   await chromium.close();
 });
 
-/** Sanitize in the page, then parse the output there — inside a `<template>`,
- * so nothing in it loads or runs — and report what it contains. */
 async function clean(input: string): Promise<Sanitized> {
   return page!.evaluate((html) => {
     const mod = (window as unknown as { ReaderSanitize: SanitizeModule }).ReaderSanitize;

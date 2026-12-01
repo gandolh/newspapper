@@ -1,8 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Modal's own logic: the Escape guard, initial focus on `[data-autofocus]`, and
- * `dismissOnBackdrop`. Everything else is Base UI's. Found by role and name.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -18,7 +14,6 @@ async function mount(ui: React.ReactElement) {
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => root!.render(ui));
-  // Base UI moves focus after the popup mounts.
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
@@ -128,7 +123,6 @@ describe("Modal", () => {
     );
     await outsidePress();
     expect(onClose).not.toHaveBeenCalled();
-    // The ✕ still closes it.
     await act(async () => {
       document.querySelector<HTMLElement>('button[aria-label="Close dialog"]')!.click();
     });

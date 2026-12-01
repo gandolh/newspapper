@@ -1,16 +1,3 @@
-/**
- * The token vocabulary the components compile into.
- *
- * The rule this file exists to enforce: **every length, colour and font a
- * component emits is a theme token.** What is left over is layout — flex
- * keywords, percentages, `auto` — which carries no brand and is listed in
- * `WZD_STRUCTURAL_VALUES`. `unthemedStyleValues()` checks a compiled tree
- * against exactly that statement, and a test asserts the allowlist holds no
- * lengths, colours or font names.
- *
- * Browser-safe: types and data only, no Node APIs.
- */
-
 import type { TNode, TStyle, Theme } from "../../types.js";
 
 export type WzdSize = "xs" | "sm" | "md" | "lg" | "xl";
@@ -146,7 +133,6 @@ export const WZD_UNITLESS_KEYS: ReadonlySet<string> = new Set(["flex", "flexGrow
  */
 export const WZD_CONTENT_STYLE_KEYS: ReadonlySet<string> = new Set(["backgroundImage"]);
 
-/** Token groups the interpreter knows how to resolve. */
 const TOKEN_GROUPS: Readonly<Record<string, (theme: Theme) => Record<string, unknown>>> = {
   color: (t) => t.colors,
   spacing: (t) => t.spacing,

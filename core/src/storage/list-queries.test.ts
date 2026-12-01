@@ -1,7 +1,3 @@
-/**
- * The list queries load in O(1) statements and carry only what the
- * lists show.
- */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,7 +22,6 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-/** Count statements executed through `db` while `fn` runs. */
 function countStatements<T>(fn: () => T): { result: T; statements: number } {
   const target = db as unknown as { prepare: (...a: unknown[]) => unknown };
   const original = target.prepare;
@@ -105,7 +100,7 @@ describe("latestRenders", () => {
     recordRender(db, { postId: a, outputDir: "/out/a1", slideCount: 1 });
     recordRender(db, { postId: a, outputDir: "/out/a2", slideCount: 2 });
     recordRender(db, { postId: b, outputDir: "/out/b1", slideCount: 3 });
-    void c; // no render
+    void c;
     const { result, statements } = countStatements(() => latestRenders(db));
     expect(statements).toBe(1);
     expect(result.map((r) => [r.postId, r.outputDir])).toEqual([

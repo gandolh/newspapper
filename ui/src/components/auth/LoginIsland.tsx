@@ -5,24 +5,6 @@ import { nextFromSearch, withBase } from "@/lib/base";
 import { Redirect } from "@/router";
 import { authMessage, reasonMessage } from "./messages";
 
-/**
- * The sign-in form, and "Sign in with Ward" when the server has Ward
- * configured. There is no register page: an account comes from the operator's
- * seed script or from a first Ward sign-in.
- *
- * Both ways land on the page the person came from (`?next=`, written by
- * `lib/api.ts`'s 401 redirect). A local sign-in flips the shared session state,
- * and the `<Redirect>` below does the navigating, so the form never needs to
- * know the destination twice. Ward's round trip takes the same destination as
- * `returnTo`, as an origin path.
- *
- * Where a message comes from:
- * - the form's own error (`useLogin`), e.g. a wrong password or a lockout;
- * - the button's (`useWardSignIn`), which includes what Ward sent the browser
- *   back with (`?ward_error=access_denied`);
- * - the reason the last session was refused, when a 401 sent the person here
- *   (`?reason=`) or the session probe says so (Ward unreachable).
- */
 export function LoginIsland() {
   const session = useSession();
   const { login, pending, error } = useLogin();

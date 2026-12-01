@@ -1,8 +1,3 @@
-// Built-in template bindings available in all TNode trees:
-//   {{_index}}  — 1-based slide index (number)
-//   {{_total}}  — total slide count (number)
-//   {{_date}}   — post date string YYYY-MM-DD
-
 export type SlideBlock =
   | { type: "title"; variant: "title-main"; text: string; kicker?: string }
   | { type: "title"; variant: "title-statement" | "title-question"; text: string }
@@ -23,10 +18,10 @@ export type SlideBlock =
     };
 
 export interface PostPayload {
-  date: string; // YYYY-MM-DD
+  date: string;
   title: string;
-  theme: string; // e.g. "warm-industrial-1"
-  slides: SlideBlock[]; // 2–8
+  theme: string;
+  slides: SlideBlock[];
   caption?: string;
   hashtags?: string[];
 }
@@ -44,10 +39,6 @@ export interface Article {
   /** The writer's note on why this was kept (schema v6). `''` when none. */
   note: string;
 }
-
-// ---- Authored posts (schema v3) ----
-// The `.wzd` markup is the source of truth; every other column on `posts` is
-// derived from its <head> block on save and exists only to index the library.
 
 export type PostStatus = "draft" | "published";
 
@@ -142,17 +133,12 @@ export interface Theme {
   shapes: { borderRadius: string; borderWidth: string };
 }
 
-// ---- TNode — the compile target every `.wzd` slide compiles down to ----
-// Style values may reference theme tokens:
-//   "$color.primary"  "$spacing.lg"  "$rounded.md"
-// Special style key `typography: "display"` expands to the theme typography token
-// (fontFamily, fontSize, fontWeight, lineHeight, letterSpacing).
 export type TStyle = Record<string, string | number>;
 
 export type TNode =
   | { kind: "box"; style?: TStyle; children?: TNode[] }
-  | { kind: "text"; style?: TStyle; text: string } // supports {{binding}}
-  | { kind: "repeat"; source: string; style?: TStyle; children: TNode[] }; // {{item}}, {{i}} inside
+  | { kind: "text"; style?: TStyle; text: string }
+  | { kind: "repeat"; source: string; style?: TStyle; children: TNode[] };
 
 export interface RenderTemplateOptions {
   index: number;
@@ -184,7 +170,7 @@ export interface Source extends SourceConfig {
 }
 
 export interface Settings {
-  defaultTheme: string; // default warm-industrial-1
+  defaultTheme: string;
 }
 
 /** A post as a list shows it: everything but the markup, which only the editor
@@ -194,10 +180,6 @@ export type PostSummary = Omit<Post, "markup">;
 /** A saved article as the library lists it: the body is cut to an excerpt,
  * which is all the list shows. */
 export type ArticleSummary = Omit<Article, "body"> & { excerpt: string };
-
-// ---- The Reader (schema v6) ----
-// An **Item** is a stored feed entry. It becomes an **Article** only when saved
-// to the library, keyed on the same `(sourceId, guid)` with `guid` = its URL.
 
 /** An item as the Reader's list shows it. Never carries the HTML (the
  * lesson of 2026-10-03: a list payload holds only what the list shows). */

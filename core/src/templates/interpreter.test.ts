@@ -2,9 +2,6 @@ import { describe, it, expect } from "vitest";
 import { resolveStyle, renderTemplate, validateSlideData } from "./interpreter.js";
 import type { Theme, TNode, RenderTemplateOptions } from "../types.js";
 
-// ---------------------------------------------------------------------------
-// Minimal theme fixture
-// ---------------------------------------------------------------------------
 const theme: Theme = {
   name: "test",
   colors: {
@@ -46,9 +43,6 @@ const theme: Theme = {
 
 const opts: RenderTemplateOptions = { index: 1, total: 5, fontBaseUrl: "/fonts" };
 
-// ---------------------------------------------------------------------------
-// resolveStyle tests
-// ---------------------------------------------------------------------------
 describe("resolveStyle", () => {
   it("resolves color token", () => {
     const result = resolveStyle({ color: "$color.primary" }, theme);
@@ -114,9 +108,6 @@ describe("resolveStyle", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// renderTemplate tests — root is a bare TNode now, no wrapping document
-// ---------------------------------------------------------------------------
 describe("renderTemplate", () => {
   const simpleRoot: TNode = {
     kind: "box",
@@ -139,14 +130,7 @@ describe("renderTemplate", () => {
     expect(html).not.toContain("<script>");
   });
 
-  // -------------------------------------------------------------------------
-  // Style values reach a double-quoted `style="…"` attribute, so a value
-  // carrying a `"` would close it and everything after would parse as markup.
-  // Not reachable from the themes on disk — this is the guard that keeps it
-  // that way.
-  // -------------------------------------------------------------------------
   describe("escapes style values into the style attribute", () => {
-    /** A theme whose tokens carry the characters that break out of an attribute. */
     const hostileTheme: Theme = {
       ...theme,
       colors: {
@@ -157,7 +141,6 @@ describe("renderTemplate", () => {
       },
     };
 
-    /** The value of every `style` attribute in the document, unparsed. */
     function styleAttrs(html: string): string[] {
       return [...html.matchAll(/ style="([^"]*)"/g)].map((m) => m[1] ?? "");
     }
@@ -168,8 +151,6 @@ describe("renderTemplate", () => {
 
       expect(html).toContain("background:#fff&quot; onload=&quot;alert(1)");
       expect(html, "the token escaped the attribute and became markup").not.toContain('onload="');
-      // The div is one tag with one attribute — parse the attribute out and
-      // nothing of the token is left loose in the markup.
       expect(html).toContain('<div style="background:#fff&quot; onload=&quot;alert(1)"></div>');
     });
 
@@ -201,8 +182,6 @@ describe("renderTemplate", () => {
         text: "x",
       };
       const html = renderTemplate(root, {}, theme, opts);
-      // Single quotes cannot close a double-quoted attribute, so they survive
-      // verbatim and CSS still sees a quoted family.
       expect(html).toContain("font-family:'Inter',sans-serif");
       for (const attr of styleAttrs(html)) {
         expect(attr, `style attribute "${attr}" carries a raw quote`).not.toContain('"');
@@ -272,9 +251,6 @@ describe("renderTemplate", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// validateSlideData tests — a non-null-object guard, nothing FieldSpec-driven
-// ---------------------------------------------------------------------------
 describe("validateSlideData", () => {
   it("accepts a plain object", () => {
     expect(() => validateSlideData({ text: "hello" })).not.toThrow();

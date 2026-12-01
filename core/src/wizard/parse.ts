@@ -1,15 +1,3 @@
-/**
- * Newspapper Wizard parser — hand-written recursive descent.
- *
- * This is markup, not JSX: there are no expressions. `{date}` is carried
- * through as ordinary text and resolved by the renderer. The parser knows
- * nothing about the catalogue; naming and placement are the linter's job.
- *
- * Parsing never throws. Every problem is reported as a `syntax-error`
- * diagnostic with a range, and the parser recovers so the editor still has a
- * tree to show.
- */
-
 import {
   elementChildren,
   textContent,
@@ -304,10 +292,6 @@ class Parser {
       };
     }
 
-    // One JS frame per nesting level: a document nested a few thousand deep
-    // (a pasted chunk, or an editor move/duplicate bug) overflowed the stack,
-    // and `parse` threw instead of reporting, which blanked the editor and left
-    // the post unopenable. Past MAX_DEPTH, say so once and stop.
     if (this.openStack.length >= MAX_DEPTH) {
       this.error(
         `This document nests elements more than ${MAX_DEPTH} deep, which no real post needs. ` +

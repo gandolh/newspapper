@@ -44,7 +44,6 @@ export interface SearchResult {
   errors: Array<{ sourceId: string; error: string }>;
 }
 
-/** Case-insensitive occurrence count of `keyword` in `text`. */
 function countOccurrences(text: string, keyword: string): number {
   if (!keyword) return 0;
   const haystack = text.toLowerCase();
@@ -58,8 +57,6 @@ function countOccurrences(text: string, keyword: string): number {
   return count;
 }
 
-/** Sources searched at once. Polite to the hosts, and it bounds memory: each
- * source fetches up to `maxPerSource` bodies in parallel. */
 const SOURCE_CONCURRENCY = 4;
 
 type DatedRssItem = RssItem & { publishedAt: string };
@@ -68,7 +65,6 @@ function isDated(item: RssItem): item is DatedRssItem {
   return Boolean(item.publishedAt);
 }
 
-/** Sum of keyword occurrences across title + body — the OR ranking score. */
 function matchScore(title: string, body: string, keywords: string[]): number {
   const haystack = `${title}\n${body}`;
   return keywords.reduce((sum, kw) => sum + countOccurrences(haystack, kw), 0);
@@ -96,16 +92,11 @@ export async function searchArticles(sources: SourceConfig[], opts: SearchOption
   const enabled = sources.filter((s) => s.enabled);
   const errors: Array<{ sourceId: string; error: string }> = [];
 
-  // One source's search: its feed, then its candidates' bodies in parallel.
-  // Returns that source's matches; a failed feed records itself and returns [].
   async function searchSource(source: SourceConfig): Promise<ScrapedArticle[]> {
     onProgress?.({ sourceId: source.id, status: "fetching" });
 
     let items: DatedRssItem[];
     try {
-      // `fetchFeed` keeps undated items now, because the Reader stores them.
-      // Search never showed them, and drops them here, before `maxPerSource`
-      // is applied, exactly where `fetchFeed` used to.
       items = (await fetchFeed(source.rss, userAgent, requestTimeoutMs)).filter(isDated);
     } catch (err) {
       const error = (err as Error).message;
@@ -142,12 +133,6 @@ export async function searchArticles(sources: SourceConfig[], opts: SearchOption
     return sourceMatches;
   }
 
-  // Sources are independent hosts, so they are searched concurrently: a search
-  // takes about as long as its slowest source, not the sum of all of them (one
-  // dead feed's 30 s timeout used to stall every source behind it). Capped at
-  // SOURCE_CONCURRENCY so a long source list doesn't open dozens of feeds and
-  // hundreds of body fetches at once. Results are kept per source and joined in
-  // source order, so ties sort exactly as they did when this was sequential.
   const perSource = await mapWithConcurrency(enabled, SOURCE_CONCURRENCY, searchSource);
   const matches = perSource.flat();
 

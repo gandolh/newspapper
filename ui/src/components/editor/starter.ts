@@ -1,12 +1,5 @@
-/**
- * What a new post opens with — a hello-world document that lints clean and is
- * already in canonical printed form, so the first thing anyone sees is markup
- * shaped the way the formatter will keep it.
- */
-
 export const STARTER_TITLE = "Hello, Wizard";
 
-/** `YYYY-MM-DD` in the browser's own timezone. */
 export function todayIso(now: Date = new Date()): string {
   const pad = (n: number): string => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

@@ -1,12 +1,5 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs'
 
-// The curated sidebar, ported from the Starlight config. Doc items are checked
-// at build time: an entry for a page that does not exist fails the build. Doc
-// ids are paths under docs/ without the extension (docs/wiki/status.md →
-// 'wiki/status').
-//
-// The sync publishes every corpus/wiki page, but this list is by hand, so a new
-// wiki page is built and reachable by link before it is listed here. Add it.
 const sidebars: SidebarsConfig = {
   docs: [
     {
@@ -37,9 +30,6 @@ const sidebars: SidebarsConfig = {
         { type: 'doc', id: 'wiki/configuration', label: 'Configuration' },
         { type: 'doc', id: 'wiki/commands', label: 'Commands' },
         { type: 'doc', id: 'wiki/markup', label: 'The .wzd markup' },
-        // Generated HTML in static/, not a Docusaurus route: `pathname://` makes
-        // it a plain link (new tab, baseUrl still applied) instead of a router
-        // navigation that would 404.
         { type: 'link', label: 'Core (TypeDoc) ↗', href: 'pathname:///reference/' },
       ],
     },

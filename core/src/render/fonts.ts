@@ -1,21 +1,3 @@
-/**
- * Fonts for the render browser.
- *
- * `renderTemplate` injects `@font-face` rules whose `src` points at the API
- * (`http://localhost:3001/assets/fonts/Inter-*.ttf`). That works in a normal
- * page and does *not* work in the renderer: `page.setContent` leaves the
- * document on an opaque origin, font fetches are always CORS-mode, and the API
- * only allows the UI origin — so Chromium fetched the TTF (200, all 407 kB),
- * failed the CORS check, and marked the face `error`. Every slide came out in
- * the fallback sans.
- *
- * The renderer runs on the same machine as those TTFs, so it does not need the
- * network at all: `installFontRoute` intercepts any `…/assets/fonts/<file>`
- * request the render page makes and fulfils it from `assets/fonts/` on disk.
- * That removes the CORS failure, the round trip, and the dependency on the API
- * being up. Anything not found on disk falls through to the network unchanged.
- */
-
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, sep, extname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,11 +38,6 @@ export function localFontPath(url: string): string | null {
   return existsSync(file) ? file : null;
 }
 
-/**
- * Font bytes live for the life of the process: a run renders every slide in its
- * own context, and re-reading ~400 kB per weight per slide is pure waste. The
- * set is bounded by the files in `assets/fonts/`.
- */
 const fontBytes = new Map<string, Buffer>();
 
 function readFont(file: string): Buffer {
