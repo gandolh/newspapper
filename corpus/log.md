@@ -2033,3 +2033,7 @@ the check that the sharing works. Both ship with `node cli.ts newspapper server`
 ## [2026-11-24] brief 15 | Chromium closes after 120 s with no render in use and on SIGTERM (`useBrowser` in core/src/render/browser.ts); local measure 523 MiB before vs 188 MiB after 3 idle minutes; Ready for deploy with `node cli.ts newspapper server`
 
 ## [2026-11-24] brief 16 | the Chromium layers are a prefix shared with ro-housing and gazette on node:24.22.1-bookworm-slim, build-time launch check, MALLOC_ARENA_MAX=2; layers shared with a different COPY, lost on a cache rebuild; slides pixel-identical; Ready for deploy with `node cli.ts newspapper server`
+
+## [2026-12-01] todo | Brief 17: Find the AI tells in Newspapper's UI text
+
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/17-find-the-ai-tells-in-the-ui-text.md](briefs/todo/17-find-the-ai-tells-in-the-ui-text.md).
