@@ -13,8 +13,8 @@ import { cn } from "../../lib/cn";
 import { compile, prefersReducedMotion } from "@/lib/motion";
 
 const FACTORS = [1 / 2, 1 / 4, 1 / 8] as const;
-const HEAD = 34;
-const FRAME_CHROME = 42;
+const HEAD_GAP = 8;
+const DESKTOP_HEAD = 34;
 
 function stampedOffsets(slides: readonly TNode[]): Set<number> {
   const out = new Set<number>();
@@ -71,13 +71,14 @@ export function PreviewPane(props: PreviewPaneProps) {
 
   const rowRef = useRef<HTMLDivElement>(null);
   const hasRow = theme !== null;
-  const [room, setRoom] = useState({ height: 270 + FRAME_CHROME });
+  const [room, setRoom] = useState({ height: 270 + DESKTOP_HEAD + HEAD_GAP, head: DESKTOP_HEAD });
 
   useEffect(() => {
     const el = rowRef.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => {
-      setRoom({ height: entry.contentRect.height });
+      const head = el.querySelector<HTMLElement>("[data-slide-head]")?.offsetHeight ?? DESKTOP_HEAD;
+      setRoom({ height: entry.contentRect.height, head });
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -109,7 +110,7 @@ export function PreviewPane(props: PreviewPaneProps) {
     });
   }, [current]);
 
-  const fit = room.height - FRAME_CHROME;
+  const fit = room.height - room.head - HEAD_GAP;
   const scale = FACTORS.find((f) => 1080 * f <= fit) ?? FACTORS[FACTORS.length - 1];
   const size = 1080 * scale;
 
@@ -168,13 +169,13 @@ export function PreviewPane(props: PreviewPaneProps) {
                   className="flex shrink-0 snap-start scroll-mx-[36px] flex-col gap-tight"
                   style={{ width: size }}
                 >
-                  <div className="flex items-center justify-between" style={{ height: HEAD }}>
+                  <div data-slide-head className="flex h-[34px] items-center justify-between phone:h-(--target)">
                     <button
                       type="button"
                       aria-label={`Slide ${i + 1} of ${slides.length}`}
                       aria-current={isCurrent ? "true" : undefined}
                       className={cn(
-                        "h-[26px] cursor-pointer border-0 px-[8px] font-galley text-label leading-label tabular-nums",
+                        "h-[26px] cursor-pointer border-0 px-[8px] font-galley text-label leading-label tabular-nums phone:h-(--target)",
                         isCurrent ? "bg-graphite font-bold text-board" : "bg-transparent text-graphite",
                       )}
                       onClick={() => path && onSelectPath(path)}
@@ -186,7 +187,7 @@ export function PreviewPane(props: PreviewPaneProps) {
                         <button
                           type="button"
                           aria-label={`Slide ${i + 1} actions`}
-                          className="grid size-[34px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite active:bg-paper data-popup-open:bg-paper phone:size-(--target)"
+                          className="grid size-[34px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite active:bg-paper data-popup-open:bg-paper phone:size-(--target) phone:size-(--target)"
                         >
                           <Icon name="more" />
                         </button>
@@ -233,7 +234,7 @@ export function PreviewPane(props: PreviewPaneProps) {
             <button
               type="button"
               aria-label="Add slide"
-              className="mt-[42px] flex shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-tight border-2 [border-style:dashed] border-graphite-tint bg-transparent p-0 font-chrome text-body leading-body font-semibold text-graphite active:bg-paper"
+              className="mt-[42px] flex shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-tight border-2 [border-style:dashed] border-graphite-tint bg-transparent p-0 font-chrome text-body leading-body font-semibold text-graphite active:bg-paper phone:mt-[56px]"
               style={{ width: size, height: size }}
               onClick={() => onAddSlide(paths.length)}
             >

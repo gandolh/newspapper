@@ -553,7 +553,8 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           {(name) => {
             if (name === "source")
               return <div className="h-[calc(100dvh-var(--bottom-bar-h)-220px)] min-h-[320px]">{sourcePane}</div>;
-            if (name === "preview") return <div className="min-h-0">{previewPane}</div>;
+            if (name === "preview")
+              return <div className="h-[calc(100dvh-var(--bottom-bar-h)-220px)] min-h-[320px]">{previewPane}</div>;
             return sidePane;
           }}
         </Tabs>
