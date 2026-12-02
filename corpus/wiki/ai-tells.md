@@ -92,7 +92,7 @@ Why:
 | `ui/src/components/Sidebar.tsx:27,30` | `newspapper`, `paste-up board` | The wordmark and tagline the board draws, a proper name |
 | `ui/src/components/posts/PostsIsland.tsx:196,253-256` | `Everything you have written. Open one...`, `No posts yet`, `Nothing matches`, `Not set`, `Not rendered` | Word for word on the Posts twins |
 | `ui/src/components/editor/` (`Sets clean`, `Compiles`, `Saved`, `Last good set`) | State words | Drawn on the editor twins and the direction sheet |
-| `InspectorPane.tsx:147,172,175`, `PalettePane.tsx:154` | The Post note, `Nothing selected`, `Click a node...`, `Drag into a slot...` | Drawn word for word |
+| `InspectorPane.tsx:147,172,175`, `PalettePane.tsx:154` | The Post note, `Nothing selected`, `Click a node...`, `Drag into a slot...` | Drawn word for word. Overridden 2026-12-02 by the owner's "make it less narative": `Click a node...` and `Drag into a slot...` are gone (brief 18), the Post note goes with brief 20, `Nothing selected` stays |
 | `ui/src/components/reader/ReadingPane.tsx:72-75`, `ItemList.tsx:91` | `Nothing open`, `Pick an item...`, `Mark all read`, `Unread`, `All`, `Keyboard shortcuts` | Drawn word for word |
 | `ui/src/components/auth/messages.ts` (the other 24) | Sign-in and account messages | Each names the cause and the next step |
 | `ui/src/components/reader/ReaderIsland.tsx:474-497,555-557` | The Reader's empty states | Plain, each with a next step |

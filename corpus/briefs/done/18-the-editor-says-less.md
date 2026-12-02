@@ -119,3 +119,11 @@ All settled. None of them is open.
   editor rows and as permission to drop the board's drawn helper sentences on this screen.
 - Controller's calls (owner may overrule): the Content hint is shortened, not dropped; the free-text props keep their
   hints.
+
+## Outcome (2026-12-02)
+
+Built as specified. The palette hint, the "Nothing selected" sentence, the scale props' hints (only `Inherited` stays), the image `src` hint (now the placeholder "No image chosen") and the theme-token paragraph (now "The renderer refuses unthemed nodes.") are gone or shortened. The Content hint reads "{title} and {date} fill in from the post." The 13 markup messages lost their em dashes; the stripe on `FINDING` is gone and an alert icon leads it. No test matched a whole string, so none changed.
+
+Helper text in the right column at 1280 (a slide selected, above the fold): 5 lines before (2 in the palette, 3 in the Post note), 3 after. The Post note waits for brief 20. Below the fold, each of the selected node's scale props lost two lines of hint. Shots: `corpus/verify/18/` (`before-` and `after-`, light 1280 and dark 390). Checks: `npm run check` 0, the wizard and editor vitest files 0, `floor -g editor` 0.
+
+Owner step: `node cli.ts newspapper server` from vps-deploy. It can ship with briefs 19 and 20.
