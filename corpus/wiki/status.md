@@ -21,7 +21,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
 
 ## By area
 
-- **The editor says less** (2026-12-02, brief 18, awaiting a deploy with briefs 19 and 20). **Every slide sits side by side** (2026-12-02, brief 19): the contact strip and the working slide are gone; labels 1/3, a three-dot menu per slide and an Add slide tile replace them. The palette, empty-selection, prop and image hints are gone, and the markup's 13 messages lost their em dashes. The other Change findings (23) still wait in [the todo](../todos/unslop-the-ui.md) for the owner's go.
+- **The editor says less** (2026-12-02, brief 18, awaiting a deploy with briefs 19 and 20). **The Post fields are out of the inspector** (2026-12-02, brief 20): the title is renamed in place in the doc bar, Description, Keywords, Date, Caption and Hashtags sit behind a Post details popover, and the starter's cover heading is `{title}`. **Every slide sits side by side** (2026-12-02, brief 19): the contact strip and the working slide are gone; labels 1/3, a three-dot menu per slide and an Add slide tile replace them. The palette, empty-selection, prop and image hints are gone, and the markup's 13 messages lost their em dashes. The other Change findings (23) still wait in [the todo](../todos/unslop-the-ui.md) for the owner's go.
 - **AI tells in the UI text and look** (researched 2026-12-01, brief 17, nothing changed). 37 Change findings wait in [the todo](../todos/unslop-the-ui.md) for the owner's go on [ai-tells.md](./ai-tells.md).
 - **The Wizard rebuild** (2026-08-27 to 2026-09-01). A post is a
   [Newspapper Wizard](./markup.md) document written in a split-screen editor and

@@ -1,6 +1,6 @@
 ---
 summary: The locked calls about how a post is written — the .wzd document, semantic token-only components, flow layout, the markup as source of truth, formatting and linting it like JSX, and the editor's data model.
-updated: 2026-09-01
+updated: 2026-12-02
 ---
 
 # Decisions — authoring
@@ -69,3 +69,7 @@ renders server-side HTML for a Chromium screenshot, and its component-config API
 is far larger than a fixed component library needs. Borrowed instead: its data
 model, `{ type, props }` per node with children as an inline array in a slot
 prop, which maps onto the existing `payload` column.
+
+## The post title is one field, shown by `{title}`
+
+Decided 2026-12-02 (brief 20). A post has one title, `<head><title>`. The doc bar edits it in place, the Posts list derives its column from it on save, and a slide shows it by saying `{title}`. A slide whose heading has its own words keeps them: that is the per-slide override, with nothing new to store. The starter's cover heading is `{title}`, so a new post prints its title on slide 1 and a rename changes it there. The other head fields sit behind a Post details popover. Rejected: a title field per slide, because carousel slides carry different headlines and two copies drift.

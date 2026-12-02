@@ -119,3 +119,15 @@ All settled. None of them is open.
   should globally edit all the titles."
 - Controller's calls (owner may overrule): the title is edited in place in the doc bar; the other five fields sit in a
   "Post details" popover; the starter's cover heading becomes `{title}`; slide headings stay each slide's own words.
+
+## Outcome (2026-12-02)
+
+Built as specified, in commit badd0c5. The inspector is the Selection sheet alone. A new `EditableTitle` in `ui/Band.tsx` renders the doc bar title as a button (pencil and dashed outline on hover, the 2px ring on focus) that turns into a field on click: Enter or leaving commits through `setHeadField(source, "title", value)`, Esc and an empty title put the old one back. `DraftField` moved to `editor/DraftField.tsx`. `PostDetails.tsx` holds Description, Keywords, Date, Caption and Hashtags in a Base UI popover (new `ui/Popover.tsx`, not modal, 340px, nearly full width on the phone). The starter's cover heading is `{title}`; `paths.test.ts` moved one offset (the cursor probe now lands in `{title}`), nothing else in the starter tests changed.
+
+Deviations: on the phone the Post details button sits in the Save/Render row, as a second instance of the component hidden on desktop (and the desktop one hidden on the phone), because beside the status marks it pushed the theme select to its own row and grew the doc bar by 58px. With that, the doc bar at 390 is the same height with the 2-line sample title; a one-line title is 48px tall now (tap target) against 26px before, so a short title makes the bar about 22px taller and the 220px in the phone pane height rule is untouched. `counts` passes at 390 and 360 with the sample title.
+
+Checks: `npm run check` exit 0; `floor -g editor` 7 passed; `counts` 5 passed; unit tests for the title (Enter, Esc, empty), the starter (lints clean, slide 1 text equals `STARTER_TITLE`, follows a rename) and the popover's Caption commit. By hand against the real API with a scratch database and account: a new post showed "Hello, Wizard" on slide 1; renaming it to "Trams after dark" changed slide 1 and the `<title>` line, and after Save the Posts list showed the new title. The e2e stub does not derive the Posts list from a save, so the stub was not used for that.
+
+Shots in `corpus/verify/20/`: `before-editor-light-1280.png`, `after-editor-light-1280.png`, `before-editor-dark-390.png`, `after-editor-dark-390.png`, `editor-post-details-light-1280.png`, `editor-post-details-dark-390.png`. The first `shots -g editor` run once failed on `editor light 1280` (settle) and passed on rerun.
+
+Owner step: `node cli.ts newspapper server` from vps-deploy. It ships with briefs 18 and 19.
