@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parse, walk, isElement } from "@newspapper/core/wizard";
-import { canContain, slotsForSubtree } from "./slots.js";
+import { blockPathOf, canContain, dropZones, slotsForSubtree, type DragSubject, type DropZone } from "./slots.js";
 import { slidePaths } from "../paths.js";
 import { starterDocument } from "../starter.js";
 
@@ -83,5 +83,108 @@ describe("slotsForSubtree", () => {
 
   it("skips a container the compiler did not render", () => {
     expect(slotsForSubtree(DOC, first, "Text", new Set())).toEqual([]);
+  });
+});
+
+describe("dropZones", () => {
+  const page = (slide: string): string =>
+    `<head>\n  <title>Zones</title>\n</head>\n\n<body>\n  <Slide>\n${slide}\n  </Slide>\n</body>\n`;
+
+  function zonesFor(source: string, drag: DragSubject | null) {
+    const parsed = parse(source).doc;
+    const seen = new Set<number>();
+    walk(parsed, (node) => {
+      if (isElement(node)) seen.add(node.loc.start.offset);
+    });
+    return dropZones(parsed, slidePaths(parsed)[0], drag, seen);
+  }
+
+  const on = (zones: DropZone[], path: readonly number[]) =>
+    zones
+      .filter((z) => blockPathOf(z.slot).join() === path.join())
+      .map((z) => `${z.edge}:${z.slot.wrap ?? z.slot.side}`)
+      .sort();
+
+  const SLIDE = [1, 0];
+
+  it("gives a block in a column four edges: inserts on top and bottom, Row wraps on the sides", () => {
+    const zones = zonesFor(page("    <Heading>A</Heading>\n    <Text>B</Text>"), { component: "Text", path: null });
+    expect(on(zones, [...SLIDE, 0])).toEqual(["bottom:after", "left:Row", "right:Row", "top:before"]);
+    expect(zones.every((z) => z.bands === "edges")).toBe(true);
+  });
+
+  it("gives a Row cell inserts on its sides and Stack wraps on top and bottom", () => {
+    const zones = zonesFor(page("    <Row>\n      <Text>A</Text>\n      <Text>B</Text>\n    </Row>"), {
+      component: "Text",
+      path: null,
+    });
+    expect(on(zones, [...SLIDE, 0, 1])).toEqual(["bottom:Stack", "left:before", "right:after", "top:Stack"]);
+  });
+
+  it("offers no side zones on the cells of a three-cell Row, and keeps their wraps", () => {
+    const zones = zonesFor(
+      page("    <Row>\n      <Text>A</Text>\n      <Text>B</Text>\n      <Text>C</Text>\n    </Row>"),
+      { component: "Text", path: null },
+    );
+    for (const cell of [0, 1, 2]) {
+      expect(on(zones, [...SLIDE, 0, cell])).toEqual(["bottom:Stack", "top:Stack"]);
+    }
+  });
+
+  it("gives a dragged Item only the before and after halves of list items", () => {
+    const zones = zonesFor(
+      page("    <Heading>A</Heading>\n    <List>\n      <Item>One</Item>\n      <Item>Two</Item>\n    </List>"),
+      { component: "Item", path: null },
+    );
+    expect(zones.length).toBe(4);
+    for (const zone of zones) {
+      expect(zone.slot.parentPath).toEqual([...SLIDE, 1]);
+      expect(zone.bands).toBe("halves");
+      expect(["top", "bottom"]).toContain(zone.edge);
+      expect(zone.slot.wrap).toBeUndefined();
+    }
+  });
+
+  it("treats the List as the block when anything else is dragged over an item", () => {
+    const zones = zonesFor(page("    <List>\n      <Item>One</Item>\n      <Item>Two</Item>\n    </List>"), {
+      component: "Text",
+      path: null,
+    });
+    expect(zones.every((z) => blockPathOf(z.slot).length === SLIDE.length + 1)).toBe(true);
+    expect(on(zones, [...SLIDE, 0])).toEqual(["bottom:after", "left:Row", "right:Row", "top:before"]);
+  });
+
+  it("offers no zone on a dragged block or inside its subtree, and holds its box", () => {
+    const own = [...SLIDE, 1];
+    const zones = zonesFor(
+      page("    <Heading>A</Heading>\n    <Row>\n      <Text>B</Text>\n      <Text>C</Text>\n    </Row>"),
+      {
+        component: "Row",
+        path: own,
+      },
+    );
+    const inside = zones.filter((z) => {
+      const block = blockPathOf(z.slot);
+      return own.every((n, i) => block[i] === n) && z.slot.side !== "held";
+    });
+    expect(inside).toEqual([]);
+    const held = zones.filter((z) => z.slot.side === "held");
+    expect(held).toHaveLength(1);
+    expect(blockPathOf(held[0].slot)).toEqual(own);
+    expect(on(zones, [...SLIDE, 0]).length).toBe(4);
+  });
+
+  it("keeps an empty container's inside zone deeper than its own edges", () => {
+    const zones = zonesFor(page("    <Stack />"), { component: "Text", path: null });
+    const inside = zones.find((z) => z.slot.side === "inside");
+    const edges = zones.filter((z) => z.slot.side !== "inside");
+    if (!inside) throw new Error("no inside zone");
+    expect(inside.edge).toBe("all");
+    expect(edges.length).toBe(4);
+    expect(edges.every((z) => z.slot.depth < inside.slot.depth)).toBe(true);
+  });
+
+  it("offers nothing when nothing is dragged", () => {
+    expect(zonesFor(page("    <Heading>A</Heading>"), null)).toEqual([]);
   });
 });
