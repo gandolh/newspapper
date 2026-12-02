@@ -107,3 +107,51 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "drag-and-drop on right part it splits the row in two, etc."
 - Controller's calls (owner may overrule): at most three columns in a `Row`; a container emptied by a move unwraps
   unless it has props.
+
+## Outcome (2026-12-02)
+
+Built in two commits: cd7b11f holds the rules and their tests, 7977c42 the canvas, `endDrag` and the image picker.
+
+The rules are pure functions. `dropZones` in `preview/slots.ts` lists every zone a drag offers on one slide. It keeps `slotsForSubtree` for the inserts and gives each one its edge from the parent's type. Then it adds the `Row` and `Stack` wraps, drops the side inserts on the cells of a three-cell `Row`, and drops every zone on the dragged block and inside it. `edgeAt` in `dragTypes.ts` splits a box into side bands of 25% (at least 12px) and a top and a bottom half between them. `applyDrop` in `edits.ts` applies an insert or a wrap, for a new component or a moved block. It then tidies the `Row` or `Stack` a move left, formats the source and returns the path of the dropped block.
+
+By hand in Chromium at 1280, on the e2e stub's sample post. A palette `Text` dropped on the right band of slide 1's heading made this slide:
+
+```
+  <Slide>
+    <Kicker>Transport</Kicker>
+    <Row>
+      <Heading size="xl">Trams run all night</Heading>
+      <Text>A paragraph of body copy.</Text>
+    </Row>
+  </Slide>
+```
+
+A palette `Source` dropped on the lower half of that `Text` wrapped the cell in a `Stack`, the `Text` first. Then I dragged the heading cell to the top of the `Kicker`. The `Row` was left with one child and no props, so the `Stack` took its place:
+
+```
+  <Slide>
+    <Heading size="xl">Trams run all night</Heading>
+    <Kicker>Transport</Kicker>
+    <Stack>
+      <Text>A paragraph of body copy.</Text>
+      <Source>Source name</Source>
+    </Stack>
+  </Slide>
+```
+
+The marks matched the result each time: the right half tinted with the line on the split, the bottom half tinted, then a line on the `Kicker`'s top edge. Dragging the `Kicker` and letting go over itself showed no mark and left the source alone. An `Image` dropped on a side opened the picker, and cancelling it left the source alone.
+
+Deviations. The brief left some of the wiring open, so these are my calls:
+
+- `EditorIsland.tsx` changed outside `endDrag` in three places. The preview gets the dragged block's path (`dragPath`), because the zones need it to skip the block's own subtree. The image picker's pending record can hold a drop, and its `onChoose` applies that drop with `applyDrop`. Without it, an `Image` dropped on a side would have turned into an insert.
+- `PreviewPane.tsx` takes an optional `dragPath` and builds the zones with `dropZones`. Its layout did not change.
+- Only a `Row` or a `Stack` is tidied. A `Slide` left with one block and a `List` left with one item stay as they are, because unwrapping either breaks the document. Tests pin both.
+- The dragged block holds its own box through a `held` slot, so a drop over itself does nothing. Without it, the pointer fell through to the parent's zones and a short drag could pull a cell out of its `Row`. For the same reason the deepest block under the pointer holds its whole box. A side band on a three-cell `Row`'s cell offers nothing, instead of the `Row`'s own wrap, which would nest a fourth column.
+- An insert shows the 3px line alone. Before, an insert also tinted half the block. Now only a wrap tints, and the two read differently.
+- `edgeAt` takes an optional fourth argument, `"halves"`, for list items, which split into top and bottom only.
+- `movedPath` is gone. `applyDrop` finds the dropped block in the edited tree by identity.
+- The three-column rule is built as written. A cell can't be dragged to a new place inside a full `Row` either. The board asks the owner whether it should.
+
+Checks run: `npx vitest run` on `slots.test.ts`, `dragTypes.test.ts` and `edits.test.ts` (68 tests, the old ones unchanged); `npx playwright test -c e2e/playwright.config.ts floor -g editor` (7 passed); `npm run check` exit 0 (1088 tests). Checks skipped: choosing an image after a side drop, because the stub has no uploads and only the cancel ran; `Item` drags and three-cell `Row`s in a browser, which have unit tests only.
+
+Owner step: `node cli.ts newspapper server` from vps-deploy. It can ship with brief 22.

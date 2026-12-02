@@ -1,6 +1,6 @@
 ---
 summary: The Mechanical as the Contact sheet shipped it, §5–§9 — the component vocabulary (board, the paper band with its tray and bottom bar, the galley and its wax ink, the stage, the palette, the inspector sheet, marks, the post cards and the Reader), the two authored animations, browser surfaces (text selections in non-photo blue since 2026-11-06), the do/don't list, and what the shipped chrome does not yet carry. §1–§4 and the tokens are in design.md.
-updated: 2026-11-13
+updated: 2026-12-02
 ---
 
 # Design System: Newspapper — components, motion, rules
@@ -34,6 +34,8 @@ A paper card, top-aligned, with a graphite tab (44px, `post.wzd` in mono) and th
 The stage is one card: a 44px head (Preview, the scale `1 : 4` and the `1080 × 1080` leader as mono marks) over one horizontal row of every slide, in document order, with `scroll-snap-type: x proximity`. Brief 19 replaced the working slide and contact strip of the Contact sheet direction on 2026-12-02, at the owner's ask.
 
 Every slide renders at one integer scale, the largest of ½, ¼, ⅛ whose height fits the stage (width no longer limits it, since the row scrolls), inside 1px graphite crop marks; register targets stay in the stage's corners. Above each slide, left, a mono label `1/3` is a button that selects the Slide node (accessible name "Slide 2 of 3"); right, a three-dot menu (Base UI Menu) holds Move left, Move right, Add slide after and Delete slide. The slide holding the selection has a 2px graphite frame and a filled label tab. A dashed tile after the last slide appends one and stands alone in an empty post. When the selection moves to another slide it scrolls into view (`inline: nearest`, smooth unless reduced motion). Every slide takes its own drop zones. On a phone the next slide peeks at the right edge.
+
+A drag splits every block it can land on into four zones: a left and a right band, each the outer quarter of the block and at least 12px wide, and a top and a bottom half between them. A list item splits into halves only. The deepest block under the pointer takes the drop, and the block being dragged takes none. An insert draws a 3px graphite line on the block's edge. A wrap tints the half the new block will take with `bg-wax/28` and draws the 3px line on the split. An empty container takes the tint and a 3px ring. What each zone does: [decisions-authoring.md](./decisions-authoring.md#a-drop-splits-along-the-flow).
 
 ### The Right Column (palette and inspector)
 From 1100px the galley (400px; 560px from 1400), the stage and the right column (300px) are cards sized to the viewport, so the page never scrolls; the right column scrolls alone, with a 16px fade at its foot and a thin `tick` thumb. Under 1100 the palette and inspector drop beneath the stage. Splitters sit in the 24px gaps and show a graphite rule when hovered or focused; the widths are the operator's once dragged.
