@@ -1,99 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  allowedValues,
-  getComponentSpec,
-  propsFor,
-  resolveProps,
-  WZD_HEAD_FIELDS,
-  type WzdDocument,
-} from "@newspapper/core/wizard";
-import { Button, ChipRow, Icon, Input, Textarea } from "../ui";
+import { useEffect, useRef } from "react";
+import { allowedValues, getComponentSpec, propsFor, resolveProps, type WzdDocument } from "@newspapper/core/wizard";
+import { Button, ChipRow, Icon, Input } from "../ui";
 import { ancestorPaths, elementAtPath, type WzdPath } from "./paths.js";
 import { inheritedAlign, textOf } from "./props.js";
+import { DraftField } from "./DraftField.js";
 import { hinge } from "@/lib/motion";
-
-const HEAD_LABELS: Record<string, string> = {
-  title: "Title",
-  description: "Description",
-  keywords: "Keywords",
-  date: "Date",
-  caption: "Caption",
-  hashtags: "Hashtags",
-};
-
-function DraftField({
-  label,
-  value,
-  hint,
-  multiline,
-  singleLine,
-  className,
-  disabled,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  multiline?: boolean;
-  singleLine?: boolean;
-  className?: string;
-  disabled?: boolean;
-  onCommit: (next: string) => void;
-}) {
-  const [draft, setDraft] = useState(value);
-
-  const [lastValue, setLastValue] = useState(value);
-  if (value !== lastValue) {
-    setLastValue(value);
-    setDraft(value);
-  }
-
-  const commit = (): void => {
-    if (draft !== value) onCommit(draft);
-  };
-
-  if (multiline) {
-    return (
-      <Textarea
-        label={label}
-        hint={hint}
-        value={draft}
-        disabled={disabled}
-        rows={2}
-        className={className}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={
-          singleLine
-            ? (event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  event.currentTarget.blur();
-                }
-              }
-            : undefined
-        }
-      />
-    );
-  }
-
-  return (
-    <Input
-      label={label}
-      hint={hint}
-      value={draft}
-      disabled={disabled}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }}
-    />
-  );
-}
 
 export interface InspectorPaneProps {
   doc: WzdDocument | null;
@@ -101,7 +12,6 @@ export interface InspectorPaneProps {
   onSelectPath: (path: WzdPath | null) => void;
   onSetProp: (path: WzdPath, name: string, value: string | null) => void;
   onSetText: (path: WzdPath, value: string) => void;
-  onSetHead: (field: string, value: string) => void;
   onRemove: (path: WzdPath) => void;
   onDuplicate: (path: WzdPath) => void;
   onNudge: (path: WzdPath, delta: -1 | 1) => void;
@@ -116,7 +26,6 @@ export function InspectorPane(props: InspectorPaneProps) {
     onSelectPath,
     onSetProp,
     onSetText,
-    onSetHead,
     onRemove,
     onDuplicate,
     onNudge,
@@ -141,27 +50,6 @@ export function InspectorPane(props: InspectorPaneProps) {
       ref={sheetRef}
     >
       <h2 className="mb-[4px] font-chrome text-section leading-section font-extrabold text-graphite-deep wdth-head">
-        Post
-      </h2>
-      <p className="mb-[6px] font-chrome text-hint leading-[18px] font-medium text-graphite-soft">
-        The <code>&lt;head&gt;</code> block. Title, description and keywords also drive the saved post's index columns.
-      </p>
-      <div className="flex flex-col gap-[6px]">
-        {WZD_HEAD_FIELDS.map((field) => (
-          <DraftField
-            key={field}
-            label={HEAD_LABELS[field] ?? field}
-            value={doc?.head[field] ?? ""}
-            disabled={disabled}
-            multiline={field === "caption" || field === "description" || field === "title"}
-            singleLine={field === "title"}
-            className={field === "description" ? "min-h-[44px]" : undefined}
-            onCommit={(next) => onSetHead(field, next)}
-          />
-        ))}
-      </div>
-
-      <h2 className="mt-card mb-[4px] border-t border-dashed border-tissue-edge pt-[14px] font-chrome text-section leading-section font-extrabold text-graphite-deep wdth-head">
         Selection
       </h2>
       <div className="flex flex-col gap-snug">

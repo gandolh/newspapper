@@ -4,7 +4,7 @@ One post from an empty editor to a ZIP of slides. This is the walkthrough that u
 
 ## 1. Write it
 
-You land on the editor (`/`) with a starter document already loaded. The left pane is the `.wzd` source. The middle holds every slide of the post side by side on a live 1080×1080 stage, labelled 1/3, 2/3, with an Add slide tile at the end. The right holds the component palette and the post's fields. On a phone the three panes become Source, Preview and Inspector tabs.
+You land on the editor (`/`) with a starter document already loaded. The left pane is the `.wzd` source. The middle holds every slide of the post side by side on a live 1080×1080 stage, labelled 1/3, 2/3, with an Add slide tile at the end. The right holds the component palette and the selection's fields. Click the title in the bar above to rename the post, and open Post details for the description, keywords, date, caption and hashtags. On a phone the three panes become Source, Preview and Inspector tabs.
 
 A document has two top-level elements, and casing carries the meaning. Lowercase tags are metadata; capitalised tags draw.
 

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { format, isFormatted, lintSource, parse, WZD_RENDERABLE_NAMES } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
-import { BoardTitle, Button, DocBar, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
+import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
 import { api, ApiError, sse } from "@/lib/api";
 import type { Post, Settings } from "@/lib/types";
 import { SourcePane } from "./SourcePane.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { InspectorPane } from "./InspectorPane.js";
+import { PostDetails } from "./PostDetails.js";
 import { PalettePane } from "./PalettePane.js";
 import { Splitter } from "./Splitter.js";
 import { ImagePicker } from "./ImagePicker.js";
@@ -464,7 +465,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         onSelectPath={selectFromView}
         onSetProp={(path, name, value) => write(setProp(sourceRef.current, path, name, value))}
         onSetText={(path, value) => write(setTextContent(sourceRef.current, path, value))}
-        onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
         onRemove={(path) => write(removeNode(sourceRef.current, path), null)}
         onDuplicate={(path) => write(duplicateNode(sourceRef.current, path))}
         onNudge={nudge}
@@ -480,9 +480,14 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DocBar>
-        <BoardTitle className="min-w-0 flex-[1_1_380px] phone:flex-none">
-          {doc.head["title"] || "Untitled post"}
-        </BoardTitle>
+        <EditableTitle
+          className="flex-[1_1_380px] phone:flex-none"
+          label="Post title"
+          value={doc.head["title"] ?? ""}
+          fallback="Untitled post"
+          disabled={broken}
+          onCommit={(next) => write(setHeadField(sourceRef.current, "title", next))}
+        />
         <div className="flex flex-wrap items-end gap-card phone:items-center phone:gap-tight">
           <div className="flex h-[38px] items-center gap-[14px] self-end font-chrome text-body leading-body font-semibold text-graphite-soft phone:h-(--target) phone:gap-snug phone:self-auto">
             <Mark
@@ -504,6 +509,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
                       : "New post"}
             </Mark>
           </div>
+          <PostDetails
+            head={doc.head}
+            disabled={broken}
+            className="phone:hidden"
+            onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
+          />
           <Select
             label="Slide theme"
             labelClassName="phone:sr-only"
@@ -520,6 +531,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           />
         </div>
         <div className="flex items-center gap-[10px] self-end phone:self-stretch phone:*:flex-1">
+          <PostDetails
+            head={doc.head}
+            disabled={broken}
+            className="hidden phone:inline-flex"
+            onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
+          />
           <Button
             variant="secondary"
             className="disabled:border-solid disabled:border-field-edge disabled:bg-none disabled:text-graphite-soft"

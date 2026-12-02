@@ -18,7 +18,7 @@ export function starterDocument(date: string = todayIso()): string {
 <body>
   <Slide>
     <Kicker>New post</Kicker>
-    <Heading size="xl">Say something worth swiping for</Heading>
+    <Heading size="xl">{title}</Heading>
     <Text emphasis="muted">Type on the left, or build it with the palette on the right.</Text>
   </Slide>
 

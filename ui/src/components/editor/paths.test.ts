@@ -35,7 +35,7 @@ describe("paths", () => {
   });
 
   it("resolves a cursor inside text to the element that owns it", () => {
-    const at = SOURCE.indexOf("worth swiping") + 3;
+    const at = SOURCE.indexOf("{title}") + 3;
     const path = elementPathAtOffset(DOC, at);
     expect(elementAtPath(DOC, path)?.type).toBe("Heading");
   });

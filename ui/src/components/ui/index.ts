@@ -46,11 +46,14 @@ export type { ProgressBarProps } from "./ProgressBar";
 export { ConfirmDialog } from "./ConfirmDialog";
 export type { ConfirmDialogProps } from "./ConfirmDialog";
 
-export { BandProvider, DocBar, BoardTitle, useBandSlot } from "./Band";
-export type { DocBarProps } from "./Band";
+export { BandProvider, DocBar, BoardTitle, EditableTitle, useBandSlot } from "./Band";
+export type { DocBarProps, EditableTitleProps } from "./Band";
 
 export { Menu, MenuItem } from "./Menu";
 export type { MenuProps } from "./Menu";
 
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";
+
+export { Popover } from "./Popover";
+export type { PopoverProps } from "./Popover";

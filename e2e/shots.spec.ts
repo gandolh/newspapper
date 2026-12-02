@@ -56,6 +56,14 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "editor-post-details",
+    path: "/?post=1",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Post details", exact: true }).click();
+      await page.getByRole("dialog").waitFor();
+    },
+  },
+  {
     name: "editor-image-picker",
     path: "/?post=1",
     widths: [1280],

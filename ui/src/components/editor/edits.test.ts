@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isFormatted, lintSource, parse, WZD_SAMPLES } from "@newspapper/core/wizard";
+import { isFormatted, lintSource, parse, resolveBindings, WZD_SAMPLES } from "@newspapper/core/wizard";
 import {
   duplicateNode,
   insertComponent,
@@ -15,7 +15,8 @@ import {
   starterElement,
 } from "./edits.js";
 import { bodyPath, elementAtPath, slidePaths } from "./paths.js";
-import { starterDocument } from "./starter.js";
+import { textOf } from "./props.js";
+import { STARTER_TITLE, starterDocument } from "./starter.js";
 
 const DOC = starterDocument("2026-08-31");
 
@@ -31,6 +32,26 @@ describe("the starter document", () => {
   it("is canonical and lints clean", () => {
     expect(isFormatted(DOC)).toBe(true);
     expect(lintSource(DOC)).toEqual([]);
+  });
+
+  it("prints the post title on slide 1 and follows a rename", () => {
+    const heading = [...firstSlide(DOC), 1];
+    const shown = (source: string): string => {
+      const parsed = doc(source);
+      return resolveBindings(textOf(elementAtPath(parsed, heading)!), parsed.head);
+    };
+    expect(shown(DOC)).toBe(STARTER_TITLE);
+    expect(shown(setHeadField(DOC, "title", "Renamed"))).toBe("Renamed");
+  });
+});
+
+describe("setHeadField on the title and the caption", () => {
+  it("writes the new title into the source", () => {
+    expect(setHeadField(DOC, "title", "New")).toContain("<title>New</title>");
+  });
+
+  it("writes the caption", () => {
+    expect(setHeadField(DOC, "caption", "Fresh words")).toContain("<caption>Fresh words</caption>");
   });
 });
 
