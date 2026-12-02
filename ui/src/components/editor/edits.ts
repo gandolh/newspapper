@@ -352,12 +352,3 @@ export function setHeadField(source: string, field: string, value: string): stri
     return true;
   });
 }
-
-export function movedPath(from: WzdPath, toParent: WzdPath, toIndex: number): WzdPath {
-  let at = toIndex;
-  if (from.slice(0, -1).join() === toParent.join()) {
-    const fromIndex = from[from.length - 1];
-    if (at > fromIndex) at -= 1;
-  }
-  return [...toParent, Math.max(0, at)];
-}

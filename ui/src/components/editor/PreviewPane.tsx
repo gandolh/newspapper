@@ -4,7 +4,7 @@ import type { TNode, Theme } from "@newspapper/core/templates";
 import { CropMarks, Icon, Menu, MenuItem, Mark, RegisterTargets } from "../ui";
 import { SlideCanvas } from "./preview/SlideCanvas.js";
 import type { NodeGestures } from "./preview/TNodeView.js";
-import { slotsForSubtree } from "./preview/slots.js";
+import { dropZones } from "./preview/slots.js";
 import { collectStyleProblems } from "./preview/resolve.js";
 import { sourceOffsetOf } from "./preview/compileTraced.js";
 import type { MeasuredZone } from "./dragTypes.js";
@@ -38,6 +38,7 @@ export interface PreviewPaneProps {
   onSelectPath: (path: WzdPath | null) => void;
   gestures: NodeGestures;
   dragType: string | null;
+  dragPath?: WzdPath | null;
   activeZoneKey: string | null;
   onZonesMeasured: (slideKey: string, zones: MeasuredZone[]) => void;
   onAddSlide: (index: number) => void;
@@ -62,6 +63,7 @@ export function PreviewPane(props: PreviewPaneProps) {
     onSelectPath,
     gestures,
     dragType,
+    dragPath = null,
     activeZoneKey,
     onZonesMeasured,
     onAddSlide,
@@ -96,8 +98,11 @@ export function PreviewPane(props: PreviewPaneProps) {
   }, [doc, selectedPath]);
 
   const slots = useMemo(
-    () => paths.map((path) => (doc ? slotsForSubtree(doc, path, dragType, rendered) : [])),
-    [doc, paths, dragType, rendered],
+    () =>
+      paths.map((path) =>
+        doc ? dropZones(doc, path, dragType ? { component: dragType, path: dragPath } : null, rendered) : [],
+      ),
+    [doc, paths, dragType, dragPath, rendered],
   );
 
   const slideEls = useRef<(HTMLDivElement | null)[]>([]);

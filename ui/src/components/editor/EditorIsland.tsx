@@ -12,13 +12,12 @@ import { PalettePane } from "./PalettePane.js";
 import { Splitter } from "./Splitter.js";
 import { ImagePicker } from "./ImagePicker.js";
 import { compileTraced } from "./preview/compileTraced.js";
-import { canContain } from "./preview/slots.js";
+import { canContain, type SlotDescriptor } from "./preview/slots.js";
 import { zoneAt, type DragPayload, type MeasuredZone } from "./dragTypes.js";
 import {
+  applyDrop,
   duplicateNode,
   insertComponent,
-  movedPath,
-  moveNode,
   nudgeNode,
   removeNode,
   setHeadField,
@@ -94,7 +93,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [activeZoneKey, setActiveZoneKey] = useState<string | null>(null);
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const pendingImage = useRef<{ path: WzdPath } | { insert: InsertionPoint } | null>(null);
+  const pendingImage = useRef<{ path: WzdPath } | { insert: InsertionPoint } | { drop: SlotDescriptor } | null>(null);
 
   const [leftWidth, setLeftWidth] = useState<number | null>(null);
   const [rightWidth, setRightWidth] = useState<number | null>(null);
@@ -253,15 +252,14 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     setActiveZoneKey(null);
     setDrag(null);
     if (!zone || !payload) return;
-    if (payload.kind === "new") {
-      insertAt({ parentPath: zone.slot.parentPath, index: zone.slot.index }, payload.component);
+    if (payload.kind === "new" && payload.component === "Image") {
+      pendingImage.current = { drop: zone.slot };
+      setPickerOpen(true);
       return;
     }
-    write(
-      moveNode(sourceRef.current, payload.path, zone.slot.parentPath, zone.slot.index),
-      movedPath(payload.path, zone.slot.parentPath, zone.slot.index),
-    );
-  }, [insertAt, write]);
+    const dropped = applyDrop(sourceRef.current, zone.slot, payload);
+    write(dropped.source, dropped.select);
+  }, [write]);
 
   const gestures = useMemo(
     () => ({
@@ -440,6 +438,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       onSelectPath={selectFromView}
       gestures={gestures}
       dragType={drag?.component ?? null}
+      dragPath={drag?.kind === "move" ? drag.path : null}
       activeZoneKey={activeZoneKey}
       onZonesMeasured={onZonesMeasured}
       onAddSlide={addSlide}
@@ -635,6 +634,16 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           if (!pending) return;
           if ("path" in pending) {
             write(setProp(sourceRef.current, pending.path, "src", ref));
+            return;
+          }
+          if ("drop" in pending) {
+            const dropped = applyDrop(
+              sourceRef.current,
+              pending.drop,
+              { kind: "new", component: "Image" },
+              { src: ref },
+            );
+            write(dropped.source, dropped.select);
             return;
           }
           const { parentPath, index } = pending.insert;
