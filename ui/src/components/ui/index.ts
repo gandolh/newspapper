@@ -49,5 +49,8 @@ export type { ConfirmDialogProps } from "./ConfirmDialog";
 export { BandProvider, DocBar, BoardTitle, useBandSlot } from "./Band";
 export type { DocBarProps } from "./Band";
 
+export { Menu, MenuItem } from "./Menu";
+export type { MenuProps } from "./Menu";
+
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";

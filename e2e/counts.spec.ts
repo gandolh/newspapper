@@ -39,7 +39,7 @@ for (const size of [
   { width: 390, height: 844 },
   { width: 360, height: 800 },
 ]) {
-  test(`editor at ${size.width}x${size.height}: slide 1 is whole above the bottom bar, the strip shows under it`, async ({
+  test(`editor at ${size.width}x${size.height}: slide 1 is whole above the bottom bar, slide 2 starts in the row`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -47,13 +47,15 @@ for (const size of [
     await page.goto("/?post=1");
     await settle(page);
     const lowest = await floor(page);
-    const box = await page.evaluate(() => {
-      const group = document.querySelector("[aria-label='All slides']")!.getBoundingClientRect();
-      const label = Array.from(document.querySelectorAll("div")).find((d) => d.textContent === "1080 × 1080");
-      const slide = label?.nextElementSibling?.getBoundingClientRect();
-      return { slideBottom: slide?.bottom ?? 0, stripTop: group.top };
+    const first = await page.getByRole("button", { name: "Slide 1 of 3" }).boundingBox();
+    const second = await page.getByRole("button", { name: "Slide 2 of 3" }).boundingBox();
+    const slideBottom = await page.evaluate(() => {
+      const label = document.querySelector("button[aria-label='Slide 1 of 3']");
+      return label?.parentElement?.nextElementSibling?.getBoundingClientRect().bottom ?? 0;
     });
-    expect(box.slideBottom).toBeLessThanOrEqual(lowest);
-    expect(box.stripTop).toBeLessThan(lowest);
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(slideBottom).toBeLessThanOrEqual(lowest);
+    expect(second!.y).toBeLessThan(lowest);
   });
 }

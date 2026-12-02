@@ -11,7 +11,7 @@ A web app for writing Instagram-style news posts by hand. You write the post in 
 ## What it does
 
 - You write a post as a `.wzd` document: a `<head>` with the title, caption and hashtags, then one `<Slide>` per image.
-- The working slide redraws on every keystroke, above a strip with every slide of the post. The linter flags an unknown component, a bad prop value or a missing title as you type.
+- Every slide of the post redraws on every keystroke, side by side on the stage and labelled 1/3, 2/3. The linter flags an unknown component, a bad prop value or a missing title as you type.
 - Render screenshots each slide in headless Chromium and writes 1080×1080 JPEGs, `slides.json` and `caption.txt` to `output/YYYY-MM-DD-N/`.
 - Publish runs a one-time JPEG optimisation pass. Export ZIP downloads the run, ready to upload by hand.
 - The Reader follows your RSS feeds, searches them by keyword and keeps the items you save, with a note, to write from.
@@ -22,7 +22,7 @@ No model writes anything, local or remote; you type every word. Props choose fro
 
 ![Selecting the heading in the source pane and typing "Trams run all night": the working slide and its thumbnail redraw word by word, then slides 2 and 3 are picked from the strip and their markup is marked in the source](docs/images/editing.gif)
 
-Select text in the source pane and type, and the slide follows. Pick a thumbnail in the strip to put that slide on the stage.
+Select text in the source pane and type, and the slide follows. Click a slide's label to select it; its menu moves, adds or deletes it.
 
 ![Posts page with three made-up posts as cards, each with a thumbnail of its latest render, its keywords and Open, Render, Export ZIP, Publish and Delete buttons; the middle card is published, with a red Published stamp and Unpublish in place of Publish](docs/images/posts.webp)
 

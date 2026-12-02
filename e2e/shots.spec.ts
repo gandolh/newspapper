@@ -44,7 +44,7 @@ export const SCREENS: Screen[] = [
     name: "editor-slide-selected",
     path: "/?post=1",
     prepare: async (page) => {
-      await page.getByRole("button", { name: "Slide 2", exact: true }).click();
+      await page.getByRole("button", { name: "Slide 2 of 3", exact: true }).click();
     },
   },
   {

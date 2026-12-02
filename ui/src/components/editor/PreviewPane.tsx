@@ -1,29 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WzdDocument } from "@newspapper/core/wizard";
 import type { TNode, Theme } from "@newspapper/core/templates";
-import { Button, CropMarks, EmptyState, Icon, Mark, RegisterTargets, type IconName } from "../ui";
+import { CropMarks, Icon, Menu, MenuItem, Mark, RegisterTargets } from "../ui";
 import { SlideCanvas } from "./preview/SlideCanvas.js";
 import type { NodeGestures } from "./preview/TNodeView.js";
-import { slotsForSubtree, type SlotDescriptor } from "./preview/slots.js";
+import { slotsForSubtree } from "./preview/slots.js";
 import { collectStyleProblems } from "./preview/resolve.js";
 import { sourceOffsetOf } from "./preview/compileTraced.js";
 import type { MeasuredZone } from "./dragTypes.js";
 import { elementAtPath, slidePaths, type WzdPath } from "./paths.js";
 import { cn } from "../../lib/cn";
-import { compile } from "@/lib/motion";
+import { compile, prefersReducedMotion } from "@/lib/motion";
 
 const FACTORS = [1 / 2, 1 / 4, 1 / 8] as const;
-const STRIP_SCALE = 1 / 8;
-const FRAME_CHROME = 24;
-const FRAME_SIDES = 48;
-const EMPTY_SLOTS: SlotDescriptor[] = [];
-const NO_GESTURES: NodeGestures = {
-  onSelect: () => undefined,
-  onDragStart: () => undefined,
-  onDragMove: () => undefined,
-  onDragEnd: () => undefined,
-};
-const NO_ZONES = (): void => undefined;
+const HEAD = 34;
+const FRAME_CHROME = 42;
 
 function stampedOffsets(slides: readonly TNode[]): Set<number> {
   const out = new Set<number>();
@@ -60,9 +51,6 @@ function startsWith(path: WzdPath, prefix: WzdPath): boolean {
   return prefix.length <= path.length && prefix.every((n, i) => path[i] === n);
 }
 
-const TOOL =
-  "grid size-[34px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite phone:size-(--target) disabled:cursor-not-allowed disabled:text-graphite-soft active:enabled:bg-board";
-
 export function PreviewPane(props: PreviewPaneProps) {
   const {
     doc,
@@ -81,93 +69,67 @@ export function PreviewPane(props: PreviewPaneProps) {
     onNudgeSlide,
   } = props;
 
-  const frameBoxRef = useRef<HTMLDivElement>(null);
-  const hasFrame = theme !== null && slides.length > 0;
-  const [room, setRoom] = useState({ width: 270 + FRAME_SIDES, height: 270 + FRAME_CHROME });
+  const rowRef = useRef<HTMLDivElement>(null);
+  const hasRow = theme !== null;
+  const [room, setRoom] = useState({ height: 270 + FRAME_CHROME });
 
   useEffect(() => {
-    const el = frameBoxRef.current;
+    const el = rowRef.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => {
-      setRoom({ width: entry.contentRect.width, height: entry.contentRect.height });
+      setRoom({ height: entry.contentRect.height });
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasFrame]);
+  }, [hasRow]);
 
   const paths = useMemo(() => (doc ? slidePaths(doc) : []), [doc]);
   const rendered = useMemo(() => stampedOffsets(slides), [slides]);
   const problems = useMemo(() => (theme ? collectStyleProblems(slides, theme) : []), [slides, theme]);
 
-  const [picked, setPicked] = useState(0);
-  const selectedSlide = selectedPath ? paths.findIndex((p) => startsWith(selectedPath, p)) : -1;
-  const current = Math.max(0, Math.min(selectedSlide >= 0 ? selectedSlide : picked, slides.length - 1));
+  const current = selectedPath ? paths.findIndex((p) => startsWith(selectedPath, p)) : -1;
 
   const selectedOffset = useMemo(() => {
     if (!doc || !selectedPath) return null;
     return elementAtPath(doc, selectedPath)?.loc.start.offset ?? null;
   }, [doc, selectedPath]);
 
-  const currentPath = paths[current];
-  const currentSlots = useMemo<SlotDescriptor[]>(
-    () => (doc && currentPath ? slotsForSubtree(doc, currentPath, dragType, rendered) : EMPTY_SLOTS),
-    [doc, currentPath, dragType, rendered],
+  const slots = useMemo(
+    () => paths.map((path) => (doc ? slotsForSubtree(doc, path, dragType, rendered) : [])),
+    [doc, paths, dragType, rendered],
   );
 
-  const fit = Math.min(room.width - FRAME_SIDES, room.height - FRAME_CHROME);
+  const slideEls = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    if (current < 0) return;
+    slideEls.current[current]?.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [current]);
+
+  const fit = room.height - FRAME_CHROME;
   const scale = FACTORS.find((f) => 1080 * f <= fit) ?? FACTORS[FACTORS.length - 1];
   const size = 1080 * scale;
 
-  const marksRef = useRef<HTMLDivElement>(null);
+  const marksEls = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(() => {
-    compile(marksRef.current);
+    marksEls.current.forEach(compile);
   }, [slides]);
-
-  const tools: { icon: IconName; label: string; disabled: boolean; run: () => void }[] = [
-    {
-      icon: "up",
-      label: `Move slide ${current + 1} earlier`,
-      disabled: !currentPath || current === 0,
-      run: () => currentPath && onNudgeSlide(currentPath, -1),
-    },
-    {
-      icon: "down",
-      label: `Move slide ${current + 1} later`,
-      disabled: !currentPath || current === slides.length - 1,
-      run: () => currentPath && onNudgeSlide(currentPath, 1),
-    },
-    {
-      icon: "plus",
-      label: `Add a slide after slide ${current + 1}`,
-      disabled: false,
-      run: () => onAddSlide(current + 1),
-    },
-    {
-      icon: "close",
-      label: `Delete slide ${current + 1}`,
-      disabled: !currentPath,
-      run: () => currentPath && onRemoveSlide(currentPath),
-    },
-  ];
-
-  const working = theme && slides[current];
 
   return (
     <section aria-label="Preview" className="flex h-full min-h-0 min-w-0 flex-col bg-board stage-grid shadow-waxed">
       <div className="flex h-[44px] shrink-0 items-center gap-snug border-b border-hairline bg-paper pr-[10px] pl-[14px] phone:h-[48px]">
         <span className="font-chrome text-label leading-label font-semibold text-graphite">Preview</span>
         <span className="font-galley text-label leading-label text-graphite">1 : {Math.round(1 / scale)}</span>
+        <span className="font-galley text-label leading-label text-graphite">1080 × 1080</span>
         {stale && <Mark tone="ink">Last good set</Mark>}
         {problems.length > 0 && (
           <Mark tone="rubylith" icon="alert">
             {problems.length} unthemed {problems.length === 1 ? "node" : "nodes"}
           </Mark>
         )}
-        <span className="flex-1" />
-        <Button variant="secondary" size="sm" onClick={() => onAddSlide(paths.length)}>
-          <Icon name="plus" />
-          Add slide
-        </Button>
       </div>
 
       {themeError && (
@@ -187,134 +149,99 @@ export function PreviewPane(props: PreviewPaneProps) {
         <p className="p-card font-chrome text-hint leading-hint font-medium text-graphite-soft">Loading theme…</p>
       )}
 
-      {theme && slides.length === 0 && (
-        <div className="flex min-h-0 flex-1 items-center justify-center p-card">
-          <div className="bg-board">
-            <EmptyState
-              title="No slides yet"
-              hint="A post needs at least one Slide. Add one, then drag components into it."
-              action={
-                <Button size="sm" onClick={() => onAddSlide(0)}>
-                  Add the first slide
-                </Button>
-              }
-            />
+      {theme && (
+        <div className="relative flex min-h-0 flex-1 flex-col phone:min-h-[330px]">
+          <RegisterTargets />
+          <div
+            ref={rowRef}
+            className="flex min-h-0 flex-1 snap-x snap-proximity items-start gap-snug overflow-x-auto overflow-y-hidden px-[36px] py-[8px] phone:px-snug phone:py-[4px]"
+          >
+            {slides.map((slide, i) => {
+              const path = paths[i];
+              const isCurrent = i === current;
+              return (
+                <div
+                  key={path ? path.join(".") : `slide-${i}`}
+                  ref={(el) => {
+                    slideEls.current[i] = el;
+                  }}
+                  className="flex shrink-0 snap-start scroll-mx-[36px] flex-col gap-tight"
+                  style={{ width: size }}
+                >
+                  <div className="flex items-center justify-between" style={{ height: HEAD }}>
+                    <button
+                      type="button"
+                      aria-label={`Slide ${i + 1} of ${slides.length}`}
+                      aria-current={isCurrent ? "true" : undefined}
+                      className={cn(
+                        "h-[26px] cursor-pointer border-0 px-[8px] font-galley text-label leading-label tabular-nums",
+                        isCurrent ? "bg-graphite font-bold text-board" : "bg-transparent text-graphite",
+                      )}
+                      onClick={() => path && onSelectPath(path)}
+                    >
+                      {i + 1}/{slides.length}
+                    </button>
+                    <Menu
+                      trigger={
+                        <button
+                          type="button"
+                          aria-label={`Slide ${i + 1} actions`}
+                          className="grid size-[34px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite active:bg-paper data-popup-open:bg-paper phone:size-(--target)"
+                        >
+                          <Icon name="more" />
+                        </button>
+                      }
+                    >
+                      <MenuItem disabled={i === 0} onClick={() => path && onNudgeSlide(path, -1)}>
+                        Move left
+                      </MenuItem>
+                      <MenuItem disabled={i === slides.length - 1} onClick={() => path && onNudgeSlide(path, 1)}>
+                        Move right
+                      </MenuItem>
+                      <MenuItem onClick={() => onAddSlide(i + 1)}>Add slide after</MenuItem>
+                      <MenuItem onClick={() => path && onRemoveSlide(path)}>Delete slide</MenuItem>
+                    </Menu>
+                  </div>
+                  <div
+                    className={cn("relative shrink-0", isCurrent && "outline-2 outline-offset-[4px] outline-graphite")}
+                    style={{ width: size, height: size }}
+                  >
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      ref={(el) => {
+                        marksEls.current[i] = el;
+                      }}
+                    >
+                      <CropMarks />
+                    </div>
+                    <SlideCanvas
+                      slideKey={path ? path.join(".") : `slide-${i}`}
+                      slide={slide}
+                      theme={theme}
+                      scale={scale}
+                      selectedOffset={isCurrent ? selectedOffset : null}
+                      gestures={gestures}
+                      dragActive={dragType !== null}
+                      activeZoneKey={activeZoneKey}
+                      slots={slots[i] ?? []}
+                      onZonesMeasured={onZonesMeasured}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              aria-label="Add slide"
+              className="mt-[42px] flex shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-tight border-2 [border-style:dashed] border-graphite-tint bg-transparent p-0 font-chrome text-body leading-body font-semibold text-graphite active:bg-paper"
+              style={{ width: size, height: size }}
+              onClick={() => onAddSlide(paths.length)}
+            >
+              <Icon name="plus" size={24} />
+              Add slide
+            </button>
           </div>
         </div>
-      )}
-
-      {working && (
-        <>
-          <div className="flex shrink-0 items-center justify-between px-snug pt-snug pb-0 pl-[14px] phone:pt-[4px] phone:pr-0 phone:pl-snug">
-            <span className="bg-board py-[2px] pr-tight font-chrome text-body leading-body font-bold text-graphite">
-              Slide {current + 1}
-            </span>
-            <div
-              role="group"
-              aria-label={`Slide ${current + 1} tools`}
-              className="flex divide-x divide-hairline border border-field-edge bg-paper"
-            >
-              {tools.map((tool) => (
-                <button
-                  key={tool.icon}
-                  type="button"
-                  className={TOOL}
-                  disabled={tool.disabled}
-                  aria-label={tool.label}
-                  onClick={tool.run}
-                >
-                  <Icon name={tool.icon} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div
-            ref={frameBoxRef}
-            className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-tight overflow-auto py-[4px] phone:min-h-[306px]"
-          >
-            <RegisterTargets />
-            <div
-              className="flex items-center gap-[10px] font-galley text-label leading-label whitespace-nowrap text-graphite before:h-px before:flex-1 before:bg-graphite-soft after:h-px after:flex-1 after:bg-graphite-soft"
-              style={{ width: size }}
-              aria-hidden="true"
-            >
-              <span className="bg-board px-[4px]">1080 × 1080</span>
-            </div>
-            <div className="relative shrink-0" style={{ width: size, height: size }}>
-              <div className="pointer-events-none absolute inset-0" ref={marksRef}>
-                <CropMarks />
-              </div>
-              <SlideCanvas
-                slideKey={currentPath ? currentPath.join(".") : `slide-${current}`}
-                slide={slides[current]}
-                theme={theme}
-                scale={scale}
-                selectedOffset={selectedOffset}
-                gestures={gestures}
-                dragActive={dragType !== null}
-                activeZoneKey={activeZoneKey}
-                slots={currentSlots}
-                onZonesMeasured={onZonesMeasured}
-              />
-            </div>
-          </div>
-
-          <div className="mt-snug shrink-0 bg-paper px-[6px] py-tight shadow-waxed phone:mt-tight">
-            <div
-              role="group"
-              aria-label="All slides"
-              className="flex gap-[4px] overflow-x-auto pb-[2px] max-[1279px]:gap-tight max-[1279px]:[mask-image:linear-gradient(to_right,var(--color-graphite)_calc(100%-24px),transparent)]"
-            >
-              {slides.map((slide, i) => {
-                const path = paths[i];
-                return (
-                  <button
-                    key={path ? path.join(".") : `thumb-${i}`}
-                    type="button"
-                    aria-label={`Slide ${i + 1}`}
-                    aria-current={i === current ? "true" : undefined}
-                    className={cn(
-                      "group flex shrink-0 cursor-pointer flex-col items-stretch border-2 bg-transparent p-0",
-                      i === current ? "border-graphite" : "border-transparent",
-                    )}
-                    onClick={() => {
-                      setPicked(i);
-                      if (path) onSelectPath(path);
-                    }}
-                  >
-                    <span
-                      className="relative m-[6px] block shrink-0"
-                      style={{ width: 1080 * STRIP_SCALE, height: 1080 * STRIP_SCALE }}
-                    >
-                      <SlideCanvas
-                        slideKey={`thumb-${i}`}
-                        slide={slide}
-                        theme={theme}
-                        scale={STRIP_SCALE}
-                        selectedOffset={null}
-                        gestures={NO_GESTURES}
-                        dragActive={false}
-                        activeZoneKey={null}
-                        slots={EMPTY_SLOTS}
-                        onZonesMeasured={NO_ZONES}
-                      />
-                      <CropMarks small />
-                    </span>
-                    <span
-                      className={cn(
-                        "py-[4px] text-center font-chrome text-label leading-label font-semibold tabular-nums",
-                        i === current ? "bg-graphite font-bold text-board" : "text-graphite-soft",
-                      )}
-                    >
-                      Slide {i + 1}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </>
       )}
     </section>
   );
