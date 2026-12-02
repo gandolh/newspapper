@@ -10,6 +10,8 @@ Filed 2026-12-02 from the owner's asks of that day (briefs 18-25).
 
 ## Context
 
+**Library note (2026-12-02, my-personal-skills task 54):** build the `claude -p` runner in a self-contained folder with one entry file and no newspapper imports or types in its API, so the planned `libraries` repository can take it later without a rewrite.
+
 The owner, 2026-12-02: "Can we somehow develop a cli that generates with claude, maybe a .wzd file and a json? Or only
 a JSON? That can be imported easily and edited in the software."
 
