@@ -131,3 +131,13 @@ All settled. None of them is open.
 - Controller's calls (owner may overrule): the slide tools go into a three-dot menu per slide rather than four icon
   buttons over every slide; the Add slide tile replaces the head's button; the `1080 × 1080` leader moves to the stage
   head.
+
+## Outcome (2026-12-02)
+
+Built as specified. The stage is one horizontal snap row of every slide at one scale (the largest of ½, ¼, ⅛ whose height fits). Labels `1/3` select a slide; a three-dot Base UI menu (new `ui/Menu.tsx`, `more` icon) holds Move left, Move right, Add slide after and Delete slide; a dashed tile appends. The `1080 × 1080` mark moved to the head. `picked`, `current`, `STRIP_SCALE`, the "All slides" group and the no-gesture thumbnails are gone. Drop zones are measured per slide. They are viewport rectangles taken when a drag starts, so scrolling the row mid-drag leaves them stale.
+
+At 390 the scale is ¼ (270px) with the next slide peeking at the right. The slide labels are 26px tall and the menu button 34px, under the 44px phone target the old tools had; the head row is 34px to keep ¼ at 390.
+
+By hand in Chromium against the e2e stub: a click on slide 3's label framed it; a cursor move into slide 1 in the source scrolled it in (scrollLeft 564 to 0); Move right on slide 1 swapped it with slide 2 in the source; dragging the Text chip onto slide 2 inserted there. Shots in `corpus/verify/19/`: `before-` and `after-` (light 1280, dark 390) plus `after-five-slides-light-1280.png`. The README and `docs/making-a-post.md` text changed; their images wait for brief 23.
+
+Owner step: `node cli.ts newspapper server` from vps-deploy. It can ship with briefs 18 and 20.

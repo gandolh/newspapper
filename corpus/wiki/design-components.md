@@ -1,5 +1,5 @@
 ---
-summary: The Mechanical as the Contact sheet shipped it, §5–§9 — the component vocabulary (board, the paper band with its tray and bottom bar, the galley and its wax ink, stage and strip, the palette, the inspector sheet, marks, the post cards and the Reader), the two authored animations, browser surfaces (text selections in non-photo blue since 2026-11-06), the do/don't list, and what the shipped chrome does not yet carry. §1–§4 and the tokens are in design.md.
+summary: The Mechanical as the Contact sheet shipped it, §5–§9 — the component vocabulary (board, the paper band with its tray and bottom bar, the galley and its wax ink, the stage, the palette, the inspector sheet, marks, the post cards and the Reader), the two authored animations, browser surfaces (text selections in non-photo blue since 2026-11-06), the do/don't list, and what the shipped chrome does not yet carry. §1–§4 and the tokens are in design.md.
 updated: 2026-11-13
 ---
 
@@ -30,12 +30,10 @@ A paper card, top-aligned, with a graphite tab (44px, `post.wzd` in mono) and th
 
 **On wax the galley writes in `wax-ink`.** Wax is a surface, and a surface has its own ink: every token on the selected run takes `#3d3416` (8.87:1 on wax), because the paper inks do not hold 4.5:1 on it in both themes: `graphite-soft` on wax measures 5.02:1 in light and 3.62:1 in dark, `process-blue` 4.92:1 and 3.89:1. The casing distinction survives the highlight in weight and slope, not in hue: components stay 700, comments stay italic. Hue pools, and the one hue that carried meaning — `process-blue` on prop values — pools for the one element the tissue is displaying in full while it is selected. The token colours are written at zero specificity (`:where()`) so the wax ink wins on merit rather than on which CSS module the bundler emitted last. A text selection is not wax (2026-11-06): it is `non-photo-select` (`#99c5ed`) under graphite (7.8:1), painted by the galley rather than by the textarea, exactly the selected characters wide and the text's height, no bleed. Inside the selected element it lies over the wax, so it shows where it starts and ends; components stay 700 and comments italic on it too ([chrome.md](./chrome.md)).
 
-### The Stage and the Strip
-The stage is one card: a 44px head (Preview, the scale `1 : 4` in mono, Add slide), the current slide's name with the **slide tools** as one segmented control (move up, move down, add after, delete), the **working slide**, and the **contact strip**.
+### The Stage
+The stage is one card: a 44px head (Preview, the scale `1 : 4` and the `1080 × 1080` leader as mono marks) over one horizontal row of every slide, in document order, with `scroll-snap-type: x proximity`. Brief 19 replaced the working slide and contact strip of the Contact sheet direction on 2026-12-02, at the owner's ask.
 
-The working slide takes the largest integer scale its frame holds (½, ¼, ⅛; a fractionally resampled preview is not a preview), centred, with 1px graphite crop marks, a `1080 × 1080` leader over it and register targets in the stage's corners (the targets go below 1280px). The artwork is untouched. The slide containing the selection is the working slide; with none selected it is the one last picked on the strip, and only the working slide takes drop targets.
-
-The strip is the other half of the direction: every slide at **1:8**, 135px, in its own small crop marks, with a caption (`Slide 2`). The current slide has a 2px graphite frame and a filled caption tab; clicking a thumbnail selects its Slide node through the ordinary click-to-select. From a fourth slide it scrolls sideways (8px gaps and a 24px fade from 1100 to 1279). Thumbnails reuse `SlideCanvas` and take no gestures and no drop zones.
+Every slide renders at one integer scale, the largest of ½, ¼, ⅛ whose height fits the stage (width no longer limits it, since the row scrolls), inside 1px graphite crop marks; register targets stay in the stage's corners. Above each slide, left, a mono label `1/3` is a button that selects the Slide node (accessible name "Slide 2 of 3"); right, a three-dot menu (Base UI Menu) holds Move left, Move right, Add slide after and Delete slide. The slide holding the selection has a 2px graphite frame and a filled label tab. A dashed tile after the last slide appends one and stands alone in an empty post. When the selection moves to another slide it scrolls into view (`inline: nearest`, smooth unless reduced motion). Every slide takes its own drop zones. On a phone the next slide peeks at the right edge.
 
 ### The Right Column (palette and inspector)
 From 1100px the galley (400px; 560px from 1400), the stage and the right column (300px) are cards sized to the viewport, so the page never scrolls; the right column scrolls alone, with a 16px fade at its foot and a thin `tick` thumb. Under 1100 the palette and inspector drop beneath the stage. Splitters sit in the 24px gaps and show a graphite rule when hovered or focused; the widths are the operator's once dragged.
@@ -81,7 +79,7 @@ The band carries the title and **Refresh** on one row at every width. Feeds (264
 
 **The Measured Note Rule.** A finding pins to its node on a leader line and states the number. "Warning" is not a note.
 
-**The Fixed Scale Rule.** Every thumbnail in the strip renders at 1:8 on a shared baseline, and the working slide at an integer scale, so a slide is never resampled.
+**The Fixed Scale Rule.** Every slide on the stage renders at one integer scale, picked by the stage's height, so a slide is never resampled.
 
 **The One Grid Rule.** 26px, everywhere, at every breakpoint. Elements snap to it; the grid never carries information. **Corollary — grid-conformance is not fitting.** A multiple of 26 is a legal size, never a proof that the size fits: a row of them can still be wider than the viewport. Anything sized in units along an axis that holds several of them is measured in a browser at the narrowest width it claims, or it is not measured.
 

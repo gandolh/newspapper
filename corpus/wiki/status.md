@@ -21,7 +21,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
 
 ## By area
 
-- **The editor says less** (2026-12-02, brief 18, awaiting a deploy with briefs 19 and 20). The palette, empty-selection, prop and image hints are gone, and the markup's 13 messages lost their em dashes. The other Change findings (23) still wait in [the todo](../todos/unslop-the-ui.md) for the owner's go.
+- **The editor says less** (2026-12-02, brief 18, awaiting a deploy with briefs 19 and 20). **Every slide sits side by side** (2026-12-02, brief 19): the contact strip and the working slide are gone; labels 1/3, a three-dot menu per slide and an Add slide tile replace them. The palette, empty-selection, prop and image hints are gone, and the markup's 13 messages lost their em dashes. The other Change findings (23) still wait in [the todo](../todos/unslop-the-ui.md) for the owner's go.
 - **AI tells in the UI text and look** (researched 2026-12-01, brief 17, nothing changed). 37 Change findings wait in [the todo](../todos/unslop-the-ui.md) for the owner's go on [ai-tells.md](./ai-tells.md).
 - **The Wizard rebuild** (2026-08-27 to 2026-09-01). A post is a
   [Newspapper Wizard](./markup.md) document written in a split-screen editor and
@@ -57,7 +57,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
 - **The Contact sheet** (2026-11-13, brief 12; the owner approved the direction on the estate redesign board). The chrome
   is redrawn inside The Mechanical: tokens first (a deeper board, the `field-edge`, the 4/8 spacing names, a 56px tray), then
   one commit per screen. The tray and the document bar are one paper band, with a bottom bar of the four places on a phone
-  (below 860px); the editor shows one working slide at an integer scale over a strip of 1:8 thumbnails, with the galley,
+  (below 860px); the editor shows every slide side by side on the stage at one integer scale (brief 19), with the galley,
   stage and a self-scrolling right column sized to the viewport; Posts and the Reader are card pages. Labels are 12px
   sentence-case Archivo, with icons for states; the grid prints under the stage only. The slide canvas, the preview and
   the render are untouched, and `SourcePane.wax.test.ts` and the preview-parity test pass in both themes. Contrast: 30
