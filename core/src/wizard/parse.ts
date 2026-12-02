@@ -151,7 +151,7 @@ class Parser {
           this.i = start;
           return { nodes, closeTagLoc: null, closed: false };
         }
-        this.error(`Unexpected closing tag </${close.name}> — nothing here is open.`, close.loc);
+        this.error(`Unexpected closing tag </${close.name}>. Nothing here is open.`, close.loc);
         continue;
       }
       if (this.src[this.i] === "<") {
@@ -193,7 +193,7 @@ class Parser {
     if (close === -1) {
       bodyEnd = this.src.length;
       this.i = this.src.length;
-      this.error("This comment is never closed — add `-->`.", this.loc(start, this.i));
+      this.error("This comment is never closed. Add `-->`.", this.loc(start, this.i));
     } else {
       bodyEnd = close;
       this.i = close + 3;
@@ -213,7 +213,7 @@ class Parser {
     TAG_NAME.lastIndex = this.i;
     const match = TAG_NAME.exec(this.src);
     if (!match) {
-      this.error("Malformed closing tag — expected a tag name after `</`.", this.loc(start, this.i));
+      this.error("Malformed closing tag. Expected a tag name after `</`.", this.loc(start, this.i));
       return null;
     }
     const name = match[0];
@@ -234,7 +234,7 @@ class Parser {
     const match = TAG_NAME.exec(this.src);
     if (!match) {
       this.error(
-        "Unexpected `<`. Write a tag name after it, or remove it — `<` cannot appear in text.",
+        "Unexpected `<`. Write a tag name after it, or remove it. `<` cannot appear in text.",
         this.loc(start, start + 1),
       );
       this.i = start + 1;
@@ -252,7 +252,7 @@ class Parser {
     for (;;) {
       this.skipWhitespace();
       if (this.i >= this.src.length) {
-        this.error(`The \`<${name}\` tag is never finished — add \`>\`.`, this.loc(start, this.i));
+        this.error(`The \`<${name}\` tag is never finished. Add \`>\`.`, this.loc(start, this.i));
         unterminated = true;
         selfClosing = true;
         break;
@@ -295,7 +295,7 @@ class Parser {
     if (this.openStack.length >= MAX_DEPTH) {
       this.error(
         `This document nests elements more than ${MAX_DEPTH} deep, which no real post needs. ` +
-          `\`<${name}>\` and everything after it were not read — flatten the nesting.`,
+          `\`<${name}>\` and everything after it were not read. Flatten the nesting.`,
         openTagLoc,
       );
       this.tooDeep = true;
@@ -307,7 +307,7 @@ class Parser {
     const result = this.parseNodes(name);
     this.openStack.pop();
     if (!result.closed && !unterminated && !this.tooDeep) {
-      this.error(`\`<${name}>\` is never closed — add \`</${name}>\`.`, openTagLoc);
+      this.error(`\`<${name}>\` is never closed. Add \`</${name}>\`.`, openTagLoc);
     }
     return {
       kind: "element",
@@ -354,7 +354,7 @@ class Parser {
       }
       const value = this.src.slice(valueStart, this.i);
       this.error(
-        `Prop values must be quoted — write ${name}="${value}". Wizard has no expressions.`,
+        `Prop values must be quoted. Write ${name}="${value}". Wizard has no expressions.`,
         this.loc(valueStart, this.i),
       );
       return {

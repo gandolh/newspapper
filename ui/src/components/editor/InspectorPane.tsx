@@ -171,9 +171,6 @@ export function InspectorPane(props: InspectorPaneProps) {
               <Icon name="pointer" />
               Nothing selected
             </div>
-            <p className="font-chrome text-hint leading-[18px] font-medium text-graphite-soft">
-              Click a node in the preview, or put the cursor inside one in the source.
-            </p>
           </>
         )}
 
@@ -225,7 +222,7 @@ export function InspectorPane(props: InspectorPaneProps) {
               <DraftField
                 label="Content"
                 value={textOf(element)}
-                hint="Text only. {title}, {date} and the other head fields resolve here."
+                hint="{title} and {date} fill in from the post."
                 multiline
                 disabled={disabled}
                 onCommit={(next) => onSetText(selectedPath, next)}
@@ -248,11 +245,7 @@ export function InspectorPane(props: InspectorPaneProps) {
                     <ChipRow
                       kind="picker"
                       label={propSpec.name}
-                      hint={
-                        isSet
-                          ? propSpec.description
-                          : `${propSpec.description} ${inherits ? "Inherited" : "Default"}: ${effective}.`
-                      }
+                      hint={inherits && !isSet ? "Inherited" : undefined}
                       options={values.map((value) => ({ value }))}
                       value={effective}
                       equal
@@ -276,12 +269,7 @@ export function InspectorPane(props: InspectorPaneProps) {
               if (element.type === "Image" && propSpec.name === "src") {
                 return (
                   <div className="flex items-end gap-[6px] *:first:min-w-0 *:first:flex-1" key={propSpec.name}>
-                    <Input
-                      label="src"
-                      value={written ?? ""}
-                      readOnly
-                      hint={written ? "The upload this references." : "No image chosen yet."}
-                    />
+                    <Input label="src" value={written ?? ""} readOnly placeholder="No image chosen" />
                     <Button
                       variant="secondary"
                       size="sm"

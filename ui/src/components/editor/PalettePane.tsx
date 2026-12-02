@@ -150,9 +150,6 @@ export function PalettePane({
 
   return (
     <section aria-label="Palette" className="bg-paper px-card pt-tight pb-[6px] shadow-waxed">
-      <p className="font-chrome text-hint leading-[16px] font-medium text-graphite-soft">
-        {disabled ? "Fix the markup before adding components." : "Drag into a slot, or click to add to the selection."}
-      </p>
       {groups.map(([group, specs]) => {
         const expanded = open.has(group);
         const items = specs.map((spec) => (

@@ -75,5 +75,5 @@ export function bindingMessage(binding: WzdUnresolvedBinding): string {
   if (binding.problem === "unknown-field") {
     return `\`${binding.raw}\` does not name a <head> field. Bindings read: ${WZD_BINDABLE_FIELDS.join(", ")}.`;
   }
-  return `\`${binding.raw}\` has nothing to resolve to — the <head> declares no ${binding.name}.`;
+  return `\`${binding.raw}\` has nothing to resolve to. The <head> declares no ${binding.name}.`;
 }

@@ -265,7 +265,7 @@ class Linter {
         this.add(
           "invalid-prop-value",
           "error",
-          `The value of \`${attr.name}\` cannot contain both quote characters — Wizard has no escapes.`,
+          `The value of \`${attr.name}\` cannot contain both quote characters. Wizard has no escapes.`,
           attr.valueLoc,
         );
       }

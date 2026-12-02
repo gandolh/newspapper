@@ -54,8 +54,7 @@ export interface PreviewPaneProps {
   onNudgeSlide: (path: WzdPath, delta: -1 | 1) => void;
 }
 
-const FINDING =
-  "mx-snug mt-tight border-l-2 border-grease bg-paper py-[2px] pl-tight font-chrome text-hint leading-hint font-medium text-grease";
+const FINDING = "mx-snug mt-tight bg-paper py-[2px] font-chrome text-hint leading-hint font-medium text-grease";
 
 function startsWith(path: WzdPath, prefix: WzdPath): boolean {
   return prefix.length <= path.length && prefix.every((n, i) => path[i] === n);
@@ -173,14 +172,13 @@ export function PreviewPane(props: PreviewPaneProps) {
 
       {themeError && (
         <p className={FINDING} role="alert">
-          {themeError}
+          <Icon name="alert" /> {themeError}
         </p>
       )}
 
       {problems.length > 0 && (
         <p className={FINDING} role="alert">
-          The theme does not define every token these slides ask for. The marked nodes render incompletely here, and the
-          renderer will refuse them outright.
+          <Icon name="alert" /> The renderer refuses unthemed nodes.
           <span className="mt-[2px] block text-graphite-soft">{problems[0].problems[0]}</span>
         </p>
       )}

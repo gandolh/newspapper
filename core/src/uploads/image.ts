@@ -114,7 +114,7 @@ export async function normalizeImage(data: Buffer, format: UploadFormat): Promis
     throw new UploadRejected(
       "unreadable_image",
       415,
-      "That image could not be decoded — it may be truncated or corrupt.",
+      "That image could not be decoded. It may be truncated or corrupt.",
     );
   }
 }
