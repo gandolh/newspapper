@@ -4,7 +4,7 @@ One post from an empty editor to a ZIP of slides. This is the walkthrough that u
 
 ## 1. Write it
 
-You land on the editor (`/`) with a starter document already loaded. The left pane is the `.wzd` source. The middle holds every slide of the post side by side on a live 1080×1080 stage, labelled 1/3, 2/3, with an Add slide tile at the end. The right holds the component palette and the selection's fields. Click the title in the bar above to rename the post, and open Post details for the description, keywords, date, caption and hashtags. On a phone the three panes become Source, Preview and Inspector tabs.
+You land on the editor (`/`) with a starter document already loaded. The left pane is the `.wzd` source. The middle holds every slide of the post side by side on a live 1080×1080 stage, labelled 1/3, 2/3, with an Add slide tile at the end. The right holds the selection's fields. Click the title in the bar above to rename the post, and open Post details for the description, keywords, date, caption and hashtags. On a phone the three panes become Source, Preview and Inspector tabs.
 
 A document has two top-level elements, and casing carries the meaning. Lowercase tags are metadata; capitalised tags draw.
 
@@ -35,7 +35,7 @@ A document has two top-level elements, and casing carries the meaning. Lowercase
 </body>
 ```
 
-Each `<Slide>` is one image. Type it, or add components from the palette; the palette writes through the formatter, so the source reads as if a person typed it. Click anything on the stage to select it and change its props, or click a slide's label to select it. Each slide has a menu to move it left or right, add one after it or delete it. Props choose from named scales (`size`, `align`, `emphasis`) and there is no raw CSS field, on purpose, so a post stays inside its theme. The linter flags an unknown component, a bad prop value or a missing title as you type. Saving is automatic.
+Each `<Slide>` is one image. Type it, or double-click a slide (or pick Edit layout in its menu) to open the layout editor, where you drag components from the palette onto the slide; the palette writes through the formatter, so the source reads as if a person typed it. Click anything on the stage to select it and change its props, or click a slide's label to select it. Each slide has a menu to move it left or right, add one after it or delete it. Props choose from named scales (`size`, `align`, `emphasis`) and there is no raw CSS field, on purpose, so a post stays inside its theme. The linter flags an unknown component, a bad prop value or a missing title as you type. Saving is automatic.
 
 ![Selecting the heading in the source pane and typing "Trams run all night": the working slide and its thumbnail redraw word by word, then slides 2 and 3 are picked from the strip and their markup is marked in the source](images/editing.gif)
 

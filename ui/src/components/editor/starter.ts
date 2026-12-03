@@ -19,13 +19,13 @@ export function starterDocument(date: string = todayIso()): string {
   <Slide>
     <Kicker>New post</Kicker>
     <Heading size="xl">{title}</Heading>
-    <Text emphasis="muted">Type on the left, or build it with the palette on the right.</Text>
+    <Text emphasis="muted">Type on the left, or double-click a slide for the palette.</Text>
   </Slide>
 
   <Slide>
     <Heading>The second slide</Heading>
     <List>
-      <Item>Drag a component from the palette into a slide</Item>
+      <Item>Double-click a slide to drag components into it</Item>
       <Item>Click anything in the preview to select it</Item>
     </List>
     <Source>{date}</Source>

@@ -46,7 +46,7 @@ describe("paths", () => {
   });
 
   it("returns the innermost node, text included, from pathAtOffset", () => {
-    const at = SOURCE.indexOf("Drag a component") + 2;
+    const at = SOURCE.indexOf("Double-click a slide to drag") + 2;
     expect(nodeAtPath(DOC, pathAtOffset(DOC, at))?.kind).toBe("text");
   });
 
