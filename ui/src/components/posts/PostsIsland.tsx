@@ -20,6 +20,7 @@ import {
 } from "../ui";
 import { api, sse } from "@/lib/api";
 import { withBase } from "@/lib/base";
+import { importWzd } from "./importWzd";
 import type { PostStatus, PostSummary } from "@/lib/types";
 
 export function postHref(id: number): string {
@@ -78,6 +79,7 @@ function PostsPage() {
   const [confirmPublish, setConfirmPublish] = useState<PostSummary | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -185,6 +187,28 @@ function PostsPage() {
     }
   }
 
+  async function handleImport(files: File[]) {
+    const deps = {
+      defaultTheme: async () => (await api<{ defaultTheme: string }>("/api/settings")).defaultTheme,
+      createPost: (markup: string, theme: string) =>
+        api<{ id: number }>("/api/posts", { method: "POST", json: { markup, theme } }),
+    };
+    const imported: number[] = [];
+    for (const file of files) {
+      const result = await importWzd(file, deps);
+      if (result.ok) imported.push(result.id);
+      else addToast(result.message, "error");
+    }
+    if (imported.length === 1 && files.length === 1) {
+      window.location.assign(postHref(imported[0]));
+      return;
+    }
+    if (imported.length > 0) {
+      addToast(imported.length === 1 ? "Imported 1 post." : `Imported ${imported.length} posts.`, "success");
+      await load();
+    }
+  }
+
   const filtered = Boolean(search || keyword || status !== "all");
 
   return (
@@ -196,13 +220,36 @@ function PostsPage() {
             Everything you have written. Open one to keep editing, or render it out.
           </p>
         </div>
-        <Button
-          className="self-center max-[599px]:h-(--target) max-[599px]:self-stretch min-[600px]:max-[859px]:self-end"
-          onClick={() => window.location.assign(withBase("/"))}
-        >
-          <Icon name="plus" />
-          New post
-        </Button>
+        <div className="flex flex-wrap gap-tight self-center max-[599px]:self-stretch min-[600px]:max-[859px]:self-end">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".wzd,text/plain"
+            multiple
+            hidden
+            data-testid="import-input"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              if (files.length > 0) void handleImport(files);
+            }}
+          />
+          <Button
+            variant="secondary"
+            className="max-[599px]:h-(--target) max-[599px]:flex-1"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Icon name="upload" />
+            Import .wzd
+          </Button>
+          <Button
+            className="max-[599px]:h-(--target) max-[599px]:flex-1"
+            onClick={() => window.location.assign(withBase("/"))}
+          >
+            <Icon name="plus" />
+            New post
+          </Button>
+        </div>
       </DocBar>
 
       <div className="mx-auto flex w-full max-w-content flex-col gap-card px-gutter pt-card pb-[40px] phone:px-card phone:pt-snug phone:pb-[24px]">
