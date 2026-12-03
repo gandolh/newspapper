@@ -10,24 +10,25 @@ A local web app for writing an Instagram-style slide post by hand and compiling 
 .wzd document  →  compile  →  HTML  →  Chromium  →  1080² JPEGs  →  publish / ZIP
 ```
 
-A post is authored in [Newspapper Wizard](corpus/wiki/markup.md) markup in a split-screen editor (source · live canvas · inspector), with a full-screen layout editor for drag and drop. **No model is involved anywhere.** RSS is source material to write *from*: the Reader stores and shows what the feeds publish, Search scans them by keyword, and the library keeps what you save.
+A post is authored in [Newspapper Wizard](corpus/wiki/markup.md) markup in a split-screen editor (source · live canvas · inspector), with a full-screen layout editor for drag and drop. **The app calls no model.** One local command, `npm run generate`, can draft a post as a `.wzd` file with Claude through the owner's Claude Code login; the owner imports that file from Posts and edits it like any other. RSS is source material to write *from*: the Reader stores and shows what the feeds publish, Search scans them by keyword, and the library keeps what you save.
 
-UI at `http://localhost:4321/newspapper/`, API at `http://localhost:3001`. No CLI. Sign-in is local accounts (`npm run seed --workspace=api`) plus an optional "Sign in with Ward"; locally, Ward is the container in `wzd_auth/infrastructure/local`.
+UI at `http://localhost:4321/newspapper/`, API at `http://localhost:3001`. Sign-in is local accounts (`npm run seed --workspace=api`) plus an optional "Sign in with Ward"; locally, Ward is the container in `wzd_auth/infrastructure/local`.
 
 ## Commands
 
 ```bash
 npm install                      # one-time (+ npx playwright install chromium)
-npm run check                    # before every hand-back: typecheck (core, api with tests, ui), lint, format:check, conventions, tests
+npm run check                    # before every hand-back: typecheck (core, api with tests, cli, ui), lint, format:check, conventions, tests
 npm run check:fast               # typecheck + ESLint on the changed files, no tests; the Stop hook runs it
 npm run build                    # format:check → tsc core → tsc api → tsc ui → vite build
 npm run dev                      # start API (3001) + UI dev server (4321)
 npm run dev --workspace=api      # API only
-npm test                         # vitest over core/**, api/** and ui/**
+npm test                         # vitest over core/**, api/**, ui/** and cli/**
 npm run format                   # prettier, whole repo (house style, 120 columns)
 bash corpus/lint.sh              # corpus health check (add --index to regenerate)
 npx playwright test -c e2e/playwright.config.ts   # the browser specs (the Floor), on a stubbed API; see corpus/wiki/commands.md
 node scripts/contrast.mjs        # contrast of the built tokens in both themes
+npm run generate -- "<topic>" --slides 4   # draft a post with Claude (the owner's run: it spends the subscription's quota)
 
 # Single test file
 npx vitest run core/src/path/to/file.test.ts
@@ -41,11 +42,12 @@ Every one of those coverages was, at some point, silently doing nothing — see 
 
 ## Architecture
 
-Three npm workspaces, dependency direction `ui → api → core`:
+Three app workspaces, dependency direction `ui → api → core`, plus a local CLI:
 
 - **`core/`** (`@newspapper/core`) — the library: the `.wzd` parser/formatter/linter/compiler (browser-safe), the `TNode` interpreter, Playwright rendering, the publish-time JPEG pass, RSS search and the Reader's refresh, Sharp image uploads, SQLite storage, theme loading. Four entry points: `.`, `./templates`, `./publish`, `./wizard`.
 - **`api/`** (`@newspapper/api`) — Fastify on 3001: all `/api/*` routes behind a session guard, SSE for the three long ops (search, render, the Reader's refresh), serves `/assets/fonts/`, `/output/`, `/uploads/<ref>` and `ui/dist/` in prod. It also runs the Reader's background refresh loop, which assumes one API process.
 - **`ui/`** (`@newspapper/ui`) — a Vite + React SPA with a hand-rolled router: editor (`/`), `/posts`, `/reader` (`/articles` redirects there), `/settings`, `/login`. Astro was removed on 2026-08-31.
+- **`cli/`** (`@newspapper/cli`) — `npm run generate`, run with `tsx` on the owner's machine. It calls `claude -p` and checks the reply with `@newspapper/core/wizard`, the only thing it imports. The `claude -p` runner sits in `cli/src/claude-print/` and imports nothing from newspapper. Not in the image. See [corpus/wiki/cli.md](corpus/wiki/cli.md).
 
 One structural rule that is load-bearing: every route but `/login` renders inside **one `<App>` element at one position** in `ui/src/routes.tsx`. That is what keeps the sidebar tray mounted across navigation. A route that renders its own `<App>` silently breaks it.
 
@@ -79,15 +81,15 @@ The `digital-broadsheet` theme was removed in v2; Satori/resvg rendering in v3; 
 
 ## Constraints / non-goals
 
-- **No LLM, from any provider.** The Wizard pivot removed composing entirely — a post is written by hand in [Newspapper Wizard](corpus/wiki/markup.md), not generated. This supersedes the old "Ollama only" rule; there is no Ollama client left.
+- **The app calls no LLM, from any provider.** The Wizard pivot removed composing from the app. A post is written and edited by hand in [Newspapper Wizard](corpus/wiki/markup.md). There is no Ollama client left. Since 2026-12-02 the local `cli/` can draft a `.wzd` file through the owner's Claude Code login (`claude -p` on the subscription, never an API key); the editor, the API and the renderer still call nothing, and every draft is read and edited in the app before it renders ([decision](corpus/wiki/decisions.md#no-llm-in-the-product)).
 - **Do not add** canvas, cheerio, Handlebars, inquirer, ora, axios, or Satori. Playwright and Sharp are ordinary dependencies of `@newspapper/core` — Chromium rendering and image normalization; see [dependencies.md](corpus/wiki/dependencies.md).
 - **Dependency versions are pinned exactly.** No `^`, no `~`, anywhere.
-- **ESM throughout.** `core`, `api` and `ui` are `"type": "module"`. The one exception is the `docs` workspace (the Docusaurus site): Docusaurus's build fails with that field, so its package leaves it out, and its scripts are `.mjs` instead ([why](corpus/wiki/decisions-tooling.md#the-docs-workspace-is-the-one-package-without-type-module)). Paths must be resolved from `import.meta.url`, not `process.cwd()`.
+- **ESM throughout.** `core`, `api`, `ui` and `cli` are `"type": "module"`. The one exception is the `docs` workspace (the Docusaurus site): Docusaurus's build fails with that field, so its package leaves it out, and its scripts are `.mjs` instead ([why](corpus/wiki/decisions-tooling.md#the-docs-workspace-is-the-one-package-without-type-module)). Paths must be resolved from `import.meta.url`, not `process.cwd()`.
 - **`npm run build` runs `format:check` first**, and `npm run lint` covers all three workspaces. Both were enforced on 2026-08-31, after the linter was found to have enabled zero rules since the project began. Don't unwire either.
 
 ## Tests
 
-Co-located `*.test.ts` under `core/src/`, `api/src/` and `ui/src/`, run with `vitest`. Prefer unit tests on parsing and filtering over snapshots of rendered images. Some tests launch real Chromium: the render, font and upload tests in core and api assert on real pixels, and `sanitize` in ui runs the Reader's sanitizer in a real page, because happy-dom only pretends to support it. All of them go through one guard, `core/src/render/test-support/chromium.ts`: without `npx playwright install chromium` they skip with a loud banner locally and **fail under `CI`**. `npm run gate` runs the full gate (build, test, lint, corpus lint) with `CI=1`, so a missing Chromium fails it; run it before a deploy. No GitHub workflows: the owner does not want GitHub-specific CI in the repo.
+Co-located `*.test.ts` under `core/src/`, `api/src/`, `ui/src/` and `cli/src/`, run with `vitest`. The CLI's tests use a fake runner and never call Claude. Prefer unit tests on parsing and filtering over snapshots of rendered images. Some tests launch real Chromium: the render, font and upload tests in core and api assert on real pixels, and `sanitize` in ui runs the Reader's sanitizer in a real page, because happy-dom only pretends to support it. All of them go through one guard, `core/src/render/test-support/chromium.ts`: without `npx playwright install chromium` they skip with a loud banner locally and **fail under `CI`**. `npm run gate` runs the full gate (build, test, lint, corpus lint) with `CI=1`, so a missing Chromium fails it; run it before a deploy. No GitHub workflows: the owner does not want GitHub-specific CI in the repo.
 
 **Read [`corpus/wiki/green-because-nothing-ran.md`](corpus/wiki/green-because-nothing-ran.md) before you trust a green command.** That pattern — a tool reporting success while reaching nothing — has been hit eleven times in this repo: a DB path the tests set but nothing read, a `.gitignore` rule that would have hidden a module, a vitest `include` that omitted `ui/`, a workspace bundled but never typechecked, a formatter with no config, a test control that collapsed into its subject, an ESLint config with zero rules enabled, a test whose import resolved only through a hoisted optional dependency, an overflow check pointed at the document instead of the element it was about, a sanitizer test under happy-dom where DOMPurify reported support and sanitized nothing, and `tsc` in `core` and `api`, which excluded 49 test files. When a check passes, ask what it actually reached. (The page collects them; [`corpus/log.md`](corpus/log.md) has each in full.)
 

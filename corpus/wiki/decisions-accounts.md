@@ -1,6 +1,6 @@
 ---
-summary: Since 2026-10-13 newspapper has local accounts again and a "Sign in with Ward" button, on the shared ward-auth library vendored at 0.2.0. Why routePrefix is /api/auth, why the session cookie's Path is the app base, why /uploads stays guarded, what was dropped (the hand-written Ward client, the 503, the dev /ward proxy) and the data caveat (nothing to migrate).
-updated: 2026-10-13
+summary: Since 2026-10-13 newspapper has local accounts again and a "Sign in with Ward" button, on the shared ward-auth library vendored at 0.2.0. Why routePrefix is /api/auth, why the session cookie's Path is the app base, why /uploads stays guarded, what was dropped (the hand-written Ward client, the 503, the dev /ward proxy) and the data caveat (nothing to migrate). Ends with the superseded 2026-08-27 single-account call.
+updated: 2026-12-03
 ---
 
 # Decisions — accounts and Ward sign-in
@@ -90,3 +90,23 @@ section 7 says, with a test.
 ## 2026-11-19: ward-auth 1.1.0, and a username can change
 
 The library is vendored at 1.1.0 (it was 0.3.1). Linking and unlinking Ward ask for the local password again, next to each button in Settings. The rename route stays on (the owner, 2026-11-19) and Settings has a Username card. Nothing in the app is keyed by the name: posts, sources and uploads carry no owner, and `GET /api/me` reports the subject beside the name; only the seed script matches by name, so a seed run with the old name after a rename creates a second account. A new or changed name that reads like an existing one (`AIice` against `alice`) answers `username_taken`.
+
+## ~~Access is behind a single account~~ (2026-08-27)
+
+The first auth call, moved here from [decisions.md](./decisions.md) on 2026-12-03.
+
+_2026-08-27_ — Newspapper requires a username and password. One account, one
+person.
+Rejected: no auth at all (the v3 assumption baked into `PRODUCT.md`). Still
+rejected: multi-tenancy, roles, and user management — an authenticated app is
+not the same thing as a multi-user one, and this stays single-user.
+
+> **Superseded 2026-09-06 — identity is Ward's.** The account, the password and
+> the login page are gone: sign-in is the estate's, and what opens newspapper is
+> a `newspapper` grant on a Ward account. It is still single-user in practice
+> and still has no roles of its own. The full posture is in
+> [decisions-security.md](./decisions-security.md#identity-is-wards-and-authority-is-a-grant).
+>
+> **Revised 2026-10-13 — local accounts again, Ward as a second way
+> in.** The account and the login page are back, on the shared library; it is
+> still single-user in practice. The sections above are that change.

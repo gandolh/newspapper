@@ -1,6 +1,6 @@
 ---
 summary: The Mechanical — the app chrome as shipped: tokens, the mark set, the tray and its two-course narrow layout, the health probe's two states, the two authored animations, why it shares nothing with the slide themes, and the states a once-per-element contrast sweep cannot see.
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 # The app chrome — The Mechanical
@@ -79,6 +79,14 @@ text; §9 records what the chrome does not yet carry.
   feature components. `/kitchen-sink` is the proof surface — every
   primitive and mark on one board — and it exists **only under `vite dev`**,
   via the `proofSheet` plugin in `ui/vite.config.ts`. Keep it current.
+
+The `proofSheet` plugin in `ui/vite.config.ts` gates `/kitchen-sink`: it
+serves `virtual:proof-sheet` as a re-export of `src/proof/KitchenSink.tsx` under
+`vite dev` and as `export default null` under `vite build`. It has to be
+structural rather than an `import.meta.env.DEV` branch: the proof island imports
+a stylesheet, so dead-code elimination would drop the component but keep its CSS.
+The UI-hygiene pass (2026-08-31) has the reasoning — it is the one page that renders with no session at
+all.
 
 ## What a once-per-element sweep cannot see
 

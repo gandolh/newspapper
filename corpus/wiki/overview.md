@@ -1,6 +1,6 @@
 ---
-summary: What Newspapper is — write a post in .wzd markup, compile it to 1080² JPEGs — plus the v1→v3 lineage and the Wizard pivot that explain its shape, the three workspaces, and what lives where at the top level.
-updated: 2026-10-13
+summary: What Newspapper is — write a post in .wzd markup, compile it to 1080² JPEGs — plus the v1→v3 lineage and the Wizard pivot that explain its shape, the three workspaces and the local generate CLI, and what lives where at the top level.
+updated: 2026-12-03
 ---
 
 # Overview
@@ -20,13 +20,16 @@ follows the feeds and keeps what they publish, Search scans them by keyword,
 and you save what is useful, with a note, to quote in a post. It is not a
 pipeline that produces one.
 
-**No model is involved anywhere.** The person writes the words. See
+**The app calls no model.** The person writes and edits the words. Since
+2026-12-02 a local command, `npm run generate`, can draft a post as a `.wzd`
+file with Claude through the owner's Claude Code login, for the owner to import
+and rewrite ([cli.md](./cli.md)). See
 [the decision](./decisions.md#no-llm-in-the-product).
 
 Deployed on the shared VPS at `/newspapper/`. It has its own accounts (a login
 page, no register page), and "Sign in with Ward", the estate's identity service,
 is a second way in when Ward is configured. Locally: UI at `http://localhost:4321/newspapper/`, API at
-`http://localhost:3001`. No CLI.
+`http://localhost:3001`.
 
 ## Lineage (why it looks the way it does)
 
@@ -61,6 +64,7 @@ ones described a product that no longer exists.
 | `core/` | `@newspapper/core` | The library — the `.wzd` parser/formatter/linter/compiler, the TNode interpreter, Chromium rendering, RSS search and the Reader's refresh, image uploads, SQLite storage, theme loading. No HTTP, no UI. |
 | `api/` | `@newspapper/api` | Fastify on 3001. Every `/api/*` route, the session guard and `/api/auth/*`, SSE for search, render and the Reader's refresh, the Reader's background loop, static serving in prod. |
 | `ui/` | `@newspapper/ui` | A Vite + React SPA on 4321: editor (`/`), `/posts`, `/reader`, `/settings`. (`/articles` redirects to `/reader`; `/login` is the one page outside the board.) |
+| `cli/` | `@newspapper/cli` | `npm run generate`: a `.wzd` draft from Claude through `claude -p` on the owner's login, checked by the wizard's linter. Local only, not in the image ([cli.md](./cli.md)). |
 
 Full structure and dependency direction: [architecture.md](./architecture.md).
 

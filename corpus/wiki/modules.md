@@ -1,6 +1,6 @@
 ---
-summary: The public API of @newspapper/core — what the wizard, render, templates, posts storage, themes, util and uploads modules export and from which entry point. Scrape, the Reader and the storage for sources, articles and feed items are in modules-reader.md; the api/src layout is modules-api.md.
-updated: 2026-11-11
+summary: The public API of @newspapper/core — what the wizard, render, templates, posts storage, themes, util and uploads modules export and from which entry point — plus a pointer to the local CLI's modules (cli.md). Scrape, the Reader and the storage for sources, articles and feed items are in modules-reader.md; the api/src layout is modules-api.md.
+updated: 2026-12-03
 ---
 
 # Modules
@@ -120,6 +120,17 @@ export function nextOutputDir(outputRoot: string, date: string): { dir: string; 
 export function todayLocal(): string
 export function ensureDir(path: string): void
 export function ensureParent(path: string): void
+```
+
+## The CLI's modules
+
+`cli/` is not part of `@newspapper/core`; it imports only the wizard entry. Its files and the `claude-print/` runner's
+exports are in [cli.md](./cli.md#code).
+
+```ts
+// cli/src/generate.ts
+export async function generate(request: GenerateRequest, deps: GenerateDeps): Promise<number> // the exit code
+export function parseArguments(argv: readonly string[], workingDirectory: string): ArgumentsResult
 ```
 
 ## Uploads

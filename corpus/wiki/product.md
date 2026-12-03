@@ -1,6 +1,6 @@
 ---
 summary: Who Newspapper is for, what it is for, the brand personality (The Mechanical), the anti-references it is defined against, and the six design principles. The register, not the implementation.
-updated: 2026-08-31
+updated: 2026-12-03
 ---
 
 # Product
@@ -32,7 +32,10 @@ twice.
 Turn a story into an Instagram slide post — a set of 1080×1080 JPEGs plus a
 caption — by writing it as **Newspapper Wizard** markup and watching it set.
 
-The person writes the words; no model does. Posts are authored in a split-screen
+The person writes the words, and the app calls no model. Since 2026-12-02 a
+local command can hand the person a draft from Claude to import and rewrite
+([cli.md](./cli.md)); it is still read and edited in the editor before it
+renders. Posts are authored in a split-screen
 editor: source on one side, the live 1080 canvas on the other, an inspector and
 component palette alongside. The markup is the source of truth; the visual panes
 are views of it. Because props are constrained to the theme's own scales and

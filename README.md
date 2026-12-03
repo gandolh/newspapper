@@ -16,7 +16,7 @@ A web app for writing Instagram-style news posts by hand. You write the post in 
 - Publish runs a one-time JPEG optimisation pass. Export ZIP downloads the run, ready to upload by hand.
 - The Reader follows your RSS feeds, searches them by keyword and keeps the items you save, with a note, to write from.
 
-No model writes anything, local or remote; you type every word. Props choose from the theme's named scales and there is no raw CSS field, so a post cannot drift off its theme. It does not post to Instagram or schedule anything. It is built for a desktop browser; on a phone the screens still fit, with Editor, Posts, Reader and Settings in a bottom bar.
+The app calls no model, local or remote. You write and edit every post in the editor, and an optional local command can draft one with Claude for you to rewrite; see [Drafting with Claude](#drafting-with-claude). Props choose from the theme's named scales and there is no raw CSS field, so a post cannot drift off its theme. It does not post to Instagram or schedule anything. It is built for a desktop browser; on a phone the screens still fit, with Editor, Posts, Reader and Settings in a bottom bar.
 
 ## Screenshots
 
@@ -67,6 +67,17 @@ Open <http://localhost:4321/newspapper/> and sign in with the account you seeded
 
 `npm install` fetches no browser. The renderer drives the `playwright` package (1.60). `npx playwright` runs `@playwright/test` (1.63) instead, the runner of the browser specs in `e2e/`, and its `install chromium` fetches a different Chromium build that Render cannot use. The [configuration](corpus/wiki/configuration.md) page lists every env var, and [commands](corpus/wiki/commands.md) lists every npm script, how to run the browser specs, and what each check does not cover.
 
+## Drafting with Claude
+
+`npm run generate` asks Claude for a first draft and saves it as a `.wzd` file. It runs on your machine through your own Claude Code login, on the subscription and never an API key, so Claude Code has to be installed and signed in. Each run spends some of the subscription's quota.
+
+```bash
+npm run generate -- "Sample City's trams will run all night from January" --slides 4
+npm run generate -- "The council's budget vote" --from notes.txt
+```
+
+The command checks each reply with the editor's own parser and linter. When the linter finds an error, it asks again with the findings, three tries in all. The draft goes to `drafts/<date>-<title>.wzd`, which git ignores. Import it from Posts with Import .wzd and read every slide before you render it. The [CLI page](corpus/wiki/cli.md) has the options and the exit codes.
+
 ## Project layout
 
 | Path | What lives there |
@@ -74,6 +85,7 @@ Open <http://localhost:4321/newspapper/> and sign in with the account you seeded
 | `core/` | `@newspapper/core`: the `.wzd` language, the renderer, RSS and the Reader, SQLite storage, uploads |
 | `api/` | `@newspapper/api`: the Fastify server, accounts and the session guard, static serving in production |
 | `ui/` | `@newspapper/ui`: the Vite + React app (editor, posts, Reader, settings) |
+| `cli/` | `@newspapper/cli`: `npm run generate`, which drafts a `.wzd` post with Claude on your machine |
 | `e2e/` | Playwright specs on a stubbed API: focus rings, reduced motion, phone widths, the theme switch, screenshots |
 | `assets/` | The three slide themes as JSON tokens, and the Inter fonts the renderer loads |
 | `docs/` | The Docusaurus docs site, plus the images and guides this README links to |

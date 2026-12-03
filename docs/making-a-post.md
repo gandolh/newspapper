@@ -39,6 +39,8 @@ Each `<Slide>` is one image. Type it, or double-click a slide (or pick Edit layo
 
 To start from a file instead, press Import .wzd on the Posts page and pick one or more `.wzd` documents. Each becomes a new post in the default theme, with its source formatted; one file opens in the editor, several stay on Posts. A file over 256 KB, a file that is not UTF-8 text and a file with no `<body>` are refused with the reason. A file that has lint findings is still imported, and the editor lists them.
 
+To start from a draft by Claude, run `npm run generate -- "<what the post is about>"` from the repo on a machine where Claude Code is installed and signed in. Add `--from notes.txt` to have it write from a saved article or your notes, and `--slides 4` to set the length. It asks Claude for a `.wzd` document through your subscription, checks it with the same linter, and writes it to `drafts/`. Import that file as above. The wording and the facts are Claude's until you have read every slide, so check them before you render.
+
 ![Selecting the heading in the source pane and typing "Trams run all night": the working slide and its thumbnail redraw word by word, then slides 2 and 3 are picked from the strip and their markup is marked in the source](images/editing.gif)
 
 ## 2. Add pictures, if you want any

@@ -1,6 +1,6 @@
 ---
 summary: What each workspace depends on and why that package was chosen over the alternatives.
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 # Dependencies
@@ -51,6 +51,18 @@ Per-workspace. Versions are locked in `package-lock.json`.
 | `animejs` | **4.5.0, installed by the chrome build (2026-08-31).** Drives the two authored motion moments — the compile and the tissue hinge — and nothing else; the canvas never animates. MIT, no dependencies, framework-agnostic. Chosen over motion-primitives and smoothui, which require Tailwind CSS; [why](./decisions-engineering.md#animejs-is-the-motion-engine-tailwind-bound-kits-are-references-only). |
 | `dompurify` | **3.4.16, added by the Reader work (2026-10-09).** Sanitizes a Reader item's feed HTML in the browser, at render, against an allowlist (`ui/src/components/reader/sanitize.ts`); the app sets no CSP, so it is the only line of defence. **Not sanitize-html on the server:** DOMPurify parses with the browser's own parser, the one that then renders the result, so nothing can parse one way when cleaned and another when shown (sanitize-html uses htmlparser2); the stored HTML stays as the feed sent it, so the allowlist can change without rewriting rows; and the API stays free of an HTML dependency. When `DOMPurify.isSupported` is false it hands its input back untouched, so the Reader then shows `content_text` instead. Its test runs in **real Chromium**, not happy-dom: see the next row. |
 | `happy-dom` (dev) | A DOM for the few UI tests that must really mount: an error boundary only works in a live render (`ErrorBoundary.test.tsx`, 2026-10-03), and the Reader's keys, routes and item body (2026-10-09). Opted into per file with `// @vitest-environment happy-dom`; every other test runs in node. **DOMPurify does not work under it** although `isSupported` is `true` ([why](./green-because-nothing-ran.md)), so a test that renders an item stubs the sanitizer. |
+
+## `cli/` — `@newspapper/cli`
+
+Added 2026-12-03 (brief 25). Not in the image: the Dockerfile copies `core`, `api` and `ui` only.
+
+| Package | Why |
+|---------|-----|
+| `@newspapper/core` | The `./wizard` entry only: the parser, linter and formatter that check a draft, and the catalogue its prompt is built from. |
+| `tsx` 4.22.1 (dev) | Runs `src/generate.ts` for `npm run generate`; the version `api` pins, so one copy is installed. |
+
+Claude is reached through the owner's installed `claude` binary as a child process, not the Agent SDK, which would be a
+pinned package for what one child process does ([cli.md](./cli.md)).
 
 ## Root dev deps
 

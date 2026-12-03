@@ -1,5 +1,5 @@
 ---
-summary: How the three npm workspaces fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (single-flight, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
+summary: How the three npm workspaces and the local generate CLI fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (single-flight, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
 updated: 2026-12-03
 ---
 
@@ -7,20 +7,21 @@ updated: 2026-12-03
 
 ## Overview
 
-A **monorepo web app** with three npm workspaces and no CLI:
+A **monorepo web app** with three npm workspaces, plus a local CLI that never ships:
 
 ```
 newspapper/          ← repo root (concurrently, vitest, tsc, eslint, prettier)
   core/              ← @newspapper/core: the library (Node-only, except the compiler)
   api/               ← @newspapper/api: Fastify HTTP server (port 3001)
   ui/                ← @newspapper/ui: Vite + React SPA (port 4321)
+  cli/               ← @newspapper/cli: npm run generate, a .wzd draft from Claude (local only)
   assets/            ← design-systems/ (slide themes), fonts/ (Inter, for the renderer)
   data/              ← newspapper.db (gitignored); sources.json is a one-time seed
   output/            ← rendered slide images per run (gitignored)
   uploads/           ← originals/ + normalized/ image store (gitignored, UPLOADS_DIR)
 ```
 
-Dependency direction is one way: `ui → api → core`. `core` imports neither.
+Dependency direction is one way: `ui → api → core`. `core` imports neither, and `cli` imports only `core`'s wizard entry.
 
 ## Workspaces
 
@@ -97,7 +98,7 @@ The page map is in `src/routes.tsx`:
 | `/login` | the app's own sign-in form and "Sign in with Ward" button — the one route outside the board |
 | `/history` | redirect to `/posts` (kept since the page-map work of 2026-08-31) |
 | `/articles` | redirect to `/reader` (2026-10-09) |
-| `/kitchen-sink` | the proof sheet — **dev only**, see below |
+| `/kitchen-sink` | the proof sheet — **dev only**, see [chrome.md](./chrome.md) |
 
 Every route but `/login` renders inside **one `<App>` element at one position**
 in `routes.tsx`. That is load-bearing: React keeps an element's instance while
@@ -107,14 +108,6 @@ health probe never restarts. This replaced Astro's `<ClientRouter />` plus
 `transition:persist="sidebar"` — the persistence is now structural rather than a
 directive. If a route component ever renders its own `<App>` again, the tray
 silently starts remounting on every click.
-
-`/kitchen-sink` is gated by the `proofSheet` plugin in `vite.config.ts`, which
-serves `virtual:proof-sheet` as a re-export of `src/proof/KitchenSink.tsx` under
-`vite dev` and as `export default null` under `vite build`. It has to be
-structural rather than an `import.meta.env.DEV` branch: the proof island imports
-a stylesheet, so dead-code elimination would drop the component but keep its CSS.
-The UI-hygiene pass (2026-08-31) has the reasoning — it is the one page that renders with no session at
-all.
 
 Interactive UI is built from the `components/ui/` primitive library, which wraps
 `@base-ui/react`. Conventions and the mark set: [chrome.md](./chrome.md).
@@ -127,6 +120,12 @@ primitives, `lib/cn.ts`, the slide renderer in `editor/preview/` and
 `editor/edits.ts` + `paths.ts`; nothing outside imports past `index.ts`. Two rules in
 `.dependency-cruiser.cjs` hold both sides (its tests are exempt and use the app's
 fixtures). Extracting it means moving the renderer and the two edit modules with it.
+
+### `cli/` — the local CLI
+
+`npm run generate` drafts a post as a `.wzd` file with Claude, through `claude -p` on the owner's Claude Code login,
+and checks it with `@newspapper/core/wizard`; the owner imports the file from Posts. It runs under `tsx`, outside the
+image. See [cli.md](./cli.md).
 
 ## How a post flows
 
@@ -190,7 +189,8 @@ runs a single `node api/dist/server.js`. Two would each run a loop against the s
 
 ## Key constraints
 
-- **No LLM, from any provider.** There is no compose step and no Ollama client.
+- **The app calls no LLM, from any provider.** There is no compose step and no Ollama client. The local `cli/`
+  drafts through Claude Code and never ships ([cli.md](./cli.md)).
 - **Rendering is Chromium.** Satori/resvg were removed in v3; the interpreter
   produces HTML and Playwright screenshots it.
 - **The renderer serves its own fonts from disk**, not over HTTP — `setContent`
