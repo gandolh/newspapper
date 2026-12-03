@@ -160,4 +160,111 @@ describe("LayoutEditor", () => {
     await click(button("Done")!);
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
+
+  describe("editing text in place", () => {
+    const TITLED =
+      "<head><title>My post</title><date>Dec 3</date></head><body>" +
+      "<Slide><Heading>{title}</Heading><Text>Published {date}</Text><List><Item>One</Item></List></Slide>" +
+      "</body>";
+
+    const block = (text: string) =>
+      Array.from(dialog()!.querySelectorAll<HTMLElement>("[data-wzd-offset]")).find((el) => el.textContent === text)!;
+
+    const editable = () => dialog()!.querySelector<HTMLElement>("[data-wzd-editing]");
+
+    async function doubleClick(el: Element) {
+      await act(async () => {
+        el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      });
+    }
+
+    async function type(value: string) {
+      await act(async () => {
+        editable()!.textContent = value;
+      });
+    }
+
+    it("types into a literal heading and commits on Enter", async () => {
+      const { props } = await mount();
+      await doubleClick(block("Second"));
+      expect(editable()?.textContent).toBe("Second");
+      await type("A new heading");
+      await press(editable()!, "Enter");
+      expect(editable()).toBeNull();
+      const [next] = vi.mocked(props.onChange).mock.calls.at(-1)!;
+      expect(next).toContain("<Heading>A new heading</Heading>");
+      expect(next).toContain("Body two");
+    });
+
+    it("puts the old text back on Esc, without closing the view", async () => {
+      const { props } = await mount();
+      await doubleClick(block("Second"));
+      await type("Thrown away");
+      const calls = vi.mocked(props.onChange).mock.calls.length;
+      await press(editable()!, "Escape");
+      expect(editable()).toBeNull();
+      expect(vi.mocked(props.onChange).mock.calls.length).toBe(calls);
+      expect(block("Second")).toBeDefined();
+      expect(props.onClose).not.toHaveBeenCalled();
+    });
+
+    it("shows the post title for a heading that reads {title} and commits to the head", async () => {
+      const { props } = await mount({ source: TITLED, slideIndex: 0, selection: slidePaths(parse(TITLED).doc)[0] });
+      await doubleClick(block("My post"));
+      expect(editable()?.textContent).toBe("My post");
+      expect(dialog()?.textContent).toContain("Post title");
+      await type("Renamed post");
+      await press(editable()!, "Enter");
+      const [next] = vi.mocked(props.onChange).mock.calls.at(-1)!;
+      expect(next).toContain("<title>Renamed post</title>");
+      expect(next).toContain("<Heading>{title}</Heading>");
+    });
+
+    it("commits nothing when a {title} heading is emptied", async () => {
+      const { props } = await mount({ source: TITLED, slideIndex: 0, selection: slidePaths(parse(TITLED).doc)[0] });
+      await doubleClick(block("My post"));
+      const calls = vi.mocked(props.onChange).mock.calls.length;
+      await type("   ");
+      await press(editable()!, "Enter");
+      expect(vi.mocked(props.onChange).mock.calls.length).toBe(calls);
+      expect(editable()).toBeNull();
+    });
+
+    it("shows the tokens of mixed text while it is edited", async () => {
+      const { props } = await mount({ source: TITLED, slideIndex: 0, selection: slidePaths(parse(TITLED).doc)[0] });
+      await doubleClick(block("Published Dec 3"));
+      expect(editable()?.textContent).toBe("Published {date}");
+      expect(dialog()?.textContent).not.toContain("Post date");
+      await type("Out on {date}");
+      await press(editable()!, "Enter");
+      const [next] = vi.mocked(props.onChange).mock.calls.at(-1)!;
+      expect(next).toContain("<Text>Out on {date}</Text>");
+      expect(next).toContain("<date>Dec 3</date>");
+    });
+
+    it("edits the item text and leaves its bullet alone", async () => {
+      await mount({ source: TITLED, slideIndex: 0, selection: slidePaths(parse(TITLED).doc)[0] });
+      const item = Array.from(dialog()!.querySelectorAll<HTMLElement>("[data-wzd-offset]"))
+        .filter((el) => el.textContent === "•One")
+        .at(-1)!;
+      await doubleClick(item);
+      expect(editable()?.textContent).toBe("One");
+      expect(item.textContent).toContain("•");
+    });
+
+    it("does not drag the block being edited", async () => {
+      await mount();
+      expect(block("Second").className).toContain("touch-none");
+      await doubleClick(block("Second"));
+      expect(block("Second").className).not.toContain("touch-none");
+    });
+
+    it("opens already editing the selected block when the host asks", async () => {
+      await mount({ selection: SECOND_HEADING, editOnOpen: true });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+      expect(editable()?.textContent).toBe("Second");
+    });
+  });
 });

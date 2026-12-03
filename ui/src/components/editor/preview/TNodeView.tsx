@@ -4,6 +4,9 @@ import type { TNode, Theme } from "@newspapper/core/templates";
 import { sourceOffsetOf, styleWithoutStamp } from "./compileTraced.js";
 import { childrenOf, resolveTolerant, toReactStyle } from "./resolve.js";
 import { cn } from "../../../lib/cn";
+import { EditableText, type TextEditing } from "./EditableText.js";
+
+export type { TextEditing } from "./EditableText.js";
 
 export interface NodeDrag {
   onStart: (offset: number) => void;
@@ -15,6 +18,7 @@ export interface NodeGestures {
   onSelect: (offset: number) => void;
   onOpen?: (offset: number) => void;
   drag?: NodeDrag;
+  editing?: TextEditing | null;
 }
 
 export interface TNodeViewProps {
@@ -23,6 +27,7 @@ export interface TNodeViewProps {
   selectedOffset: number | null;
   gestures: NodeGestures;
   registerNode: (offset: number, el: HTMLElement | null) => void;
+  edit?: TextEditing | null;
 }
 
 export function TNodeView(props: TNodeViewProps): ReactNode {
@@ -31,7 +36,8 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
   const { css, problems } = resolveTolerant(styleWithoutStamp(node), theme);
   const selected = offset !== null && offset === selectedOffset;
 
-  const drag = gestures.drag;
+  const editing = gestures.editing && offset !== null && gestures.editing.offset === offset ? gestures.editing : null;
+  const drag = editing ? undefined : gestures.drag;
 
   const bind = useDrag(
     (state) => {
@@ -51,6 +57,7 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
     "-outline-offset-2",
     offset !== null && "cursor-pointer hover:outline-1 hover:outline-graphite-tint hover:outline-dashed",
     offset !== null && drag && "touch-none",
+    editing && "cursor-text hover:outline-0",
     selected &&
       "shadow-lifted outline-2 outline-graphite outline-solid hover:outline-2 hover:outline-graphite hover:outline-solid",
     problems.length > 0 &&
@@ -61,18 +68,25 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
   const shared = {
     ...bound,
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      if (offset === null || !drag) return;
+      if (offset === null) return;
+      if (editing) {
+        event.stopPropagation();
+        return;
+      }
+      if (!drag) return;
       event.stopPropagation();
       bound.onPointerDown?.(event);
     },
     onClick: (event: MouseEvent<HTMLDivElement>) => {
       if (offset === null || drag) return;
       event.stopPropagation();
+      if (editing) return;
       gestures.onSelect(offset);
     },
     onDoubleClick: (event: MouseEvent<HTMLDivElement>) => {
       if (offset === null || !gestures.onOpen) return;
       event.stopPropagation();
+      if (editing) return;
       gestures.onOpen(offset);
     },
     className,
@@ -85,10 +99,16 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
     },
   };
 
+  const textEdit = props.edit ?? (node.kind === "text" ? editing : null);
+
   if (node.kind === "text") {
     return (
       <div {...shared}>
-        <span dangerouslySetInnerHTML={{ __html: node.text }} />
+        {textEdit ? (
+          <EditableText initial={textEdit.initial} onCommit={textEdit.onCommit} onCancel={textEdit.onCancel} />
+        ) : (
+          <span dangerouslySetInnerHTML={{ __html: node.text }} />
+        )}
       </div>
     );
   }
@@ -103,6 +123,7 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
           selectedOffset={selectedOffset}
           gestures={gestures}
           registerNode={registerNode}
+          edit={editing && editing.child === i ? editing : null}
         />
       ))}
     </div>

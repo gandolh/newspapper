@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { format, isFormatted, lintSource, parse } from "@newspapper/core/wizard";
+import { format, isFormatted, getComponentSpec, lintSource, parse } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
 import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
 import { api, ApiError, sse } from "@/lib/api";
@@ -89,6 +89,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [themeName, setThemeName] = useState(initialTheme ?? "");
 
   const [layoutSlide, setLayoutSlide] = useState<number | null>(null);
+  const [layoutEditing, setLayoutEditing] = useState(false);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const pendingImage = useRef<WzdPath | null>(null);
@@ -164,11 +165,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   }, []);
 
   const openLayout = useCallback(
-    (doc: typeof previewDoc, path: WzdPath | null) => {
+    (doc: typeof previewDoc, path: WzdPath | null, editText = false) => {
       if (!path) return;
       const index = slidePaths(doc).findIndex((slide) => samePath(slide, path) || isAncestorPath(slide, path));
       if (index < 0) return;
       selectFromView(path);
+      setLayoutEditing(editText);
       setLayoutSlide(index);
     },
     [selectFromView],
@@ -177,7 +179,11 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const gestures = useMemo<NodeGestures>(
     () => ({
       onSelect: (offset) => selectFromView(elementPathAtOffset(previewDoc, offset)),
-      onOpen: (offset) => openLayout(previewDoc, elementPathAtOffset(previewDoc, offset)),
+      onOpen: (offset) => {
+        const path = elementPathAtOffset(previewDoc, offset);
+        const type = path && previewDoc ? elementAtPath(previewDoc, path)?.type : undefined;
+        openLayout(previewDoc, path, type !== undefined && getComponentSpec(type)?.children === "text");
+      },
     }),
     [previewDoc, selectFromView, openLayout],
   );
@@ -540,6 +546,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         onChange={write}
         onSlideChange={setLayoutSlide}
         requestImage={requestImage}
+        editOnOpen={layoutEditing}
         onClose={() => setLayoutSlide(null)}
       />
 

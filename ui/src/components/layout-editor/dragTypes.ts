@@ -56,3 +56,12 @@ export function zoneAt(zones: readonly MeasuredZone[], x: number, y: number): Me
   }
   return best;
 }
+
+export interface DragSession {
+  payload: DragPayload;
+  zones: MeasuredZone[];
+  hit: MeasuredZone | null;
+  x: number;
+  y: number;
+  measure: () => MeasuredZone[];
+}

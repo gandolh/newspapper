@@ -16,8 +16,10 @@ import {
 } from "../editor/paths.js";
 import { BlockToolbar } from "./BlockToolbar.js";
 import { applyDrop } from "./drop.js";
-import { zoneAt, type DragPayload, type MeasuredZone } from "./dragTypes.js";
+import { zoneAt, type DragPayload, type DragSession, type MeasuredZone } from "./dragTypes.js";
 import { DropMark } from "./DropMark.js";
+import { FieldMark } from "./FieldMark.js";
+import { FIELD_LABELS, typing, useTextEdit } from "./useTextEdit.js";
 import { insertionPoint, PALETTE_NAMES } from "./insertion.js";
 import { measureZones, stampedOffsets } from "./measure.js";
 import { PalettePane } from "./PalettePane.js";
@@ -36,20 +38,7 @@ export interface LayoutEditorProps {
   onSlideChange: (index: number) => void;
   requestImage: () => Promise<string | null>;
   onClose: () => void;
-}
-
-interface DragSession {
-  payload: DragPayload;
-  zones: MeasuredZone[];
-  hit: MeasuredZone | null;
-  x: number;
-  y: number;
-  measure: () => MeasuredZone[];
-}
-
-function typing(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+  editOnOpen?: boolean;
 }
 
 export function LayoutEditor({
@@ -63,6 +52,7 @@ export function LayoutEditor({
   onSlideChange,
   requestImage,
   onClose,
+  editOnOpen = false,
 }: LayoutEditorProps) {
   const [scale, setScale] = useState<number>(SCALES[SCALES.length - 1]);
   const [stage, setStage] = useState<HTMLElement | null>(null);
@@ -225,9 +215,20 @@ export function LayoutEditor({
     return out;
   }, [doc, slidePath, selection, broken]);
 
+  const text = useTextEdit({ doc, broken, open, openEditing: editOnOpen, selection, stage, sourceRef, onChange });
+  const { editing, beginEdit, cancelEdit } = text;
+
   const gestures = useMemo<NodeGestures>(
     () => ({
       onSelect: (offset) => onChange(sourceRef.current, elementPathAtOffset(doc, offset)),
+      onOpen: (offset) => {
+        if (broken) return;
+        const path = elementPathAtOffset(doc, offset);
+        if (!path) return;
+        onChange(sourceRef.current, path);
+        beginEdit(path);
+      },
+      editing: text.gesture,
       drag: broken
         ? undefined
         : {
@@ -240,7 +241,7 @@ export function LayoutEditor({
             onEnd: endDrag,
           },
     }),
-    [doc, broken, onChange, beginDrag, moveDrag, endDrag],
+    [doc, broken, onChange, beginDrag, moveDrag, endDrag, beginEdit, text.gesture],
   );
 
   const removeBlock = useCallback(() => {
@@ -256,6 +257,7 @@ export function LayoutEditor({
   const goTo = (next: number): void => {
     const path = paths[next];
     if (!path) return;
+    cancelEdit();
     onSlideChange(next);
     onChange(sourceRef.current, path);
   };
@@ -263,6 +265,7 @@ export function LayoutEditor({
   const close = (): void => {
     if (imagePending) return;
     stopDrag();
+    cancelEdit();
     onClose();
   };
 
@@ -361,7 +364,16 @@ export function LayoutEditor({
                 nodes={nodesRef}
               />
               <DropMark zone={drag ? active : null} />
-              {block && selectedOffset !== null && !drag && (
+              {editing?.field && (
+                <FieldMark
+                  frame={frameRef}
+                  nodes={nodesRef}
+                  offset={editing.offset}
+                  label={FIELD_LABELS[editing.field] ?? editing.field}
+                  layout={[slide, scale]}
+                />
+              )}
+              {block && selectedOffset !== null && !drag && !editing && (
                 <BlockToolbar
                   frame={frameRef}
                   nodes={nodesRef}
