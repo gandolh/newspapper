@@ -58,8 +58,10 @@ The pages, read on 2026-12-03 against Claude Code 2.1.328; every flag is also in
 
 - `--output-format json` prints one object with `result` (headless page, "Get structured output"). `subtype` and
   `is_error` come from the Agent SDK's result type, so the CLI prints `subtype` when present and requires neither.
-- `--tools ""` turns every built-in tool off, but not MCP tools (CLI reference). `--strict-mcp-config` with no
-  `--mcp-config` loads no MCP servers.
+- `--tools ""` turns every built-in tool off, but not MCP tools (CLI reference). `--strict-mcp-config` skips the MCP
+  servers configured in `.mcp.json`, `~/.claude.json` or a plugin and loads only those passed with `--mcp-config`,
+  which is none here, and safe mode lists MCP servers among what it turns off. No page says whether the claude.ai
+  connectors count as either.
 - `--no-session-persistence` saves nothing to the session list; `--disable-slash-commands` loads no skills or commands
   (CLI reference).
 - **`--safe-mode` keeps the owner's user-level setup out.** The CLI reference says it starts "with your

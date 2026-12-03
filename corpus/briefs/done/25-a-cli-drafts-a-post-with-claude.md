@@ -159,3 +159,54 @@ All settled. None of them is open.
 - Controller's calls (owner may overrule): `claude -p` rather than the Agent SDK; three attempts; a draft that still
   has lint errors after the last attempt is written anyway for fixing in the editor; drafts go to a gitignored
   `drafts/` folder.
+
+## Outcome (2026-12-03)
+
+Built in a65967b (the `cli/` workspace, its gates and the `claude-print/` runner), 21dad62 (`prompt.ts`), 5775ff1
+(`generate.ts`, `config.ts`, the two `generate` scripts, `/drafts/`), 681b3d2 (`CLAUDE.md`, the README, the
+walkthrough and the wiki) and aff89a4 (a real-folder test of the draft writer). On the board as Ready for test: only
+the owner's run reaches Claude. The full write-up is [cli.md](../../wiki/cli.md).
+
+- **Step 1.** Every flag in Decisions is in `claude --help` 2.1.328 and on the CLI reference page (read 2026-12-03),
+  with the headless, authentication, settings and hooks pages; none is gone. The switch for the owner's user-level
+  hooks, plugins and `CLAUDE.md` is `--safe-mode` (`cli/src/claude-print/index.ts:37`). The page that says so is the
+  CLI reference's `--safe-mode` row: "Authentication, model selection, built-in tools, and permissions work normally,
+  which differs from `--bare`". The debug-your-config page, "Test against a clean configuration", lists what it turns
+  off (`CLAUDE.md`, skills, plugins, hooks, MCP servers, auto memory). It is neither of this brief's two examples:
+  `--setting-sources project` drops user settings, the user `CLAUDE.md` and synced plugins (the Agent SDK's
+  `settingSources` page, the plugins page), but no page says the login survives it, and auto memory sits outside it;
+  `--settings '{"disableAllHooks": true}'` (hooks page) stops hooks only. The headless page also says `--bare` "will
+  become the default for `-p` in a future release"; cli.md says what that would look like.
+- **Step 2.** `npm test -- cli/` with `cli/src/deliberately-failing.test.ts` exited 1 and named that file; the test was
+  then removed. `knip.config.js` needed no change: knip finds the workspace from the root `workspaces` and reported a
+  stray file put in `cli/src`. `tsc -p cli --listFilesOnly` lists the sources and the tests.
+- **Steps 3 and 4.** 44 tests: `prompt.test.ts` 9, `generate.test.ts` 24, `claude-print/index.test.ts` 11. Every case
+  step 4 lists has one, plus the real spawn wrapper against `node` (stdin, an empty argument kept, the cwd, a broken
+  pipe) and a missing command, and the real writer refusing to overwrite.
+- **Acceptance.** Outside the tests (`--exclude='*.test.ts'`), `grep -rn "ANTHROPIC_API_KEY" cli/src` finds only
+  `cli/src/claude-print/index.ts:80`, the line that removes it, and `grep -rn "\-\-bare" cli/src` finds nothing.
+  `git check-ignore drafts/x.wzd` prints the path; `infrastructure/Dockerfile` is unchanged. `npm run check` exited 0
+  after the last code change (1159 tests); `bash corpus/lint.sh` exits 0. `npm run generate` with `--slides 99` and
+  with a missing `--from` file exit 2 before any child process, so the arguments reach the workspace script.
+- **Not run.** No real Claude call and no `claude auth status` (the owner's run; quota and account details). No image
+  build (local Docker gives an I/O error); the lockfile now names `cli` the way it names `docs`, which the Dockerfile
+  does not copy either. No docs site build. `cli.md` is not in the docs sidebar, like `ai-tells.md` and `image.md`.
+
+Deviations:
+
+- `--safe-mode` in place of the brief's two candidates, for the reason above (`cli/src/claude-print/index.ts:37`).
+- The runner sits in `cli/src/claude-print/index.ts`, a folder the brief's file list does not name, for the library
+  note. `cli/src/config.ts:7` is the one reader of `process.env`, so `eslint.config.js` needed no change.
+- Three prompt lines are not from the catalogue: use only the facts given (`cli/src/prompt.ts:106`), leave out
+  `<Image>`, since the linter passes a made-up `src` (`cli/src/prompt.ts:135`), and today's date in the request, for
+  `<date>` (`cli/src/prompt.ts:149`).
+- Behaviour the brief leaves open: exit 2 for a usage mistake or an unreadable `--from` file
+  (`cli/src/generate.ts:285`, `:299`) and for an auth status other than 0 or 1 (`:205`); `--tries` capped at 10
+  (`:21`); a draft over 256 KB is refused, exit 1 (`:19`), to match Import .wzd.
+- Pages outside Files you OWN: the new [cli.md](../../wiki/cli.md); `decisions.md` and `architecture.md` sat at the
+  200-line cap, so the superseded single-account entry moved to `decisions-accounts.md` and the proof-sheet paragraph
+  to `chrome.md`; `corpus/index.md` regenerated. `CLAUDE.md` also gained the `generate` command and `cli` in its
+  check, test, ESM and Tests lines, and the README a `cli/` row in its layout table.
+
+Owner steps: from the repo root, signed in to Claude Code, `npm run generate -- "Sample City's trams will run all night
+from January" --slides 4`, then Posts, Import .wzd, and the printed file. It spends subscription quota. No deploy.
