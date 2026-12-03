@@ -33,27 +33,36 @@ test.describe("focus ring", () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await open(page, screen);
       const bare: string[] = [];
+      const escaped: string[] = [];
       let stops = 0;
       let wrapped = false;
       for (let i = 0; i < 80; i += 1) {
         await page.keyboard.press("Tab");
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
         const stop = await page.evaluate(() => {
-          const el = document.activeElement;
-          if (!el || el === document.body || el.hasAttribute("data-floor-stop")) return null;
+          const el = document.activeElement ?? document.body;
+          const label = `${el.tagName.toLowerCase()} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 24) ?? ""}`;
+          const dialog = document.querySelector("[role='dialog']");
+          if (dialog && !dialog.contains(el)) return { escaped: label };
+          if (el === document.body || el.hasAttribute("data-floor-stop")) return null;
           el.setAttribute("data-floor-stop", "");
           const cs = getComputedStyle(el);
           const ring =
             cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2 && cs.outlineColor !== "rgba(0, 0, 0, 0)";
-          const label = `${el.tagName.toLowerCase()} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 24) ?? ""}`;
           return { ring, label };
         });
         if (stop === null) {
           wrapped = true;
           break;
         }
+        if ("escaped" in stop) {
+          escaped.push(stop.escaped);
+          break;
+        }
         stops += 1;
         if (!stop.ring) bare.push(stop.label);
       }
+      expect(escaped).toEqual([]);
       expect(wrapped).toBe(true);
       expect(stops).toBeGreaterThan(1);
       expect(bare).toEqual([]);
