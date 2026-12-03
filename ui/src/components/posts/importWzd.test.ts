@@ -28,7 +28,7 @@ describe("importWzd", () => {
 
   it("still posts a file with lint errors", async () => {
     const { deps, createPost } = depsOf();
-    const source = "<body><Slide><Heading bogus=\"1\">Hi</Heading></Slide></body>";
+    const source = '<body><Slide><Heading bogus="1">Hi</Heading></Slide></body>';
     expect(await importWzd(fileOf("lint.wzd", source), deps)).toEqual({ ok: true, id: 7 });
     expect(createPost).toHaveBeenCalledTimes(1);
   });
