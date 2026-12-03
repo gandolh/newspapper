@@ -55,7 +55,7 @@ test.describe("focus ring", () => {
           wrapped = true;
           break;
         }
-        if ("escaped" in stop) {
+        if (stop.escaped !== undefined) {
           escaped.push(stop.escaped);
           break;
         }
