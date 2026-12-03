@@ -93,3 +93,14 @@ All settled. None of them is open.
 - Settled from the code: `.wzd` only, because it is already the post's stored form; no JSON.
 - Controller's calls (owner may overrule): files with lint errors are imported and open with their findings; several
   files import in one go.
+
+## Outcome (2026-12-03)
+
+Built in 7a72697 (the button, the hidden input, `importWzd.ts`, the `upload` icon, seven tests) and 4603ffe (Prettier on the test).
+
+- `importWzd(file, deps)` returns `{ ok, id }` or `{ ok: false, message }`; it never throws. A failed API call is reported as a refusal too ("could not be saved").
+- Step 2's tests pass (7 in `importWzd.test.ts`). Step 4 done by hand on a scratch API and dev server with a scratch account and database: the first sample saved as `sample.wzd` opened in the editor at `/?post=1` and drew on the stage; a text file showed the "no `<body>`" toast and posted nothing.
+- `floor -g posts` passed (7 tests); `npm run check` exited 0 (typecheck, lint, format:check, conventions, test:gate).
+- Shots (outside the repo, in the builder's scratch folder `newspapper-24/`): before in `before/`, after in `after/`, for example `before/posts-light-1280.png` against `after/posts-light-1280.png` and `before/posts-dark-390.png` against `after/posts-dark-390.png`. On a phone the two buttons share one row.
+- The e2e Floor and `shots.spec.ts` needed no change.
+- Owner step: `node cli.ts newspapper server` from vps-deploy.

@@ -37,6 +37,8 @@ A document has two top-level elements, and casing carries the meaning. Lowercase
 
 Each `<Slide>` is one image. Type it, or double-click a slide (or pick Edit layout in its menu) to open the layout editor, where you drag components from the palette onto the slide; the palette writes through the formatter, so the source reads as if a person typed it. Click anything on the stage to select it and change its props, or click a slide's label to select it. Each slide has a menu to move it left or right, add one after it or delete it. Props choose from named scales (`size`, `align`, `emphasis`) and there is no raw CSS field, on purpose, so a post stays inside its theme. The linter flags an unknown component, a bad prop value or a missing title as you type. Saving is automatic.
 
+To start from a file instead, press Import .wzd on the Posts page and pick one or more `.wzd` documents. Each becomes a new post in the default theme, with its source formatted; one file opens in the editor, several stay on Posts. A file over 256 KB, a file that is not UTF-8 text and a file with no `<body>` are refused with the reason. A file that has lint findings is still imported, and the editor lists them.
+
 ![Selecting the heading in the source pane and typing "Trams run all night": the working slide and its thumbnail redraw word by word, then slides 2 and 3 are picked from the strip and their markup is marked in the source](images/editing.gif)
 
 ## 2. Add pictures, if you want any
