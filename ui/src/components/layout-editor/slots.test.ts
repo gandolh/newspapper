@@ -131,6 +131,28 @@ describe("dropZones", () => {
     }
   });
 
+  const FULL_ROW = page(
+    "    <Heading>H</Heading>\n    <Row>\n      <Text>A</Text>\n      <Text>B</Text>\n      <Stack>\n        <Text>C</Text>\n      </Stack>\n    </Row>",
+  );
+  const ROW = [...SLIDE, 1];
+
+  it("lets a cell move to a new place inside its own full Row", () => {
+    const zones = zonesFor(FULL_ROW, { component: "Text", path: [...ROW, 0] });
+    expect(on(zones, [...ROW, 1])).toEqual(["bottom:Stack", "left:before", "right:after", "top:Stack"]);
+    expect(on(zones, [...ROW, 2])).toEqual(["bottom:Stack", "left:before", "right:after", "top:Stack"]);
+    expect(on(zones, [...ROW, 0])).toEqual(["all:held"]);
+  });
+
+  it("keeps a full Row closed to a block from outside it, from the palette or from deeper inside it", () => {
+    const fromOutside = zonesFor(FULL_ROW, { component: "Heading", path: [...SLIDE, 0] });
+    const fromPalette = zonesFor(FULL_ROW, { component: "Text", path: null });
+    const fromInside = zonesFor(FULL_ROW, { component: "Text", path: [...ROW, 2, 0] });
+    for (const zones of [fromOutside, fromPalette]) {
+      for (const cell of [0, 1, 2]) expect(on(zones, [...ROW, cell])).toEqual(["bottom:Stack", "top:Stack"]);
+    }
+    for (const cell of [0, 1]) expect(on(fromInside, [...ROW, cell])).toEqual(["bottom:Stack", "top:Stack"]);
+  });
+
   it("gives a dragged Item only the before and after halves of list items", () => {
     const zones = zonesFor(
       page("    <Heading>A</Heading>\n    <List>\n      <Item>One</Item>\n      <Item>Two</Item>\n    </List>"),

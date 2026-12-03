@@ -119,12 +119,13 @@ function columnCount(el: WzdElement): number {
   return el.children.filter(isElement).length;
 }
 
-function insertZone(doc: WzdDocument, slot: SlotDescriptor): DropZone | null {
+function insertZone(doc: WzdDocument, slot: SlotDescriptor, own: WzdPath | null): DropZone | null {
   if (slot.side === "inside") return { slot, edge: "all", bands: null };
   if (slot.side === "held") return null;
   const parent = elementAtPath(doc, slot.parentPath);
   if (!parent) return null;
-  if (parent.type === "Row" && columnCount(parent) >= MAX_COLUMNS) return null;
+  const reorder = own !== null && samePath(own.slice(0, -1), slot.parentPath);
+  if (parent.type === "Row" && columnCount(parent) >= MAX_COLUMNS && !reorder) return null;
   return {
     slot,
     edge: insertEdge(parent.type, slot.side),
@@ -205,7 +206,7 @@ export function dropZones(
   };
 
   const inserts = slotsForSubtree(doc, rootPath, drag.component, rendered)
-    .map((slot) => insertZone(doc, slot))
+    .map((slot) => insertZone(doc, slot, own))
     .filter((zone): zone is DropZone => zone !== null);
   const wraps = wrapZones(doc, rootPath, drag.component, rendered);
   const out = [...inserts, ...wraps].filter((zone) => !onOwn(zone));

@@ -111,6 +111,21 @@ describe("applyDrop: a drop on a cell's top or bottom stacks it", () => {
   });
 });
 
+describe("applyDrop: a cell moves inside its own full Row", () => {
+  const FULL = page("<Row>\n  <Text>A</Text>\n  <Text>B</Text>\n  <Text>C</Text>\n</Row>");
+
+  it("right of the last cell moves the first cell to the end, and the Row keeps three columns", () => {
+    const result = dropMove(FULL, [...SLIDE, 0, 0], [...SLIDE, 0, 2], "right");
+    expect(result.source).toBe(page("<Row>\n  <Text>B</Text>\n  <Text>C</Text>\n  <Text>A</Text>\n</Row>"));
+    expect(result.select).toEqual([...SLIDE, 0, 2]);
+    expectCanonical(result, "Text");
+  });
+
+  it("offers no side insert to a new block", () => {
+    expect(() => dropNew(FULL, "Text", [...SLIDE, 0, 2], "right")).toThrow("no right zone");
+  });
+});
+
 describe("applyDrop: a container emptied by a move tidies up", () => {
   const OUT = (row: string) => page(`<Heading>Top</Heading>\n${row}`);
 
