@@ -3,5 +3,8 @@
   "version": "3.0.0",
   "description": "A local CLI that drafts a .wzd post with Claude, through the owner's Claude Code login.",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@newspapper/core": "*"
+  }
 }
