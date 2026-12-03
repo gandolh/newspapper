@@ -21,8 +21,10 @@ export function BlockToolbar({ frame, nodes, offset, layout, onDuplicate, onDele
     if (!bar || !origin || !block) return;
     const at = origin.getBoundingClientRect();
     const rect = block.getBoundingClientRect();
+    const room = rect.top - (origin.parentElement?.getBoundingClientRect().top ?? at.top);
+    const above = room >= bar.offsetHeight;
     bar.style.left = `${rect.right - at.left}px`;
-    bar.style.top = `${Math.max(rect.top - at.top, bar.offsetHeight)}px`;
+    bar.style.top = `${above ? rect.top - at.top : rect.bottom - at.top + bar.offsetHeight + 6}px`;
     bar.style.visibility = "visible";
   }, [frame, nodes, offset, layout]);
 

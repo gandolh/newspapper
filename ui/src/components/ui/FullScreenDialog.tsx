@@ -37,7 +37,7 @@ export function FullScreenDialog({
       <Dialog.Portal>
         <Dialog.Popup
           ref={popupRef}
-          className="fixed inset-0 z-dialog flex flex-col bg-board outline-none"
+          className="fixed inset-0 z-overlay flex flex-col bg-board outline-none"
           initialFocus={() =>
             popupRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? popupRef.current ?? true
           }
