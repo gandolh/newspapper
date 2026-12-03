@@ -1,8 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle, stubApi } from "./fixtures";
 
+async function openLayout(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Slide 1 actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit layout" }).click();
+  await page.getByRole("dialog").waitFor();
+}
+
 const SCREENS = [
   { name: "editor", path: "/?post=1" },
+  { name: "editor-layout", path: "/?post=1", prepare: openLayout },
   { name: "posts", path: "/posts" },
   { name: "reader", path: "/reader" },
   { name: "settings", path: "/settings" },
@@ -13,6 +20,10 @@ async function open(page: Page, screen: (typeof SCREENS)[number]) {
   const stub = await stubApi(page, { signedOut: "signedOut" in screen });
   await page.goto(screen.path);
   await settle(page);
+  if ("prepare" in screen) {
+    await screen.prepare(page);
+    await settle(page);
+  }
   return stub;
 }
 
@@ -28,7 +39,8 @@ test.describe("focus ring", () => {
         await page.keyboard.press("Tab");
         const stop = await page.evaluate(() => {
           const el = document.activeElement;
-          if (!el || el === document.body) return null;
+          if (!el || el === document.body || el.hasAttribute("data-floor-stop")) return null;
+          el.setAttribute("data-floor-stop", "");
           const cs = getComputedStyle(el);
           const ring =
             cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2 && cs.outlineColor !== "rgba(0, 0, 0, 0)";
@@ -80,11 +92,16 @@ test.describe("narrow widths", () => {
       test(`${screen.name} at ${width}: no sideways overflow`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await open(page, screen);
-        const widths = await page.evaluate(() => ({
-          scroll: document.documentElement.scrollWidth,
-          inner: window.innerWidth,
-        }));
+        const widths = await page.evaluate(() => {
+          const dialog = document.querySelector<HTMLElement>("[role='dialog']");
+          return {
+            scroll: document.documentElement.scrollWidth,
+            inner: window.innerWidth,
+            dialog: dialog ? dialog.scrollWidth - dialog.clientWidth : 0,
+          };
+        });
         expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+        expect(widths.dialog).toBeLessThanOrEqual(0);
       });
     }
   }
@@ -98,7 +115,9 @@ test.describe("the palette", () => {
     await settle(page);
     const galley = page.getByRole("textbox", { name: "Wizard markup" });
     const before = (await galley.inputValue()).split("<Kicker>").length;
+    await openLayout(page);
     await page.getByRole("button", { name: "Kicker", exact: true }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
     await expect.poll(async () => (await galley.inputValue()).split("<Kicker>").length).toBe(before + 1);
   });
 });
@@ -112,7 +131,7 @@ test.describe("the Light / Dark / System switch", () => {
   });
 
   test("Dark, System and Light in Settings change the board and persist", async ({ page }) => {
-    await open(page, SCREENS[3]);
+    await open(page, SCREENS[4]);
     const board = (): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const group = page.getByRole("radiogroup", { name: "Appearance" });
     await group.getByRole("radio", { name: "Dark" }).click();

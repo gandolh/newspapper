@@ -22,6 +22,12 @@ async function openRail(page: Page): Promise<void> {
   if (await back.isVisible()) await back.click();
 }
 
+async function openLayout(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Slide 1 actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit layout" }).click();
+  await page.getByRole("dialog").waitFor();
+}
+
 export const SCREENS: Screen[] = [
   { name: "editor", path: "/?post=1" },
   {
@@ -64,12 +70,21 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "editor-layout",
+    path: "/?post=1",
+    prepare: async (page) => {
+      await openLayout(page);
+      await page.getByRole("dialog").getByText("Trams run all night").click();
+    },
+  },
+  {
     name: "editor-image-picker",
     path: "/?post=1",
     widths: [1280],
     prepare: async (page) => {
+      await openLayout(page);
       await page.getByRole("button", { name: "Image", exact: true }).click();
-      await page.getByRole("dialog").waitFor();
+      await page.getByRole("dialog", { name: "Choose an image" }).waitFor();
     },
   },
   { name: "posts", path: "/posts" },
