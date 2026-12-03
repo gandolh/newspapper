@@ -4,7 +4,13 @@
   "description": "A local CLI that drafts a .wzd post with Claude, through the owner's Claude Code login.",
   "private": true,
   "type": "module",
+  "scripts": {
+    "generate": "tsx src/generate.ts"
+  },
   "dependencies": {
     "@newspapper/core": "*"
+  },
+  "devDependencies": {
+    "tsx": "4.22.1"
   }
 }

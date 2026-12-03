@@ -15,6 +15,7 @@
     "dev": "concurrently --kill-others-on-fail \"npm run dev --workspace=api\" \"npm run dev --workspace=ui\"",
     "build": "npm run format:check && npm run build --workspace=core && npm run build --workspace=api && npm run typecheck --workspace=ui && npm run build --workspace=ui",
     "test": "vitest run",
+    "generate": "npm run generate --workspace=@newspapper/cli --",
     "gate": "npm run check && npm run build && bash corpus/lint.sh",
     "lint": "eslint .",
     "house-style:sync": "node vendor/house-style/bin/sync.mjs",

@@ -12,7 +12,7 @@ import {
   type WzdPropSpec,
 } from "@newspapper/core/wizard";
 
-export const EXAMPLE_SAMPLE = "full head";
+const EXAMPLE_SAMPLE = "full head";
 
 const SOURCE_START = "=== SOURCE TEXT START ===";
 const SOURCE_END = "=== SOURCE TEXT END ===";
@@ -160,7 +160,7 @@ export function firstRequest(request: DraftRequest): string {
   return lines.join("\n");
 }
 
-export function findingLine(finding: WzdDiagnostic): string {
+function findingLine(finding: WzdDiagnostic): string {
   return `${finding.loc.start.line}:${finding.loc.start.column} ${finding.code} ${finding.message}`;
 }
 

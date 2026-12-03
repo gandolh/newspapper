@@ -4,6 +4,7 @@ data/*
 !data/sources.json
 output/
 /uploads/
+/drafts/
 *.log
 .DS_Store
 .vscode/
