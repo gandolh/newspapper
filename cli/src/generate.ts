@@ -252,7 +252,7 @@ export async function generate(request: GenerateRequest, deps: GenerateDeps): Pr
   return 1;
 }
 
-async function writeNewFile(path: string, text: string): Promise<boolean> {
+export async function writeNewFile(path: string, text: string): Promise<boolean> {
   await mkdir(dirname(path), { recursive: true });
   try {
     await writeFile(path, text, { encoding: "utf8", flag: "wx" });

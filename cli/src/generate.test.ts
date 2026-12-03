@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import {
   parseArguments,
   slugOf,
   unfence,
+  writeNewFile,
   type GenerateDeps,
   type GenerateRequest,
 } from "./generate.js";
@@ -269,5 +271,19 @@ describe("unfence and slugOf", () => {
     expect(slugOf("Șapte linii, în fiecare noapte!")).toBe("sapte-linii-in-fiecare-noapte");
     expect(slugOf("")).toBe("draft");
     expect(slugOf("x".repeat(100))).toHaveLength(60);
+  });
+});
+
+describe("writeNewFile", () => {
+  it("makes the folder, writes UTF-8, and refuses to overwrite an existing file", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "newspapper-cli-test-"));
+    try {
+      const path = join(dir, "drafts", "2026-12-03-post.wzd");
+      expect(await writeNewFile(path, "Șapte linii\n")).toBe(true);
+      expect(await writeNewFile(path, "replacement\n")).toBe(false);
+      expect(readFileSync(path, "utf8")).toBe("Șapte linii\n");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
