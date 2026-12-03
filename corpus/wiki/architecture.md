@@ -1,6 +1,6 @@
 ---
 summary: How the three npm workspaces fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (single-flight, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
-updated: 2026-11-11
+updated: 2026-12-03
 ---
 
 # Architecture
@@ -119,10 +119,19 @@ all.
 Interactive UI is built from the `components/ui/` primitive library, which wraps
 `@base-ui/react`. Conventions and the mark set: [chrome.md](./chrome.md).
 
+The layout editor, `components/layout-editor/` (brief 22, 2026-12-03), is a folder
+shaped like a library: one entry, `index.ts`, exports `LayoutEditor` and its props,
+and every datum comes in through props. Its modules import only React,
+`@use-gesture/react`, core's `wizard` and `templates`, the `components/ui/`
+primitives, `lib/cn.ts`, the slide renderer in `editor/preview/` and
+`editor/edits.ts` + `paths.ts`; nothing outside imports past `index.ts`. Two rules in
+`.dependency-cruiser.cjs` hold both sides (its tests are exempt and use the app's
+fixtures). Extracting it means moving the renderer and the two edit modules with it.
+
 ## How a post flows
 
 ```
-write .wzd in the editor  (source pane · live preview · inspector · palette)
+write .wzd in the editor  (source pane · live preview · inspector · layout editor)
   → parse + lint + compile, in the browser, on every keystroke (forgiving path)
   → POST/PUT /api/posts { markup, theme }   — debounced autosave
         server derives title / description / keywords from <head>

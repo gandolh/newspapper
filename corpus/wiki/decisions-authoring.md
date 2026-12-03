@@ -1,6 +1,6 @@
 ---
 summary: The locked calls about how a post is written — the .wzd document, semantic token-only components, flow layout, the markup as source of truth, formatting and linting it like JSX, and the editor's data model.
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Decisions — authoring
@@ -43,7 +43,7 @@ its neighbours instead of pushing them, so one long headline silently destroys a
 slide. Puck's data model carries no positioning either, for the same reason.
 
 ## A drop splits along the flow
-Decided 2026-12-02 (brief 21). A dragged block lands next to the block under the pointer, never at a position. Along the parent's flow it inserts: top and bottom in a `Slide` or `Stack`, left and right in a `Row`. Across the flow it wraps. A side drop in a column replaces the block with a `<Row>` of the two, and a top or bottom drop on a `Row` cell replaces the cell with a `<Stack>`. A `Row` with three cells offers no side inserts, because a fourth column is under 300px on a 1080px slide; the linter still accepts one typed by hand. A move tidies the propless `Row` or `Stack` it left. A last child takes its place, and an empty one goes. A container with a prop stays, since the prop is the author's. It is the drop model of Notion's blocks, Gutenberg's columns and VS Code's editor split. Rejected: drops only between siblings, which made a person type a `<Row>` before a second column could exist.
+Decided 2026-12-02 (brief 21). A dragged block lands next to the block under the pointer, never at a position. Along the parent's flow it inserts: top and bottom in a `Slide` or `Stack`, left and right in a `Row`. Across the flow it wraps. A side drop in a column replaces the block with a `<Row>` of the two, and a top or bottom drop on a `Row` cell replaces the cell with a `<Stack>`. A `Row` with three cells offers no side inserts, because a fourth column is under 300px on a 1080px slide; the linter still accepts one typed by hand. A cell moving within its own full `Row` still takes the side inserts between its siblings, since a move adds no column (the controller's answer of 2026-12-02 to ticket 21's question, built in brief 22). A move tidies the propless `Row` or `Stack` it left. A last child takes its place, and an empty one goes. A container with a prop stays, since the prop is the author's. It is the drop model of Notion's blocks, Gutenberg's columns and VS Code's editor split. Rejected: drops only between siblings, which made a person type a `<Row>` before a second column could exist.
 
 ## The markup is the source of truth
 _2026-08-27_ — A post is stored as its `.wzd` text. The compiled tree is derived

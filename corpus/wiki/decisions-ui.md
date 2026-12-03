@@ -1,6 +1,6 @@
 ---
 summary: The UI's styling calls - Tailwind 4 over Base UI (what was rejected, the closed theme, no Preflight, the root size on body, breakpoints, feed HTML as one named block) and the Light / Dark / System switch (kept on the device, light on a first visit, the slide canvas never follows).
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 # Decisions - UI styling
@@ -70,3 +70,16 @@ Also decided: the palette groups collapse (Content open; the other three collaps
 chip), and **the open state is remembered**, in `localStorage` (`newspapper-palette-open`), as the operator left it.
 The focus ring stays `process-blue` (the comps' graphite ring was not carried: it is the app's existing ring, 6.84:1 on
 paper). The chrome's red is `grease` alone: Delete, errors and alerts.
+
+## Drag lives in the editor view
+
+Asked by the owner on 2026-12-02 ("a dedicated editor view, like a modal view where the canvas is the main focus,
+enlarged"), built 2026-12-03 (brief 22). Every drag, and the palette with it, moved off the main screen into a
+full-screen dialog that shows one slide at ½. On the main stage a click selects and a double-click (or the slide
+menu's Edit layout) opens the view on that slide. The right column holds the inspector alone. Why: at the stage's ¼ a
+block is too small to aim a side drop at, and the palette card crowded the busiest screen. The view is
+`ui/src/components/layout-editor/`, held behind its `index.ts` by two dependency-cruiser rules, so it can leave the app
+as a package later. Rejected: a palette and drag on both screens (two places to keep in step), and props in the view
+(the inspector already edits them). The palette's own rulings above (collapsed groups of working words, the open state
+remembered) moved with it unchanged. The owner may overrule the controller's calls: no undo, props in the inspector.
+
