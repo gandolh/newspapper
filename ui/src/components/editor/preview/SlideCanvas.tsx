@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TNode, Theme } from "@newspapper/core/templates";
 import { TNodeView, type NodeGestures } from "./TNodeView.js";
-import type { DropEdge, DropZone, ZoneEdge } from "./slots.js";
-import { zoneKey, type MeasuredZone, type ZoneRect } from "../dragTypes.js";
+import {
+  zoneKey,
+  type DropEdge,
+  type DropZone,
+  type MeasuredZone,
+  type ZoneEdge,
+  type ZoneRect,
+} from "../../layout-editor";
 import { cn } from "../../../lib/cn";
 
 export const SLIDE_SIZE = 1080;

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { parse, walk, isElement } from "@newspapper/core/wizard";
 import { blockPathOf, canContain, dropZones, slotsForSubtree, type DragSubject, type DropZone } from "./slots.js";
-import { slidePaths } from "../paths.js";
-import { starterDocument } from "../starter.js";
+import { slidePaths } from "../editor/paths.js";
+import { starterDocument } from "../editor/starter.js";
 
 const SOURCE = starterDocument("2026-08-31");
 const DOC = parse(SOURCE).doc;

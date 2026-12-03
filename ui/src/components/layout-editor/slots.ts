@@ -1,5 +1,5 @@
 import { getComponentSpec, isElement, type WzdDocument, type WzdElement } from "@newspapper/core/wizard";
-import { elementAtPath, isAncestorPath, samePath, type WzdPath } from "../paths.js";
+import { elementAtPath, isAncestorPath, samePath, type WzdPath } from "../editor/paths.js";
 
 export type Wrapper = "Row" | "Stack";
 

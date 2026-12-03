@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { edgeAt, zoneAt, zoneKey, type MeasuredZone } from "./dragTypes.js";
-import type { SlotDescriptor } from "./preview/slots.js";
+import type { SlotDescriptor } from "./slots.js";
 
 function slot(depth: number, index = 0): SlotDescriptor {
   return {

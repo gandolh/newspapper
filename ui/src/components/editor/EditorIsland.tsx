@@ -8,14 +8,19 @@ import { SourcePane } from "./SourcePane.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { InspectorPane } from "./InspectorPane.js";
 import { PostDetails } from "./PostDetails.js";
-import { PalettePane } from "./PalettePane.js";
 import { Splitter } from "./Splitter.js";
 import { ImagePicker } from "./ImagePicker.js";
 import { compileTraced } from "./preview/compileTraced.js";
-import { canContain, type SlotDescriptor } from "./preview/slots.js";
-import { zoneAt, type DragPayload, type MeasuredZone } from "./dragTypes.js";
 import {
   applyDrop,
+  canContain,
+  PalettePane,
+  zoneAt,
+  type DragPayload,
+  type MeasuredZone,
+  type SlotDescriptor,
+} from "../layout-editor";
+import {
   duplicateNode,
   insertComponent,
   nudgeNode,

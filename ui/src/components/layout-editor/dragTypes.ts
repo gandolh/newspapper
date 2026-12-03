@@ -1,5 +1,5 @@
-import type { DropEdge, SlotDescriptor, ZoneBands, ZoneEdge } from "./preview/slots.js";
-import type { WzdPath } from "./paths.js";
+import type { DropEdge, SlotDescriptor, ZoneBands, ZoneEdge } from "./slots.js";
+import type { WzdPath } from "../editor/paths.js";
 
 export type DragPayload = { kind: "new"; component: string } | { kind: "move"; path: WzdPath; component: string };
 
