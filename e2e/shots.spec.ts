@@ -78,6 +78,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "editor-layout-editing",
+    path: "/?post=1",
+    prepare: async (page) => {
+      await openLayout(page);
+      await page.getByRole("dialog").getByText("Trams run all night").dblclick();
+      await page.locator("[data-wzd-editing]").waitFor();
+    },
+  },
+  {
     name: "editor-image-picker",
     path: "/?post=1",
     widths: [1280],
