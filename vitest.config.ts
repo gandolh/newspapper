@@ -9,6 +9,6 @@ export default defineConfig({
   },
   test: {
     css: { include: [/\.css\?inline$/] },
-    include: ["core/**/*.test.{ts,tsx}", "api/**/*.test.{ts,tsx}", "ui/**/*.test.{ts,tsx}"],
+    include: ["core/**/*.test.{ts,tsx}", "api/**/*.test.{ts,tsx}", "ui/**/*.test.{ts,tsx}", "cli/**/*.test.{ts,tsx}"],
   },
 });
