@@ -4,9 +4,7 @@ import type { TNode, Theme } from "@newspapper/core/templates";
 import { CropMarks, Icon, Menu, MenuItem, Mark, RegisterTargets } from "../ui";
 import { SlideCanvas } from "./preview/SlideCanvas.js";
 import type { NodeGestures } from "./preview/TNodeView.js";
-import { dropZones, type MeasuredZone } from "../layout-editor";
 import { collectStyleProblems } from "./preview/resolve.js";
-import { sourceOffsetOf } from "./preview/compileTraced.js";
 import { elementAtPath, slidePaths, type WzdPath } from "./paths.js";
 import { cn } from "../../lib/cn";
 import { compile, prefersReducedMotion } from "@/lib/motion";
@@ -14,18 +12,6 @@ import { compile, prefersReducedMotion } from "@/lib/motion";
 const FACTORS = [1 / 2, 1 / 4, 1 / 8] as const;
 const HEAD_GAP = 8;
 const DESKTOP_HEAD = 34;
-
-function stampedOffsets(slides: readonly TNode[]): Set<number> {
-  const out = new Set<number>();
-  const visit = (node: TNode): void => {
-    const at = sourceOffsetOf(node);
-    if (at !== null) out.add(at);
-    if (node.kind === "box") (node.children ?? []).forEach(visit);
-    if (node.kind === "repeat") node.children.forEach(visit);
-  };
-  slides.forEach(visit);
-  return out;
-}
 
 export interface PreviewPaneProps {
   doc: WzdDocument | null;
@@ -36,10 +22,7 @@ export interface PreviewPaneProps {
   selectedPath: WzdPath | null;
   onSelectPath: (path: WzdPath | null) => void;
   gestures: NodeGestures;
-  dragType: string | null;
-  dragPath?: WzdPath | null;
-  activeZoneKey: string | null;
-  onZonesMeasured: (slideKey: string, zones: MeasuredZone[]) => void;
+  onEditSlide: (index: number) => void;
   onAddSlide: (index: number) => void;
   onRemoveSlide: (path: WzdPath) => void;
   onNudgeSlide: (path: WzdPath, delta: -1 | 1) => void;
@@ -61,10 +44,7 @@ export function PreviewPane(props: PreviewPaneProps) {
     selectedPath,
     onSelectPath,
     gestures,
-    dragType,
-    dragPath = null,
-    activeZoneKey,
-    onZonesMeasured,
+    onEditSlide,
     onAddSlide,
     onRemoveSlide,
     onNudgeSlide,
@@ -86,7 +66,6 @@ export function PreviewPane(props: PreviewPaneProps) {
   }, [hasRow]);
 
   const paths = useMemo(() => (doc ? slidePaths(doc) : []), [doc]);
-  const rendered = useMemo(() => stampedOffsets(slides), [slides]);
   const problems = useMemo(() => (theme ? collectStyleProblems(slides, theme) : []), [slides, theme]);
 
   const current = selectedPath ? paths.findIndex((p) => startsWith(selectedPath, p)) : -1;
@@ -95,14 +74,6 @@ export function PreviewPane(props: PreviewPaneProps) {
     if (!doc || !selectedPath) return null;
     return elementAtPath(doc, selectedPath)?.loc.start.offset ?? null;
   }, [doc, selectedPath]);
-
-  const slots = useMemo(
-    () =>
-      paths.map((path) =>
-        doc ? dropZones(doc, path, dragType ? { component: dragType, path: dragPath } : null, rendered) : [],
-      ),
-    [doc, paths, dragType, dragPath, rendered],
-  );
 
   const slideEls = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(() => {
@@ -197,6 +168,7 @@ export function PreviewPane(props: PreviewPaneProps) {
                         </button>
                       }
                     >
+                      <MenuItem onClick={() => onEditSlide(i)}>Edit layout</MenuItem>
                       <MenuItem disabled={i === 0} onClick={() => path && onNudgeSlide(path, -1)}>
                         Move left
                       </MenuItem>
@@ -220,16 +192,11 @@ export function PreviewPane(props: PreviewPaneProps) {
                       <CropMarks />
                     </div>
                     <SlideCanvas
-                      slideKey={path ? path.join(".") : `slide-${i}`}
                       slide={slide}
                       theme={theme}
                       scale={scale}
                       selectedOffset={isCurrent ? selectedOffset : null}
                       gestures={gestures}
-                      dragActive={dragType !== null}
-                      activeZoneKey={activeZoneKey}
-                      slots={slots[i] ?? []}
-                      onZonesMeasured={onZonesMeasured}
                     />
                   </div>
                 </div>

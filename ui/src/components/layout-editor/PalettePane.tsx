@@ -89,7 +89,7 @@ function PaletteItem({
         type="button"
         disabled={disabled}
         className={cn(
-          "touch-none font-chrome text-graphite-soft",
+          "touch-none font-chrome text-graphite-soft phone:touch-pan-x",
           dragging ? "cursor-grabbing" : "cursor-grab",
           word
             ? "min-h-[28px] border-0 border-b border-transparent bg-transparent px-[4px] text-label leading-label font-semibold hover:border-b-field-edge hover:text-graphite phone:min-h-(--target) phone:px-snug"
@@ -149,7 +149,10 @@ export function PalettePane({
   }
 
   return (
-    <section aria-label="Palette" className="bg-paper px-card pt-tight pb-[6px] shadow-waxed">
+    <section
+      aria-label="Palette"
+      className="bg-paper px-card pt-tight pb-[6px] shadow-waxed phone:flex phone:w-max phone:items-start phone:gap-card phone:px-snug phone:pb-tight"
+    >
       {groups.map(([group, specs]) => {
         const expanded = open.has(group);
         const items = specs.map((spec) => (
@@ -182,16 +185,19 @@ export function PalettePane({
           </button>
         );
         return (
-          <div key={group} className="border-t border-hairline first:border-t-0">
+          <div
+            key={group}
+            className="border-t border-hairline first:border-t-0 phone:border-t-0 phone:border-l phone:pl-snug phone:first:border-l-0 phone:first:pl-0"
+          >
             {expanded ? (
               <>
                 {header}
-                <ul className="flex flex-wrap gap-[6px] pb-snug">{items}</ul>
+                <ul className="flex flex-wrap gap-[6px] pb-snug phone:flex-nowrap phone:pb-0">{items}</ul>
               </>
             ) : (
-              <div className="flex min-h-[32px] flex-wrap items-center phone:min-h-(--target)">
+              <div className="flex min-h-[32px] flex-wrap items-center phone:min-h-(--target) phone:flex-nowrap">
                 <div className="shrink-0 pr-[6px] [&>button]:w-auto">{header}</div>
-                <ul className="flex flex-wrap items-center">{items}</ul>
+                <ul className="flex flex-wrap items-center phone:flex-nowrap">{items}</ul>
               </div>
             )}
           </div>

@@ -1,15 +1,20 @@
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useDrag } from "@use-gesture/react";
 import type { TNode, Theme } from "@newspapper/core/templates";
 import { sourceOffsetOf, styleWithoutStamp } from "./compileTraced.js";
 import { childrenOf, resolveTolerant, toReactStyle } from "./resolve.js";
 import { cn } from "../../../lib/cn";
 
+export interface NodeDrag {
+  onStart: (offset: number) => void;
+  onMove: (x: number, y: number) => void;
+  onEnd: () => void;
+}
+
 export interface NodeGestures {
   onSelect: (offset: number) => void;
-  onDragStart: (offset: number) => void;
-  onDragMove: (x: number, y: number) => void;
-  onDragEnd: () => void;
+  onOpen?: (offset: number) => void;
+  drag?: NodeDrag;
 }
 
 export interface TNodeViewProps {
@@ -26,36 +31,49 @@ export function TNodeView(props: TNodeViewProps): ReactNode {
   const { css, problems } = resolveTolerant(styleWithoutStamp(node), theme);
   const selected = offset !== null && offset === selectedOffset;
 
+  const drag = gestures.drag;
+
   const bind = useDrag(
     (state) => {
-      if (offset === null) return;
+      if (offset === null || !drag) return;
       if (state.tap) {
         gestures.onSelect(offset);
         return;
       }
-      if (state.first) gestures.onDragStart(offset);
-      if (state.active) gestures.onDragMove(state.xy[0], state.xy[1]);
-      if (state.last) gestures.onDragEnd();
+      if (state.first) drag.onStart(offset);
+      if (state.active) drag.onMove(state.xy[0], state.xy[1]);
+      if (state.last) drag.onEnd();
     },
     { filterTaps: true, pointer: { keys: false } },
   );
 
   const className = cn(
     "-outline-offset-2",
-    offset !== null && "cursor-pointer touch-none hover:outline-1 hover:outline-graphite-tint hover:outline-dashed",
+    offset !== null && "cursor-pointer hover:outline-1 hover:outline-graphite-tint hover:outline-dashed",
+    offset !== null && drag && "touch-none",
     selected &&
       "shadow-lifted outline-2 outline-graphite outline-solid hover:outline-2 hover:outline-graphite hover:outline-solid",
     problems.length > 0 &&
       "bg-rubylith-wash outline-2 outline-rubylith outline-dashed hover:bg-rubylith-wash hover:outline-2 hover:outline-rubylith hover:outline-dashed",
   );
 
-  const bound = offset === null ? {} : bind();
+  const bound = offset === null || !drag ? {} : bind();
   const shared = {
     ...bound,
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      if (offset === null) return;
+      if (offset === null || !drag) return;
       event.stopPropagation();
       bound.onPointerDown?.(event);
+    },
+    onClick: (event: MouseEvent<HTMLDivElement>) => {
+      if (offset === null || drag) return;
+      event.stopPropagation();
+      gestures.onSelect(offset);
+    },
+    onDoubleClick: (event: MouseEvent<HTMLDivElement>) => {
+      if (offset === null || !gestures.onOpen) return;
+      event.stopPropagation();
+      gestures.onOpen(offset);
     },
     className,
     style: toReactStyle(css) as CSSProperties,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { format, isFormatted, lintSource, parse, WZD_RENDERABLE_NAMES } from "@newspapper/core/wizard";
+import { format, isFormatted, lintSource, parse } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
 import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
 import { api, ApiError, sse } from "@/lib/api";
@@ -11,15 +11,8 @@ import { PostDetails } from "./PostDetails.js";
 import { Splitter } from "./Splitter.js";
 import { ImagePicker } from "./ImagePicker.js";
 import { compileTraced } from "./preview/compileTraced.js";
-import {
-  applyDrop,
-  canContain,
-  PalettePane,
-  zoneAt,
-  type DragPayload,
-  type MeasuredZone,
-  type SlotDescriptor,
-} from "../layout-editor";
+import type { NodeGestures } from "./preview/TNodeView.js";
+import { LayoutEditor } from "../layout-editor";
 import {
   duplicateNode,
   insertComponent,
@@ -29,7 +22,15 @@ import {
   setProp,
   setTextContent,
 } from "./edits.js";
-import { bodyPath, elementAtPath, elementPathAtOffset, samePath, slidePaths, type WzdPath } from "./paths.js";
+import {
+  bodyPath,
+  elementAtPath,
+  elementPathAtOffset,
+  isAncestorPath,
+  samePath,
+  slidePaths,
+  type WzdPath,
+} from "./paths.js";
 import { starterDocument } from "./starter.js";
 import { withBase } from "@/lib/base";
 import { createSaveQueue, type SaveQueue } from "./saveQueue";
@@ -42,8 +43,6 @@ export function previewCompileOptions(): { uploadBaseUrl: string } {
 const PREVIEW_DEBOUNCE_MS = 200;
 const AUTOSAVE_DEBOUNCE_MS = 900;
 const PHONE_PX = 860;
-
-const PALETTE_NAMES = WZD_RENDERABLE_NAMES.filter((name) => name !== "Slide");
 
 export interface EditorIslandProps {
   postId?: number | null;
@@ -65,11 +64,6 @@ const PANE_TABS: readonly { value: Pane; label: string }[] = [
   { value: "preview", label: "Preview" },
   { value: "inspector", label: "Inspector" },
 ];
-
-interface InsertionPoint {
-  parentPath: WzdPath;
-  index: number;
-}
 
 function postIdFromUrl(): number | null {
   if (typeof window === "undefined") return null;
@@ -94,11 +88,11 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [themes, setThemes] = useState<ThemeRecord[]>([]);
   const [themeName, setThemeName] = useState(initialTheme ?? "");
 
-  const [drag, setDrag] = useState<DragPayload | null>(null);
-  const [activeZoneKey, setActiveZoneKey] = useState<string | null>(null);
+  const [layoutSlide, setLayoutSlide] = useState<number | null>(null);
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const pendingImage = useRef<{ path: WzdPath } | { insert: InsertionPoint } | { drop: SlotDescriptor } | null>(null);
+  const pendingImage = useRef<WzdPath | null>(null);
+  const imageRequest = useRef<((ref: string | null) => void) | null>(null);
 
   const [leftWidth, setLeftWidth] = useState<number | null>(null);
   const [rightWidth, setRightWidth] = useState<number | null>(null);
@@ -106,19 +100,11 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [pane, setPane] = useState<Pane>("preview");
   const [rendering, setRendering] = useState(false);
 
-  const zonesRef = useRef(new Map<string, MeasuredZone[]>());
-  const activeZone = useRef<MeasuredZone | null>(null);
-  const ghostRef = useRef<HTMLDivElement>(null);
   const sourceRef = useRef(source);
-  const dragRef = useRef<DragPayload | null>(null);
 
   useEffect(() => {
     sourceRef.current = source;
   }, [source]);
-
-  useEffect(() => {
-    dragRef.current = drag;
-  }, [drag]);
 
   const parsed = useMemo(() => parse(source), [source]);
   const doc = parsed.doc;
@@ -177,107 +163,44 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     setRevealToken((token) => token + 1);
   }, []);
 
-  const targetFor = useCallback(
-    (component: string): InsertionPoint | null => {
-      const selected = selectedPath ? elementAtPath(doc, selectedPath) : null;
-      if (selected && selectedPath && canContain(selected.type, component)) {
-        return { parentPath: selectedPath, index: selected.children.length };
-      }
-      if (selectedPath && selectedPath.length > 1) {
-        const parentAt = selectedPath.slice(0, -1);
-        const parent = elementAtPath(doc, parentAt);
-        if (parent && canContain(parent.type, component)) {
-          return {
-            parentPath: parentAt,
-            index: selectedPath[selectedPath.length - 1] + 1,
-          };
-        }
-      }
-      const slides = slidePaths(doc);
-      for (let i = slides.length - 1; i >= 0; i -= 1) {
-        const slide = elementAtPath(doc, slides[i]);
-        if (slide && canContain(slide.type, component)) {
-          return { parentPath: slides[i], index: slide.children.length };
-        }
-      }
-      return null;
+  const openLayout = useCallback(
+    (doc: typeof previewDoc, path: WzdPath | null) => {
+      if (!path) return;
+      const index = slidePaths(doc).findIndex((slide) => samePath(slide, path) || isAncestorPath(slide, path));
+      if (index < 0) return;
+      selectFromView(path);
+      setLayoutSlide(index);
     },
-    [doc, selectedPath],
+    [selectFromView],
   );
 
-  const insertAt = useCallback(
-    (at: InsertionPoint, component: string) => {
-      if (component === "Image") {
-        pendingImage.current = { insert: at };
-        setPickerOpen(true);
-        return;
-      }
-      write(insertComponent(sourceRef.current, at.parentPath, at.index, component), [...at.parentPath, at.index]);
-    },
-    [write],
-  );
-
-  const paletteInsert = useCallback(
-    (component: string) => {
-      const target = targetFor(component);
-      if (target) insertAt(target, component);
-    },
-    [targetFor, insertAt],
-  );
-
-  const unavailable = useMemo(() => {
-    const out = new Set<string>();
-    if (broken) return out;
-    for (const name of PALETTE_NAMES) if (!targetFor(name)) out.add(name);
-    return out;
-  }, [targetFor, broken]);
-
-  const onZonesMeasured = useCallback((slideKey: string, zones: MeasuredZone[]) => {
-    if (zones.length) zonesRef.current.set(slideKey, zones);
-    else zonesRef.current.delete(slideKey);
-  }, []);
-
-  const onDragMove = useCallback((x: number, y: number) => {
-    if (ghostRef.current) {
-      ghostRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      ghostRef.current.style.visibility = "visible";
-    }
-    const all: MeasuredZone[] = [];
-    for (const zones of zonesRef.current.values()) all.push(...zones);
-    const hit = zoneAt(all, x, y);
-    activeZone.current = hit;
-    setActiveZoneKey(hit?.key ?? null);
-  }, []);
-
-  const endDrag = useCallback(() => {
-    const zone = activeZone.current;
-    const payload = dragRef.current;
-    activeZone.current = null;
-    if (ghostRef.current) ghostRef.current.style.visibility = "hidden";
-    setActiveZoneKey(null);
-    setDrag(null);
-    if (!zone || !payload) return;
-    if (payload.kind === "new" && payload.component === "Image") {
-      pendingImage.current = { drop: zone.slot };
-      setPickerOpen(true);
-      return;
-    }
-    const dropped = applyDrop(sourceRef.current, zone.slot, payload);
-    write(dropped.source, dropped.select);
-  }, [write]);
-
-  const gestures = useMemo(
+  const gestures = useMemo<NodeGestures>(
     () => ({
-      onSelect: (offset: number) => selectFromView(elementPathAtOffset(previewDoc, offset)),
-      onDragStart: (offset: number) => {
-        const path = elementPathAtOffset(previewDoc, offset);
-        const el = path ? elementAtPath(previewDoc, path) : null;
-        if (path && el) setDrag({ kind: "move", path, component: el.type });
-      },
-      onDragMove,
-      onDragEnd: endDrag,
+      onSelect: (offset) => selectFromView(elementPathAtOffset(previewDoc, offset)),
+      onOpen: (offset) => openLayout(previewDoc, elementPathAtOffset(previewDoc, offset)),
     }),
-    [previewDoc, onDragMove, endDrag, selectFromView],
+    [previewDoc, selectFromView, openLayout],
+  );
+
+  const editSlide = useCallback(
+    (index: number) => {
+      const path = slidePaths(previewDoc)[index];
+      if (!path) return;
+      const keep = selectedPath && (samePath(selectedPath, path) || isAncestorPath(path, selectedPath));
+      openLayout(previewDoc, keep ? selectedPath : path);
+    },
+    [previewDoc, selectedPath, openLayout],
+  );
+
+  const requestImage = useCallback(
+    () =>
+      new Promise<string | null>((resolve) => {
+        imageRequest.current?.(null);
+        imageRequest.current = resolve;
+        pendingImage.current = null;
+        setPickerOpen(true);
+      }),
+    [],
   );
 
   const addSlide = useCallback(
@@ -442,10 +365,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       selectedPath={selectedPath}
       onSelectPath={selectFromView}
       gestures={gestures}
-      dragType={drag?.component ?? null}
-      dragPath={drag?.kind === "move" ? drag.path : null}
-      activeZoneKey={activeZoneKey}
-      onZonesMeasured={onZonesMeasured}
+      onEditSlide={editSlide}
       onAddSlide={addSlide}
       onRemoveSlide={(path) => write(removeNode(sourceRef.current, path), null)}
       onNudgeSlide={nudge}
@@ -454,15 +374,6 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   const sidePane = (
     <div className="flex flex-col gap-card [perspective:900px] max-[1099px]:flex-row max-[1099px]:flex-wrap max-[1099px]:items-start max-[1099px]:*:flex-[1_1_300px] phone:flex-col phone:*:flex-none">
-      <PalettePane
-        onDragStart={(component) => setDrag({ kind: "new", component })}
-        onDragMove={onDragMove}
-        onDragEnd={endDrag}
-        onInsert={paletteInsert}
-        unavailable={unavailable}
-        dragging={drag?.kind === "new" ? drag.component : null}
-        disabled={broken}
-      />
       <InspectorPane
         doc={doc}
         selectedPath={selectedPath}
@@ -473,7 +384,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         onDuplicate={(path) => write(duplicateNode(sourceRef.current, path))}
         onNudge={nudge}
         onPickImage={(path) => {
-          pendingImage.current = { path };
+          pendingImage.current = path;
           setPickerOpen(true);
         }}
         disabled={broken}
@@ -594,7 +505,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           <div className="min-h-0 min-w-0 max-[1099px]:h-[640px]">{sourcePane}</div>
           <div className="min-h-0 min-w-0 max-[1099px]:h-[640px]">{previewPane}</div>
           <aside
-            aria-label="Palette and inspector"
+            aria-label="Inspector"
             className="-mr-tight min-h-0 [scrollbar-width:thin] overflow-x-hidden overflow-y-auto [mask-image:linear-gradient(to_bottom,var(--color-graphite)_calc(100%-16px),transparent)] pr-tight pb-card max-[1099px]:col-span-full max-[1099px]:mr-0 max-[1099px]:overflow-visible max-[1099px]:[mask-image:none] max-[1099px]:pr-0 max-[1099px]:pb-0"
           >
             {sidePane}
@@ -619,45 +530,38 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         </div>
       )}
 
-      <div
-        ref={ghostRef}
-        className="pointer-events-none invisible fixed top-0 left-0 z-ghost mt-half ml-half [transform:translate3d(-1000px,-1000px,0)] bg-paper px-snug py-[4px] font-chrome text-hint leading-hint font-bold text-graphite shadow-waxed"
-        aria-hidden="true"
-      >
-        {drag?.component ?? ""}
-      </div>
+      <LayoutEditor
+        open={layoutSlide !== null}
+        source={source}
+        slideIndex={layoutSlide ?? 0}
+        selection={selectedPath}
+        theme={theme}
+        uploadBaseUrl={previewCompileOptions().uploadBaseUrl}
+        onChange={write}
+        onSlideChange={setLayoutSlide}
+        requestImage={requestImage}
+        onClose={() => setLayoutSlide(null)}
+      />
 
       <ImagePicker
         open={pickerOpen}
         onClose={() => {
           setPickerOpen(false);
           pendingImage.current = null;
+          const waiting = imageRequest.current;
+          imageRequest.current = null;
+          waiting?.(null);
         }}
         onChoose={(ref) => {
-          const pending = pendingImage.current;
+          const waiting = imageRequest.current;
+          if (waiting) {
+            imageRequest.current = null;
+            waiting(ref);
+            return;
+          }
+          const path = pendingImage.current;
           pendingImage.current = null;
-          if (!pending) return;
-          if ("path" in pending) {
-            write(setProp(sourceRef.current, pending.path, "src", ref));
-            return;
-          }
-          if ("drop" in pending) {
-            const dropped = applyDrop(
-              sourceRef.current,
-              pending.drop,
-              { kind: "new", component: "Image" },
-              { src: ref },
-            );
-            write(dropped.source, dropped.select);
-            return;
-          }
-          const { parentPath, index } = pending.insert;
-          write(
-            insertComponent(sourceRef.current, parentPath, index, "Image", {
-              src: ref,
-            }),
-            [...parentPath, index],
-          );
+          if (path) write(setProp(sourceRef.current, path, "src", ref));
         }}
       />
     </div>

@@ -57,3 +57,6 @@ export type { IconName, IconProps } from "./Icon";
 
 export { Popover } from "./Popover";
 export type { PopoverProps } from "./Popover";
+
+export { FullScreenDialog } from "./FullScreenDialog";
+export type { FullScreenDialogProps } from "./FullScreenDialog";

@@ -43,16 +43,11 @@ export function mount(slide, theme) {
   flushSync(() =>
     root.render(
       createElement(SlideCanvas, {
-        slideKey: 'parity',
         slide,
         theme,
         scale: 1,
         selectedOffset: null,
-        gestures: { onSelect: noop, onDragStart: noop, onDragMove: noop, onDragEnd: noop },
-        slots: [],
-        dragActive: false,
-        activeZoneKey: null,
-        onZonesMeasured: noop,
+        gestures: { onSelect: noop },
       }),
     ),
   );

@@ -37,15 +37,8 @@ async function mount(count: number, over: Partial<PreviewPaneProps> = {}) {
     stale: false,
     selectedPath: null,
     onSelectPath: vi.fn(),
-    gestures: {
-      onSelect: vi.fn(),
-      onDragStart: vi.fn(),
-      onDragMove: vi.fn(),
-      onDragEnd: vi.fn(),
-    },
-    dragType: null,
-    activeZoneKey: null,
-    onZonesMeasured: vi.fn(),
+    gestures: { onSelect: vi.fn(), onOpen: vi.fn() },
+    onEditSlide: vi.fn(),
     onAddSlide: vi.fn(),
     onRemoveSlide: vi.fn(),
     onNudgeSlide: vi.fn(),
@@ -96,6 +89,28 @@ describe("PreviewPane", () => {
       button("Delete slide")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(props.onRemoveSlide).toHaveBeenCalledWith(paths[1]);
+  });
+
+  it("opens the layout editor from a slide's menu", async () => {
+    const { props } = await mount(3);
+    await open("Slide 2 actions");
+    await act(async () => {
+      button("Edit layout")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(props.onEditSlide).toHaveBeenCalledWith(1);
+  });
+
+  it("selects a block on a click and opens it on a double-click, and nothing drags", async () => {
+    const { props } = await mount(2);
+    const heading = document.querySelectorAll<HTMLElement>("[data-wzd-offset]")[1];
+    const offset = Number(heading.dataset["wzdOffset"]);
+    await act(async () => {
+      heading.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      heading.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(props.gestures.onSelect).toHaveBeenCalledWith(offset);
+    expect(props.gestures.onOpen).toHaveBeenCalledWith(offset);
+    expect(document.querySelector(".touch-none")).toBeNull();
   });
 
   it("shows only the tile when the post has no slides", async () => {
