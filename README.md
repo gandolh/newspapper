@@ -3,15 +3,17 @@
 A web app for writing Instagram-style news posts by hand. You write the post in a small markup language, watch each slide set on a live 1080×1080 canvas as you type, and export the slides as JPEGs with a caption.
 
 <p align="center">
-  <img src="docs/images/editor.webp" width="100%" alt="The Newspapper editor: .wzd markup for a made-up post about Sample City's night trams on the left, slide 1 set on a 1080×1080 stage in the middle over a strip of the post's slides, and the component palette and post fields on the right">
+  <img src="docs/images/editor.webp" width="100%" alt="The Newspapper editor: the post title in the bar at the top, .wzd markup for a made-up post about Sample City's night trams on the left, slides 1 and 2 of 4 side by side on the stage in the middle, labelled 1/4 and 2/4, and an empty Selection panel on the right">
 </p>
 
-**Status:** Personal project with one user. It runs at `/newspapper/`, behind its own sign-in, with "Sign in with Ward" as a second way in. The Contact sheet redesign shown here (2026-11-13) and the API's new structure (2026-11-11) are on `main` and not deployed yet. Whether production already has the Reader, on `main` since 2026-10-09, is not recorded.
+**Status:** Personal project with one user. It runs at `/newspapper/`, behind its own sign-in, with "Sign in with Ward" as a second way in. Since the Contact sheet redesign of 2026-11-13, everything on `main` waits for a deploy, the project wiki says: the API's new structure, the slides side by side on the stage, the post title in the doc bar, the full-screen layout editor and Import .wzd (2026-12-02 and 03). Whether production already has the Reader, on `main` since 2026-10-09, is not recorded. The images show `main` on 2026-12-07.
 
 ## What it does
 
 - You write a post as a `.wzd` document: a `<head>` with the title, caption and hashtags, then one `<Slide>` per image.
 - Every slide of the post redraws on every keystroke, side by side on the stage and labelled 1/3, 2/3. The linter flags an unknown component, a bad prop value or a missing title as you type.
+- Double-click a slide to open the layout editor, full screen: drag components in from the palette, drop one on a block's side to make columns, and edit text in place.
+- The post's title is edited in the bar at the top; description, keywords, date, caption and hashtags sit behind Post details. Import .wzd on the Posts page opens a file written elsewhere.
 - Render screenshots each slide in headless Chromium and writes 1080×1080 JPEGs, `slides.json` and `caption.txt` to `output/YYYY-MM-DD-N/`.
 - Publish runs a one-time JPEG optimisation pass. Export ZIP downloads the run, ready to upload by hand.
 - The Reader follows your RSS feeds, searches them by keyword and keeps the items you save, with a note, to write from.
@@ -20,11 +22,15 @@ The app calls no model, local or remote. You write and edit every post in the ed
 
 ## Screenshots
 
-![Selecting the heading in the source pane and typing "Trams run all night": the working slide and its thumbnail redraw word by word, then slides 2 and 3 are picked from the strip and their markup is marked in the source](docs/images/editing.gif)
+![Selecting the heading in the source pane and typing "Trams run all night": slide 1 on the stage redraws word by word and the Selection panel shows the heading's fields, then slides 2 and 3 are picked by their labels and their markup is marked in the source](docs/images/editing.gif)
 
 Select text in the source pane and type, and the slide follows. Click a slide's label to select it; its menu moves, adds or deletes it.
 
-![Posts page with three made-up posts as cards, each with a thumbnail of its latest render, its keywords and Open, Render, Export ZIP, Publish and Delete buttons; the middle card is published, with a red Published stamp and Unpublish in place of Publish](docs/images/posts.webp)
+![The full-screen layout editor on slide 1 of 4: the component palette on the left with Structure, Content, Accents and Generated groups, the slide in the middle with its heading selected and a Duplicate and Delete toolbar above it, and Done at the top right](docs/images/layout-editor.webp)
+
+The layout editor, opened by double-clicking a slide: components drag in from the palette, and a click selects a block.
+
+![Posts page with Import .wzd and New post at the top and three made-up posts as cards, each with a thumbnail of its latest render, its keywords and Open, Render, Export ZIP, Publish and Delete buttons; the middle card is published, with a red Published stamp and Unpublish in place of Publish](docs/images/posts.webp)
 
 The posts list. Each card shows a thumbnail of the latest render; the middle one has been published.
 
