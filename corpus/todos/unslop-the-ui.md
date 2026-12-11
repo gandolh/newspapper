@@ -1,10 +1,12 @@
 ---
 title: Unslop the UI
 created: 2026-12-01
-status: open
+status: promoted
 ---
 
 # Unslop the UI
+
+**Promoted 2026-12-11** to [brief 26](../briefs/todo/26-unslop-the-rest-of-the-ui.md): all remaining rows, with the owner's "go with recommended" of 2026-12-09 on the five open calls.
 
 Every Change finding from [the AI-tells page](../wiki/ai-tells.md), waiting for the owner's go on that page. On
 2026-12-02 the owner's ask to make the editor "less narative" gave the go for the editor's rows: the markup's 13
