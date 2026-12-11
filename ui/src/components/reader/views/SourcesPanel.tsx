@@ -63,8 +63,8 @@ function PingMark({ state }: { state: PingState }) {
     return <Mark tone="ink">{label}</Mark>;
   }
   return (
-    <span title={error ?? "Unknown error"}>
-      <Mark tone="rubylith">error{error ? " ⓘ" : ""}</Mark>
+    <span title={error ?? "No error text came back"}>
+      <Mark tone="rubylith">error{error && <Icon name="info" />}</Mark>
     </span>
   );
 }
@@ -80,7 +80,7 @@ function RefreshMark({ source }: { source: Source }) {
   if (source.lastFetchedAt) {
     return <Mark>fetched {formatDate(source.lastFetchedAt)}</Mark>;
   }
-  return <span className="text-[12px] text-graphite-soft">—</span>;
+  return <span className="text-label whitespace-nowrap text-graphite-soft">not fetched yet</span>;
 }
 
 function CopyableUrl({ url }: { url: string }) {
@@ -96,13 +96,13 @@ function CopyableUrl({ url }: { url: string }) {
   return (
     <span className="inline-flex items-center gap-hair">
       <span
-        className="cursor-pointer [font-family:monospace] text-[12px] text-graphite-soft"
-        title={`Click to copy: ${url}`}
+        className="cursor-pointer font-galley text-label text-graphite-soft"
+        title={`Copy ${url}`}
         onClick={handleCopy}
       >
         {truncateUrl(url)}
       </span>
-      {copied && <span className="text-label text-graphite">copied!</span>}
+      {copied && <span className="text-label text-graphite">copied</span>}
     </span>
   );
 }
@@ -383,7 +383,8 @@ export function SourcesPanel() {
               </Button>
             )}
             <Button size="sm" onClick={handleAdd}>
-              + Add source
+              <Icon name="plus" />
+              Add source
             </Button>
           </>
         }
@@ -391,7 +392,6 @@ export function SourcesPanel() {
 
       {sources.length === 0 ? (
         <EmptyState
-          icon={<Icon name="plus" size={28} />}
           title="No sources yet"
           hint="Add your first RSS feed. The Reader stores what it publishes; Search reads it live."
           action={<Button onClick={handleAdd}>Add first feed</Button>}
@@ -399,7 +399,7 @@ export function SourcesPanel() {
       ) : (
         <div className="border border-hairline">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[14px]">
+            <table className="w-full min-w-[640px] border-collapse text-body">
               <thead>
                 <tr className="border-b border-hairline bg-board">
                   {COLUMNS.map((col) => (
@@ -419,14 +419,14 @@ export function SourcesPanel() {
                 {sources.map((source) => (
                   <tr key={source.id} className="not-last:border-b not-last:border-hairline">
                     <td className="px-snug py-[12px]">
-                      <span className="text-[14px] font-semibold">{source.name}</span>
+                      <span className="text-body font-semibold">{source.name}</span>
                       <div className="mt-[2px] text-label leading-label text-graphite-soft">{source.id}</div>
                     </td>
                     <td className="px-snug py-[12px]">
                       {source.category ? (
                         <span className="text-label leading-label font-semibold text-graphite">{source.category}</span>
                       ) : (
-                        <span className="text-[12px] text-graphite-soft">—</span>
+                        <span className="text-label text-graphite-soft">Uncategorized</span>
                       )}
                     </td>
                     <td className="px-snug py-[12px]">
@@ -483,7 +483,7 @@ export function SourcesPanel() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
         title="Delete source?"
-        message={`Remove "${deleteTarget?.name}"? This won't affect already-scraped articles.`}
+        message={`Delete "${deleteTarget?.name}"? This won't affect articles you already saved.`}
         confirmLabel="Delete"
         cancelLabel="Keep it"
         loading={deleteLoading}

@@ -44,18 +44,6 @@ export function useToast(): ToastContextValue {
   return useMemo(() => ({ addToast }), [addToast]);
 }
 
-const RULE: Record<ToastVariant, string> = {
-  success: "border-l-graphite",
-  error: "border-l-grease",
-  info: "border-l-process-blue",
-};
-
-const MARK_INK: Record<ToastVariant, string> = {
-  success: "",
-  error: "text-grease",
-  info: "text-process-blue",
-};
-
 const MARKS: Record<ToastVariant, string> = {
   success: "Done",
   error: "Failed",
@@ -70,23 +58,14 @@ function ToastList() {
       <Toast.Root
         key={toast.id}
         toast={toast}
-        className={cn(
-          "flex items-start gap-snug border-l-[3px] bg-paper p-snug text-graphite shadow-waxed",
-          RULE[variant],
-        )}
+        className={cn("flex items-start gap-snug bg-graphite p-snug text-board shadow-waxed")}
       >
-        <span
-          className={cn(
-            "shrink-0 font-chrome text-label leading-label font-bold text-graphite-soft",
-            MARK_INK[variant],
-          )}
-          aria-hidden="true"
-        >
+        <span className="shrink-0 font-chrome text-label leading-label font-bold" aria-hidden="true">
           {MARKS[variant] ?? "Note"}
         </span>
         <Toast.Title className="min-w-0 flex-1 text-body leading-body font-medium" />
         <Toast.Close
-          className="flex shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-[2px] text-graphite-soft hover:text-graphite"
+          className="flex shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-[2px] text-board hover:opacity-80"
           aria-label="Dismiss"
         >
           <Icon name="close" />

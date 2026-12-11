@@ -132,7 +132,7 @@ function PostsPage() {
           },
         },
       );
-      addToast(`Rendered “${post.title}”`, "success");
+      addToast(`Rendered "${post.title}"`, "success");
       await load();
     } catch (err) {
       addToast((err as Error).message, "error");
@@ -147,7 +147,7 @@ function PostsPage() {
     setBusyId(post.id);
     try {
       await api(`/api/posts/${post.id}/publish`, { method: "POST" });
-      addToast(`Published “${post.title}”`, "success");
+      addToast(`Published "${post.title}"`, "success");
       await load();
     } catch (err) {
       addToast((err as Error).message, "error");
@@ -164,7 +164,7 @@ function PostsPage() {
         method: "PUT",
         json: { status: "draft" },
       });
-      addToast(`“${post.title}” is a draft again`, "success");
+      addToast(`"${post.title}" is a draft again`, "success");
       await load();
     } catch (err) {
       addToast((err as Error).message, "error");
@@ -177,7 +177,7 @@ function PostsPage() {
     setBusyId(post.id);
     try {
       await api(`/api/posts/${post.id}`, { method: "DELETE" });
-      addToast(`Deleted “${post.title}”`, "success");
+      addToast(`Deleted "${post.title}"`, "success");
       await load();
     } catch (err) {
       addToast((err as Error).message, "error");
@@ -470,7 +470,7 @@ function PostsPage() {
         title="Publish this post?"
         message={
           confirmPublish
-            ? `“${confirmPublish.title}” will be marked published and its slides re-encoded at publish quality. This is not automatic and it does not post anywhere — it is the record that you are done.`
+            ? `Publishing marks "${confirmPublish.title}" as published and re-encodes its slides at publish quality. It is never automatic and posts nothing anywhere. It only records that you are done.`
             : ""
         }
         confirmLabel="Publish"
@@ -485,7 +485,7 @@ function PostsPage() {
         title="Delete this post?"
         message={
           confirmDelete
-            ? `“${confirmDelete.title}” and its render records go for good. The markup is not recoverable.`
+            ? `"${confirmDelete.title}" and its render records go for good. The markup is not recoverable.`
             : ""
         }
         confirmLabel="Delete"

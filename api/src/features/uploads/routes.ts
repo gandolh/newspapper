@@ -108,7 +108,7 @@ export const uploadsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     } catch (err) {
       if (isFileTooLarge(err)) {
         return reply.status(413).send({
-          error: `That file is larger than the ${MAX_UPLOAD_BYTES} byte (10 MB) limit.`,
+          error: `That file is over the limit of ${MAX_UPLOAD_BYTES} bytes (10 MB).`,
           code: "file_too_large",
         });
       }

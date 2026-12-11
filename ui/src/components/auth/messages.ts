@@ -38,7 +38,7 @@ export function authMessage(error: AuthError, context: AuthContext = "login"): s
         ? "Ward is unreachable. Sign in with your password."
         : "Ward is unreachable. Try again in a moment.";
     case "ward_misconfigured":
-      return "Ward refused this app’s credentials. That is for the operator to fix; sign in with your password.";
+      return "Ward refused this app's credentials. That is for the operator to fix; sign in with your password.";
     case "ward_session_ended":
       return "Your Ward session ended. Sign in again.";
     case "invalid_callback":
@@ -54,9 +54,9 @@ export function authMessage(error: AuthError, context: AuthContext = "login"): s
     case "no_local_password":
       return "Set a local password first, so you can still sign in without Ward.";
     case "reauthentication_required":
-      return "Confirm with Ward first: it is more than ten minutes since you signed in with it.";
+      return "Confirm with Ward first. It is more than ten minutes since you signed in with it.";
     default:
-      return "Something went wrong. Try again.";
+      return "That did not work and the server gave no reason. Try again.";
   }
 }
 

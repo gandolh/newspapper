@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Card, Input, Skeleton, useToast } from "../ui";
+import { Button, Card, Icon, Input, Skeleton, useToast } from "../ui";
 import {
   useChangePassword,
   useLogout,
@@ -34,7 +34,7 @@ export function AccountSection() {
       <Card>
         <h2 className={SETTINGS.sectionTitle}>Account</h2>
         <p className={SETTINGS.problem} role="alert">
-          {authMessage(session.error)}
+          <Icon name="alert" /> {authMessage(session.error)}
         </p>
       </Card>
     );
@@ -71,7 +71,7 @@ function SignOutRow({ viaWard }: { viaWard: boolean }) {
     <>
       {out.error && (
         <p className={SETTINGS.problem} role="alert">
-          {authMessage(out.error, "ward")}
+          <Icon name="alert" /> {authMessage(out.error, "ward")}
         </p>
       )}
       <div className={SETTINGS.actions}>
@@ -111,7 +111,7 @@ function ChangePasswordCard() {
         <p className={SETTINGS.sectionHint}>Changing it signs out every other session of yours on this app.</p>
         {error && (
           <p className={SETTINGS.problem} role="alert">
-            {authMessage(error, "password")}
+            <Icon name="alert" /> {authMessage(error, "password")}
           </p>
         )}
         <div className={SETTINGS.fields}>
@@ -173,7 +173,7 @@ function SetPasswordCard() {
         )}
         {local.error && (
           <p className={SETTINGS.problem} role="alert">
-            {authMessage(local.error, "password")}
+            <Icon name="alert" /> {authMessage(local.error, "password")}
           </p>
         )}
         <div className={SETTINGS.fields}>
@@ -310,7 +310,7 @@ function WardCard({ linked, hasPassword }: { linked: boolean; hasPassword: boole
         )}
         {!asksPassword && error && (
           <p className={SETTINGS.problem} role="alert">
-            {authMessage(error, "ward")}
+            <Icon name="alert" /> {authMessage(error, "ward")}
           </p>
         )}
         <div className={SETTINGS.actions}>

@@ -188,6 +188,6 @@ const MAX_ERROR_CHARS = 500;
 export function recordSourceError(db: DB, id: string, error: string): void {
   db.prepare(`UPDATE sources SET last_error = @error WHERE id = @id`).run({
     id,
-    error: error.slice(0, MAX_ERROR_CHARS) || "Unknown error",
+    error: error.slice(0, MAX_ERROR_CHARS) || "No error text came back",
   });
 }

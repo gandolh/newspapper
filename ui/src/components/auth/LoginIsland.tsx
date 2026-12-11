@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, Input } from "../ui";
+import { Button, Card, Icon, Input } from "../ui";
 import { useLogin, useSession, useWardSignIn } from "@/lib/auth";
 import { nextFromSearch, withBase } from "@/lib/base";
 import { Redirect } from "@/router";
@@ -39,24 +39,22 @@ export function LoginIsland() {
       <Card padding="md">
         <form className="flex flex-col gap-snug" onSubmit={(e) => void handleSubmit(e)}>
           {notice && !error && !ward.error && (
-            <p className="border-l-2 border-graphite-soft pl-snug font-chrome text-hint leading-hint font-medium text-graphite-soft">
-              {notice}
-            </p>
+            <p className="font-chrome text-hint leading-hint font-medium text-graphite-soft">{notice}</p>
           )}
           {shownError && (
             <p
-              className="border-l-2 border-grease pl-snug font-chrome text-hint leading-hint font-medium text-grease"
+              className="flex items-start gap-half font-chrome text-hint leading-hint font-medium text-grease"
               role="alert"
             >
-              {authMessage(shownError)}
+              <Icon name="alert" /> {authMessage(shownError)}
             </p>
           )}
           {session.status === "error" && (
             <p
-              className="border-l-2 border-grease pl-snug font-chrome text-hint leading-hint font-medium text-grease"
+              className="flex items-start gap-half font-chrome text-hint leading-hint font-medium text-grease"
               role="alert"
             >
-              Could not check whether you are signed in. Reload to try again.
+              <Icon name="alert" /> Could not check whether you are signed in. Reload to try again.
             </p>
           )}
 

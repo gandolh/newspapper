@@ -141,7 +141,7 @@ export async function saveUpload(db: DB, input: SaveUploadInput): Promise<Stored
     throw new UploadRejected(
       "file_too_large",
       413,
-      `That file is ${data.length} bytes; the limit is ${MAX_UPLOAD_BYTES} (10 MB).`,
+      `That file is ${data.length} bytes, over the limit of ${MAX_UPLOAD_BYTES} bytes (10 MB).`,
     );
   }
 

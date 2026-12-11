@@ -152,7 +152,7 @@ export function Rail(props: RailProps) {
                             ? `Last refresh failed: ${source.lastError}`
                             : source.enabled
                               ? undefined
-                              : "Disabled: not refreshed"
+                              : "Disabled, not refreshed"
                         }
                         onClick={() => props.onSelect(null, sourceNarrow)}
                       >

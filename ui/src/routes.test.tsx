@@ -64,7 +64,7 @@ describe("/articles", () => {
     expect(replaceState).toHaveBeenLastCalledWith({}, "", "/reader");
     expect(window.location.pathname).toBe("/reader");
     expect(island()).toBe("reader");
-    expect(document.title).toBe("Reader — newspapper");
+    expect(document.title).toBe("Reader · newspapper");
     replaceState.mockRestore();
   });
 

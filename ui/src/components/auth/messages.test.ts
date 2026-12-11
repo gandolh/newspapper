@@ -21,7 +21,7 @@ describe("authMessage", () => {
   });
 
   it("falls back to a generic line for a code it does not know", () => {
-    expect(authMessage({ code: "something_new" })).toBe("Something went wrong. Try again.");
+    expect(authMessage({ code: "something_new" })).toBe("That did not work and the server gave no reason. Try again.");
   });
 });
 

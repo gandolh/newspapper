@@ -5,6 +5,6 @@ export const SETTINGS = {
   formActions: "mt-snug flex justify-end gap-tight",
   fields: "flex max-w-[calc(var(--spacing-unit)*14)] flex-col gap-snug",
   actions: "mt-snug flex flex-wrap gap-tight",
-  problem: "mb-snug border-l-2 border-grease pl-snug font-chrome text-hint leading-hint font-medium text-grease",
-  note: "mb-snug border-l-2 border-graphite-soft pl-snug font-chrome text-hint leading-hint font-medium text-graphite-soft",
+  problem: "mb-snug flex items-start gap-half font-chrome text-hint leading-hint font-medium text-grease",
+  note: "mb-snug font-chrome text-hint leading-hint font-medium text-graphite-soft",
 } as const;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FeedItem, FeedItemSummary } from "@/lib/types";
-import { Button, buttonClasses, EmptyState, Icon, Mark, Skeleton, Textarea } from "../ui";
+import { Button, buttonClasses, EmptyState, Mark, Skeleton, Textarea } from "../ui";
 import { BackControl } from "./BackControl";
 import { ItemBody } from "./ItemBody";
 import { formatDate } from "./format";
@@ -68,7 +68,6 @@ export function ReadingPane(props: ReadingPaneProps) {
         {back}
         <EmptyState
           className="flex-1"
-          icon={<Icon name="lines" size={28} />}
           title="Nothing open"
           hint={
             <>
@@ -190,7 +189,6 @@ export function ReadingPane(props: ReadingPaneProps) {
           <div className="mt-card">
             {error ? (
               <EmptyState
-                icon={<Icon name="alert" size={28} />}
                 title="This item did not load"
                 hint={error}
                 action={
@@ -211,7 +209,6 @@ export function ReadingPane(props: ReadingPaneProps) {
                 item={item}
                 empty={
                   <EmptyState
-                    icon={<Icon name="info" size={28} />}
                     title="No text in the feed"
                     hint="This feed sends a title and a link, and nothing to read here."
                     action={openOriginal}

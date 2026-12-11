@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, EmptyState, Modal, Skeleton } from "../ui";
+import { Button, EmptyState, Icon, Modal, Skeleton } from "../ui";
 import { api, ApiError } from "@/lib/api";
 import { withBase } from "@/lib/base";
 
@@ -85,10 +85,10 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
 
       {error && (
         <p
-          className="mb-snug border-l-2 border-grease pl-snug font-chrome text-hint leading-hint font-medium text-grease"
+          className="mb-snug flex items-start gap-half font-chrome text-hint leading-hint font-medium text-grease"
           role="alert"
         >
-          {error}
+          <Icon name="alert" /> {error}
         </p>
       )}
 

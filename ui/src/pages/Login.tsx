@@ -3,7 +3,7 @@ import { LoginIsland } from "../components/auth/LoginIsland";
 
 export function LoginPage() {
   useEffect(() => {
-    document.title = "Sign in — newspapper";
+    document.title = "Sign in · newspapper";
   }, []);
 
   return (

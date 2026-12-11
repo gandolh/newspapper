@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <EmptyState
         title="This page hit an error"
-        hint={`Something in it could not be shown: ${error.message}. Your saved posts are untouched.`}
+        hint={`${error.message}. Your saved posts are untouched.`}
         action={<a href={withBase(this.props.backHref ?? "/posts")}>{this.props.backLabel ?? "Back to your posts"}</a>}
       />
     );

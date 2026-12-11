@@ -9,7 +9,6 @@ import {
   Mark,
   Skeleton,
   EmptyState,
-  Icon,
   PageHeader,
   Textarea,
   useToast,
@@ -114,7 +113,6 @@ export function LibraryPanel() {
         </div>
       ) : articles.length === 0 ? (
         <EmptyState
-          icon={<Icon name="bookmark" size={28} />}
           title="Nothing saved yet"
           hint="Save an item from the Reader, or a Search result, to start building your library."
         />
@@ -206,7 +204,7 @@ export function LibraryPanel() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
         title="Delete article?"
-        message={`Remove "${deleteTarget?.title}" from the library? This can't be undone.`}
+        message={`Delete "${deleteTarget?.title}" from the library? This can't be undone.`}
         confirmLabel="Delete"
         cancelLabel="Keep it"
         loading={deleteLoading}

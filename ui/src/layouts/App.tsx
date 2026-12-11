@@ -13,7 +13,7 @@ export function App({
   children: ReactNode;
 }) {
   useEffect(() => {
-    document.title = `${title} — newspapper`;
+    document.title = `${title} · newspapper`;
   }, [title]);
 
   const [slot, setSlot] = useBandSlot();

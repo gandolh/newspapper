@@ -265,7 +265,6 @@ export function KitchenSinkIsland() {
 
         <Section title="Empty">
           <EmptyState
-            icon={<Icon name="box" size={28} />}
             title="Nothing set yet"
             hint="The frame is drawn; the copy has not been pasted down."
             action={<Button size="sm">Start one</Button>}

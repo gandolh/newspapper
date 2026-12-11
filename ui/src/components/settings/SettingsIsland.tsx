@@ -92,7 +92,7 @@ function ThemeSection() {
             aria-hidden="true"
           />
           <code className="mb-hair font-galley text-label leading-label text-graphite-soft">
-            {selected?.tokens?.colors["primary"] ?? "—"}
+            {selected?.tokens?.colors["primary"] ?? "none"}
           </code>
         </div>
 

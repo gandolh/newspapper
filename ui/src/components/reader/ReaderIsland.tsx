@@ -470,16 +470,14 @@ function ReaderPage() {
     if (list?.q) {
       return (
         <EmptyState
-          icon={<Icon name="search" size={28} />}
           title="Nothing matches"
-          hint={`No ${scope === "unread" ? "unread " : ""}item in ${heading} has “${list.q}” in its title or text. Comma-separated terms: any one matches.`}
+          hint={`No ${scope === "unread" ? "unread " : ""}item in ${heading} has "${list.q}" in its title or text. Comma-separated terms: any one matches.`}
         />
       );
     }
     if (scope === "unread") {
       return (
         <EmptyState
-          icon={<Icon name="check" size={28} />}
           title="All caught up"
           hint={`Nothing unread in ${heading}.`}
           action={
@@ -492,7 +490,6 @@ function ReaderPage() {
     }
     return (
       <EmptyState
-        icon={<Icon name="refresh" size={28} />}
         title="Nothing fetched yet"
         hint="Refresh fetches every enabled feed now. The server also refreshes on its own."
         action={
@@ -551,7 +548,6 @@ function ReaderPage() {
           <section className={VIEW} aria-label="No feeds">
             <BackControl label="Feeds" onClick={() => setStage("rail")} />
             <EmptyState
-              icon={<Icon name="plus" size={28} />}
               title="No feeds yet"
               hint="The Reader stores what your RSS feeds publish. Add one under Sources, then Refresh."
               action={<Button onClick={() => selectView("sources")}>Add a source</Button>}
@@ -614,7 +610,7 @@ function ReaderPage() {
           title="Mark all read?"
           message={
             filterActive
-              ? `Mark the ${plural(rows.filter((r) => !r.read).length, "loaded item")} matching “${list?.q}” as read? Items the filter hid stay as they are.`
+              ? `Mark the ${plural(rows.filter((r) => !r.read).length, "loaded item")} matching "${list?.q}" as read? Items the filter hid stay as they are.`
               : `Mark everything unread in ${heading}, up to the newest item loaded, as read? Items that arrive after this list loaded stay unread.`
           }
           confirmLabel="Mark read"

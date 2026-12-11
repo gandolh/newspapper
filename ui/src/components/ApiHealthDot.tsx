@@ -27,7 +27,7 @@ export function ApiHealthDot() {
   }, []);
 
   const down = status === "down";
-  const label = down ? "API offline" : "API online";
+  const label = down ? "API down" : "API up";
   const word = down ? "API down" : "API up";
 
   return (
