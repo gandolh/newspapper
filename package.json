@@ -64,5 +64,11 @@
     "url": "git+https://github.com/gandolh/newspapper.git"
   },
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "allowScripts": {
+    "better-sqlite3@12.10.0": true,
+    "@swc/core": false,
+    "core-js": false,
+    "esbuild": false
+  }
 }
