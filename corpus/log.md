@@ -2085,3 +2085,7 @@ An Import .wzd button beside New post opens a file picker. `importWzd` (`ui/src/
 ## [2026-12-11] done | Brief 26: the rest of the UI loses its AI tells in words and look
 
 The unslop todo's 17 word rows and 6 look rows, with the owner's "go with recommended" of 2026-12-09 on the five open calls: straight quotes in nine lines, a graphite toast with no stripe, a left-aligned empty state with no icon. Login, Settings and the image picker lose their left stripes for the alert icon; the Sources view uses `Icon` and the type tokens. Uploads' size message is one wording in api and core. Shots in `corpus/verify/26/`. Awaits `node cli.ts newspapper server`.
+
+## [2026-12-11] done | Brief 27: dependency install scripts run only when approved
+
+721370e. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: approved `better-sqlite3@12.10.0`; denied `@swc/core`, `core-js`, `esbuild`. See [the brief](briefs/done/27-house-style-1-7-0-install-scripts-run-only-when-approved.md).
