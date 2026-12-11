@@ -1,6 +1,6 @@
 ---
 summary: What an unslop pass would change in Newspapper's UI text and look, researched 2026-12-01 (brief 17, nothing changed). The words are nearly clean of AI vocabulary (48 findings: 30 Change, 3 Owner, 15 Keep; the one real tell is 19 em dashes, 13 of them in the markup's own error messages). The look has 6 detector hits, all the slide artwork's Inter (Keep), and 19 judged findings (7 Change, 2 Owner, 10 Keep), mostly 2 px side stripes the detector can't see. The Change rows wait in the todo for the owner's go.
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # AI tells in Newspapper's text and look

@@ -1,6 +1,6 @@
 # Brief 26: The rest of the UI loses its AI tells in words and look
 
-**Depends on:** [brief 18](../done/18-the-editor-says-less.md) (the editor's rows already left the todo).
+**Depends on:** [brief 18](./18-the-editor-says-less.md) (the editor's rows already left the todo).
 
 **Builder:** Sonnet. Strings, a few class names, two shared components, and the tests that match them.
 
@@ -62,3 +62,18 @@ todo names (`routes.test.tsx`, `messages.test.ts`), and the closeout files.
 ## Owner steps
 
 - `node cli.ts newspapper server` from vps-deploy (the stack has no `deploy` phase; the image builds the web).
+
+## Outcome (2026-12-11)
+
+Built as specified, in commit 303e7f8: the 17 word rows, the 6 look rows, the nine straight quotes, a graphite toast
+with no stripe and a left-aligned empty state with no icon (the `icon` prop is gone from `EmptyState` and its callers).
+Tests that moved: `routes.test.tsx` (the tab title) and `messages.test.ts` (the fallback message); both failed on the old
+strings once the expected text changed and pass now. `npm run check` exit 0 through heavy.sh, after installing the
+Chromium build `playwright` 1.60 wants (`node node_modules/playwright/cli.js install chromium`; `npx playwright` picks
+the 1.63 copy under `@playwright/test` and installs the wrong build).
+
+Shots in `corpus/verify/26/` (`before-` and `after-`, Login with an error, Settings with a wrong-password problem,
+Sources with one pinged failed feed, at 1280 light and 390 dark): the red stripes are gone, the alert icon leads the
+messages (first try had it on its own line, so the message classes got `flex items-start gap-half`), the failed ping
+shows `error` with the info icon, health cells read `not fetched yet` on one line, and the address column is the
+galley face. Not shot: the image picker's upload error, the toast and the empty state on screen.
