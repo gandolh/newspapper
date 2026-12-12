@@ -2093,3 +2093,7 @@ The unslop todo's 17 word rows and 6 look rows, with the owner's "go with recomm
 ## [2026-12-12] todo | Briefs 28 to 30 filed: indexed reads are checked
 
 The owner asked for `noUncheckedIndexedAccess` on 2026-12-12. It finds about 410 places, so it goes in by workspace: [28](briefs/todo/28-indexed-reads-are-checked-in-core.md), [29](briefs/todo/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), [30](briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md); the last one moves the flag to the base and turns the assertion rule back on. The todo on the README images closes: they were retaken on 2026-12-07.
+
+## [2026-12-12] todo | Task 31 filed: security updates: Chromium 160, Node 24.24.0, Debian 13 and the Reader's sanitizer
+
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Newspapper draws its slides with a Chromium twelve major versions behind, on a Node two security releases old and a Debian 12 that left regular support on 2026-07-11. [Task 31](briefs/todo/31-security-updates-chromium-160-node-24-24-0-debian-13-and-the-readers-sanitizer.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
