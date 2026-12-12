@@ -1,10 +1,12 @@
 ---
 title: Retake the README images of the editor
 created: 2026-12-03
-status: open
+status: done
 ---
 
 # Retake the README images of the editor
+
+**Done.** Both images and their alt text were retaken on 2026-12-07 (`9cdc1b1`), with the layout editor added; seen on 2026-12-12.
 
 `docs/images/editor.webp` and `docs/images/editing.gif`, and their alt text in `README.md` and `docs/making-a-post.md`,
 still show the strip and the palette on the main screen. Since briefs 19, 22 and 23 the main screen shows every slide

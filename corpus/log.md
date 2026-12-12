@@ -2089,3 +2089,7 @@ The unslop todo's 17 word rows and 6 look rows, with the owner's "go with recomm
 ## [2026-12-11] done | Brief 27: dependency install scripts run only when approved
 
 721370e. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: approved `better-sqlite3@12.10.0`; denied `@swc/core`, `core-js`, `esbuild`. See [the brief](briefs/done/27-house-style-1-7-0-install-scripts-run-only-when-approved.md).
+
+## [2026-12-12] todo | Briefs 28 to 30 filed: indexed reads are checked
+
+The owner asked for `noUncheckedIndexedAccess` on 2026-12-12. It finds about 410 places, so it goes in by workspace: [28](briefs/todo/28-indexed-reads-are-checked-in-core.md), [29](briefs/todo/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), [30](briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md); the last one moves the flag to the base and turns the assertion rule back on. The todo on the README images closes: they were retaken on 2026-12-07.
