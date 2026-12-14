@@ -101,3 +101,52 @@ All settled. None is open.
 - The controller's image build passes, its container answers its health check, and `node --version` in it says v24.24.0.
 - The outcome names the owner step: deploy `newspapper` and its docs.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built in 12f3bae (house-style 1.9.0: `eslint` 10.17.0, `typescript-eslint` 8.75.0), ccd5c29 (the versions and the
+overrides, `allowScripts`), f20df80 (the image, and the lines in README, `docs/` and `corpus/wiki/` that said what runs
+today) and 6c43060 (typedoc keeps `minimatch` 10, below). No app source changed: the newer lint, types and packages
+asked for nothing.
+
+- **Versions:** every package in the table moved to its "To". The transitive ones are as listed, except `minimatch`,
+  which resolved to 11.0.13 (inside the range). `npm ls` is clean, `react-router` included.
+- **`npm audit`, root (the one lockfile):** 53 before, 2 after: both moderate, both `minimatch` 10.2.6 under
+  `typedoc`. **Deviation:** the `typedoc > minimatch ^11.0.12` override broke the docs build (`TypeError:
+  mini.matchOne is not a function`: typedoc 0.28.20, the newest, calls a function minimatch 11 made private). By the
+  brief's own rule that override is left out: the lockfile nests minimatch 10.2.6 under `typedoc` (a plain install
+  kept the hoisted 11 and left `npm ls` invalid, so `typedoc`'s lockfile entry was dropped and reinstalled). The two
+  findings are accepted with the reason in [dependencies.md](../../wiki/dependencies.md) (not reachable: typedoc reads
+  only our own entry points, at docs-build time), and the way out is the todo
+  [typedoc-keeps-minimatch-10](../../todos/typedoc-keeps-minimatch-10.md).
+- **Install scripts:** `npm install-scripts ls` named `better-sqlite3@13.2.0 (install: node-gyp rebuild)`. The old
+  `"better-sqlite3@12.10.0": true` line came out by hand first (while `allowScripts` names the package, `deny` does
+  nothing), then `npm install-scripts deny better-sqlite3` added `"better-sqlite3": false`. `npm ci` exits 0 with
+  `strict-allow-scripts=true`, and the binding loads from the package's own prebuilds (SQLite 3.54.1).
+- **Lint:** house-style 1.9.0 found nothing new: 0 errors, 316 warnings; `check-base-ui` 0 (its rule 18 finds no
+  focus ring here).
+- **Slides, Chromium 148 to 160:** one reference post in a scratch folder (four slides: Romanian diacritics, a list,
+  two columns, stats, a quote, a flag and a snowflake emoji, theme `warm-industrial-1`), rendered through
+  `compileDocument`, `renderTemplate` and `htmlToPng` before any package changed (Playwright 1.60.0, Chromium
+  148.0.7778.96) and after (1.66.0, Chromium 160.0.8195.19). The slide HTML was byte-identical. `compare -metric AE`:
+  slides 1, 3 and 4 0 pixels; slide 2 764 pixels, all in the snowflake's fallback glyph. Side by side, no line wraps
+  elsewhere and the Inter text is the same. The laptop has no colour emoji font, so the flag draws as two "no glyph"
+  boxes before and after; the image has its own fonts.
+- **The Reader:** a feed article with an image, a table and links, cleaned by the real `sanitize.ts` (bundled by Vite
+  as its test does) in Chromium, before (DOMPurify 3.4.17, Chromium 148) and after (3.5.1, Chromium 160): the cleaned
+  HTML is byte-identical and its screenshot differs by 0 pixels. `sanitize.test.ts` ran in the gate.
+- **Checks:** `npm run gate` exit 0 (typecheck, lint, format:check, conventions, `test:gate` with `CI=1`: 1159 tests
+  in 105 files, none skipped, so Chromium was present; build; corpus lint). The docs build (`npm run docs
+  --workspace=docs`) exit 0 with no broken link. `npm ci` exit 0.
+- **Test count** (one Vitest run covers `core`, `api`, `ui` and `cli`): 1159 tests in 105 files.
+- **The image:** both `FROM` lines are `node:24.24.0-trixie-slim`. The `prod` stage's Playwright `RUN` is byte for byte
+  gazette's (`playwright@1.66.0`); its `FROM` matches gazette's again after Task 32 (gazette is on
+  `node:26.15.0-trixie-slim`). ro-housing is paused and still on the bookworm, Playwright 1.60.0 prefix, so it shares
+  no layer with this image until it moves too.
+- **Not run here:** the image build, its health check, `node --version` in it and a render inside it: the
+  controller's step.
+- **Noticed:** DOMPurify drops a table's `<thead>` with its text (`thead` is in its default `FORBID_CONTENTS`), and the
+  body cells of an unwrapped table run together with no space between them. Unchanged by this brief.
+
+**Owner step:** from the vps-deploy checkout, `node cli.ts newspapper server` (it ships `newspapper-docs` with it),
+once for Brief 31 and 32 together.
