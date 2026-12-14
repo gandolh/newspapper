@@ -1,6 +1,6 @@
 ---
 summary: Every npm script — what each one actually covers, in what order, and what it does not cover — plus ports, production mode, and the Playwright install step.
-updated: 2026-12-03
+updated: 2026-12-14
 ---
 
 # Running the app
@@ -30,7 +30,7 @@ HTTP API.
 
 Single test file: `npx vitest run core/src/path/to/file.test.ts`.
 
-**The browser specs** (`e2e/`, Playwright 1.63.0, since 2026-11-13) are not in `npm run check`: `npx playwright test -c e2e/playwright.config.ts` starts the Vite dev server on `E2E_PORT` (4781) and runs `floor.spec.ts` (focus ring on every Tab stop, no running motion under reduced motion, no sideways overflow at 390 and 360, the Light / Dark / System switch) on every screen. They need no API and no account: `e2e/fixtures.ts` stubs `/api/*` with made-up Sample City data and aborts the Reader's refresh and live search. At most two workers; `E2E_CHROMIUM` names another browser. `SHOTS_DIR=<folder> npx playwright test -c e2e/playwright.config.ts shots` writes a PNG per screen, theme and width. `node scripts/contrast.mjs` measures 30 colour pairs over the built tokens in both themes and exits 1 on a failure.
+**The browser specs** (`e2e/`, since 2026-11-13; Playwright 1.66.0 since 2026-12-14) are not in `npm run check`: `npx playwright test -c e2e/playwright.config.ts` starts the Vite dev server on `E2E_PORT` (4781) and runs `floor.spec.ts` (focus ring on every Tab stop, no running motion under reduced motion, no sideways overflow at 390 and 360, the Light / Dark / System switch) on every screen. They need no API and no account: `e2e/fixtures.ts` stubs `/api/*` with made-up Sample City data and aborts the Reader's refresh and live search. At most two workers; `E2E_CHROMIUM` names another browser. `SHOTS_DIR=<folder> npx playwright test -c e2e/playwright.config.ts shots` writes a PNG per screen, theme and width. `node scripts/contrast.mjs` measures 30 colour pairs over the built tokens in both themes and exits 1 on a failure.
 
 **Each of those coverages is deliberate and was earned.** The UI is typechecked
 rather than merely bundled; `vitest`'s `include` names `ui/` explicitly; the

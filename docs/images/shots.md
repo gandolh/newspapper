@@ -29,7 +29,7 @@ The screenshots never use the owner's database or the old runs in `output/`. Tho
    npm run dev --workspace=ui -- --port 4321    # in a second terminal, same exports
    ```
 
-   Render needs the Chromium of the `playwright` package (1.60), not the one `npx playwright` installs (1.63); see the main README. Where only a newer Chromium build is installed and nothing can be downloaded, a scratch `PLAYWRIGHT_BROWSERS_PATH` with `chromium-1223` and `chromium_headless_shell-1223` linked to the installed build's folders worked on 2026-12-07 (Chromium 158 under Playwright 1.60).
+   Render needs the Chromium of the `playwright` package (1.66.0, the same version as `@playwright/test`, so `npx playwright install chromium` fetches it too); see the main README. Where only a newer Chromium build is installed and nothing can be downloaded, a scratch `PLAYWRIGHT_BROWSERS_PATH` with `chromium-1223` and `chromium_headless_shell-1223` linked to the installed build's folders worked on 2026-12-07 (Chromium 158 under Playwright 1.60).
 
 2. Sign in with a tester account, never the owner's. The header shows the account name, so it must be a tester's: `SEED_USERNAME=tester SEED_PASSWORD="$DEMO_PASS" npm run seed --workspace=api` with the same `NEWSPAPPER_DB_PATH`, where `DEMO_PASS` is a random value in your shell (`openssl rand -hex 12`), never in a file.
 3. Opening the database also copies `data/sources.json` into its `sources` table, because the seed runs for whatever file `NEWSPAPPER_DB_PATH` names. That list is the owner's real feeds. Delete those rows before any Reader shot: `DELETE FROM sources WHERE rss_url NOT LIKE '%.example.test/%'`.

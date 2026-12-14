@@ -63,7 +63,7 @@ Requires Node 24, the version the container runs; `package.json` declares no `en
 
 ```bash
 npm install
-node node_modules/playwright/cli.js install chromium   # the renderer's browser (Playwright 1.60)
+node node_modules/playwright/cli.js install chromium   # the renderer's browser (Playwright 1.66)
 cp .env.example .env              # Ward's seed.mjs fills in the optional Ward keys
 SEED_USERNAME=you SEED_PASSWORD=... npm run seed --workspace=api   # your local account
 npm run dev                       # API on :3001, UI on :4321
@@ -71,7 +71,7 @@ npm run dev                       # API on :3001, UI on :4321
 
 Open <http://localhost:4321/newspapper/> and sign in with the account you seeded, or with the Ward button when Ward is configured. A Ward that is down never stops the API or a local sign-in.
 
-`npm install` fetches no browser. The renderer drives the `playwright` package (1.60). `npx playwright` runs `@playwright/test` (1.63) instead, the runner of the browser specs in `e2e/`, and its `install chromium` fetches a different Chromium build that Render cannot use. The [configuration](corpus/wiki/configuration.md) page lists every env var, and [commands](corpus/wiki/commands.md) lists every npm script, how to run the browser specs, and what each check does not cover.
+`npm install` fetches no browser. The renderer drives the `playwright` package, and `npx playwright` runs `@playwright/test`, the runner of the browser specs in `e2e/`. Both are 1.66.0, so either one's `install chromium` fetches the Chromium that Render uses. The [configuration](corpus/wiki/configuration.md) page lists every env var, and [commands](corpus/wiki/commands.md) lists every npm script, how to run the browser specs, and what each check does not cover.
 
 ## Drafting with Claude
 

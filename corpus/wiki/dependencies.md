@@ -1,6 +1,6 @@
 ---
 summary: What each workspace depends on and why that package was chosen over the alternatives.
-updated: 2026-12-03
+updated: 2026-12-14
 ---
 
 # Dependencies
@@ -11,11 +11,11 @@ Per-workspace. Versions are locked in `package-lock.json`.
 
 | Package | Why |
 |---------|-----|
-| `better-sqlite3` | Synchronous SQLite for posts, sources, articles, feed items, settings. |
+| `better-sqlite3` | Synchronous SQLite for posts, sources, articles, feed items, settings. 13.2.0 since 2026-12-14 (SQLite 3.54.1): it ships prebuilt bindings, so `allowScripts` denies its install script. |
 | `dotenv` | Loads `.env` at startup. |
 | `fflate` | Pure-JS zip for `zipRun()` (no native binary needed). |
-| `playwright` | Headless Chromium for 1080×1080 slide screenshots. Pinned to `1.60.0` in `core`. |
-| `@playwright/test` | The browser specs in `e2e/` (dev dependency, root, `1.63.0` since 2026-11-13): the Floor checks and the screenshot run. It brings its own `playwright` 1.63.0 beside core's 1.60.0; both use the cached Chromium 1243. |
+| `playwright` | Headless Chromium for 1080×1080 slide screenshots. Pinned to `1.66.0` in `core` (Chromium 160) since 2026-12-14. |
+| `@playwright/test` | The browser specs in `e2e/` (dev dependency, root, since 2026-11-13): the Floor checks and the screenshot run. `1.66.0` since 2026-12-14, the same version as core's `playwright`, so both use one Chromium build (1259). |
 | `rss-parser` | RSS/Atom feed parsing (normalized items, zero-config). |
 | `sharp` | Image normalization for uploads (auto-orient, downscale to 2160px, strip EXIF) and the optimization pass on publish. Pinned to `0.35.4`. Added 2026-08-27, when [the v2-era ban was lifted](./decisions.md#sharp-is-allowed-for-images-only) — that rule existed because the project had no images to process, and images are now a first-class component. The rest of the forbidden list (canvas, cheerio, Handlebars, inquirer, ora, axios, Satori) still stands. |
 
@@ -49,8 +49,8 @@ Per-workspace. Versions are locked in `package-lock.json`.
 | `clsx`, `tailwind-merge` | 2.1.1 and 3.7.0 (`ui`). `ui/src/lib/cn.ts`: joins class names and lets a later one win; told the app's token names (about 9 kB of JS, gzipped, with `clsx`). |
 | `eslint-plugin-better-tailwindcss` | 4.10.0 (root, with the house style): unknown or deprecated classes and class order are errors. |
 | `animejs` | **4.5.0, installed by the chrome build (2026-08-31).** Drives the two authored motion moments — the compile and the tissue hinge — and nothing else; the canvas never animates. MIT, no dependencies, framework-agnostic. Chosen over motion-primitives and smoothui, which require Tailwind CSS; [why](./decisions-engineering.md#animejs-is-the-motion-engine-tailwind-bound-kits-are-references-only). |
-| `dompurify` | **3.4.16, added by the Reader work (2026-10-09).** Sanitizes a Reader item's feed HTML in the browser, at render, against an allowlist (`ui/src/components/reader/sanitize.ts`); the app sets no CSP, so it is the only line of defence. **Not sanitize-html on the server:** DOMPurify parses with the browser's own parser, the one that then renders the result, so nothing can parse one way when cleaned and another when shown (sanitize-html uses htmlparser2); the stored HTML stays as the feed sent it, so the allowlist can change without rewriting rows; and the API stays free of an HTML dependency. When `DOMPurify.isSupported` is false it hands its input back untouched, so the Reader then shows `content_text` instead. Its test runs in **real Chromium**, not happy-dom: see the next row. |
-| `happy-dom` (dev) | A DOM for the few UI tests that must really mount: an error boundary only works in a live render (`ErrorBoundary.test.tsx`, 2026-10-03), and the Reader's keys, routes and item body (2026-10-09). Opted into per file with `// @vitest-environment happy-dom`; every other test runs in node. **DOMPurify does not work under it** although `isSupported` is `true` ([why](./green-because-nothing-ran.md)), so a test that renders an item stubs the sanitizer. |
+| `dompurify` | **3.5.1 since 2026-12-14; added by the Reader work (2026-10-09).** Sanitizes a Reader item's feed HTML in the browser, at render, against an allowlist (`ui/src/components/reader/sanitize.ts`); the app sets no CSP, so it is the only line of defence. **Not sanitize-html on the server:** DOMPurify parses with the browser's own parser, the one that then renders the result, so nothing can parse one way when cleaned and another when shown (sanitize-html uses htmlparser2); the stored HTML stays as the feed sent it, so the allowlist can change without rewriting rows; and the API stays free of an HTML dependency. When `DOMPurify.isSupported` is false it hands its input back untouched, so the Reader then shows `content_text` instead. Its test runs in **real Chromium**, not happy-dom: see the next row. |
+| `happy-dom` (dev) | 21.0.4 since 2026-12-14. A DOM for the few UI tests that must really mount: an error boundary only works in a live render (`ErrorBoundary.test.tsx`, 2026-10-03), and the Reader's keys, routes and item body (2026-10-09). Opted into per file with `// @vitest-environment happy-dom`; every other test runs in node. **DOMPurify does not work under it** although `isSupported` is `true` ([why](./green-because-nothing-ran.md)), so a test that renders an item stubs the sanitizer. |
 
 ## `cli/` — `@newspapper/cli`
 
@@ -93,6 +93,13 @@ owner allowed that on 2026-10-19, for the docs workspace only: the forbidden
 list above is the app's rule, and `core`, `api` and `ui` still may not depend on
 cheerio. `npm ls cheerio` shows both paths, and both run through
 `@newspapper/docs-site`.
+
+**The root `overrides` move packages under the docs site's build** that its
+own ranges hold back: `sockjs`'s `uuid` and `websocket-driver` (the dev
+server), `css-what`, `postcss-selector-parser`, `serialize-javascript`,
+`typedoc`'s `minimatch` 11, and `@docusaurus/core`'s `tinypool`. With them
+`npm audit` reports 0 (2026-12-14, brief 31). Never `npm audit fix --force`:
+what it offers here are downgrades.
 
 ## What changed from v2
 
