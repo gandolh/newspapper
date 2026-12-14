@@ -78,3 +78,28 @@ All settled. None is open.
 - The controller renders one post in the new image, and its JPEGs look as before.
 - The outcome names the owner step: deploy `newspapper`, once for this and Task 31 together.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built in d131de0: `.nvmrc` says 26.15.0, both `FROM` lines are `node:26.15.0-trixie-slim`, the root `package.json`
+has `engines` (`node` >=26, `npm` >=11.21.3), and `@types/node` is 26.6.12 (it brings `undici-types` 8.9.0). The
+README's "Run it locally" line and [image.md](../../wiki/image.md) say what runs now. No app source changed: Node 26 and
+its types asked for nothing.
+
+- **Node 26's `localStorage`:** `ui/src/lib/appearance.test.ts` failed on Node 26.15.0 before the cure, all 18 tests,
+  with `Cannot read properties of undefined (reading 'clear')`. `execArgv: ["--no-experimental-webstorage"]` under
+  `test` in the root `vitest.config.ts` (the one config that runs every workspace's tests) fixed it, with no change to
+  the test; it passes on Node 24 too.
+- **`nvm exec` with no number**, at the root, prints "Running node v26.15.0 (npm v11.21.3)".
+- **Checks, all on Node 26.15.0 through `nvm exec 26.15.0`:** `npm ci` exit 0 (the lockfile changed only for
+  `@types/node`, `undici-types` and `engines`); `npm run gate` exit 0 (typecheck, lint, format:check, conventions, `test:gate` with `CI=1`, build, corpus lint); the docs build (`npm run docs --workspace=docs`) exit 0 with no broken link.
+- **Test count:** 1159 tests in 105 files (one Vitest run covers `core`, `api`, `ui` and `cli`), none skipped, the same as Task 31's 1159 in 105 files.
+- **Slides on Node 26:** brief 31's reference post rendered through the built `core/dist` with plain `node` on 26.15.0 (the form the
+  controller runs in the image) matches brief 31's after render: 0 differing pixels on all four slides.
+- **The image:** the `prod` stage's `FROM` and Playwright `RUN` are now byte for byte gazette's, so the two images
+  share the Chromium layers again. ro-housing is paused and stays on its old prefix.
+- **Not run here:** the image build, its health check, `node --version` in it and a render inside it: the
+  controller's step.
+
+**Owner step:** from the vps-deploy checkout, `node cli.ts newspapper server` (it ships `newspapper-docs` with it),
+once for Brief 31 and 32 together.
