@@ -6,7 +6,7 @@ updated: 2026-12-14
 # The Docker image
 
 `infrastructure/Dockerfile`, target `prod`, tagged `newspapper:3.0`. Debian
-(`node:24.24.0-trixie-slim`, pinned; Debian 13 since 2026-12-14), because Playwright ships no musl Chromium. The header
+(`node:26.15.0-trixie-slim`, pinned; Node 26 and Debian 13 since 2026-12-14, the same Node as `.nvmrc`), because Playwright ships no musl Chromium. The header
 of the Dockerfile has the rest of the reasoning (built JavaScript, the UI served
 by Fastify, the `newspapper-built` condition).
 
@@ -64,7 +64,7 @@ The `prod` stage starts with exactly two instructions, the same bytes in newspap
 bookworm and Playwright 1.60.0 prefix since 2026-12-14, so for now only newspapper and gazette share it):
 
 ```dockerfile
-FROM node:24.24.0-trixie-slim AS prod
+FROM node:26.15.0-trixie-slim AS prod
 RUN PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx -y playwright@1.66.0 install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /root/.npm
 ```

@@ -11,6 +11,10 @@
     "cli",
     "docs"
   ],
+  "engines": {
+    "node": ">=26",
+    "npm": ">=11.21.3"
+  },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail \"npm run dev --workspace=api\" \"npm run dev --workspace=ui\"",
     "build": "npm run format:check && npm run build --workspace=core && npm run build --workspace=api && npm run typecheck --workspace=ui && npm run build --workspace=ui",
@@ -32,7 +36,7 @@
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
-    "@types/node": "25.9.0",
+    "@types/node": "26.6.12",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitest/eslint-plugin": "1.6.28",

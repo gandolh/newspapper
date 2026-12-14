@@ -1,4 +1,4 @@
-FROM node:24.24.0-trixie-slim AS base
+FROM node:26.15.0-trixie-slim AS base
 # better-sqlite3 and sharp both ship glibc x64 prebuilds, so the toolchain is a
 # fallback rather than the normal path — but a version bump that drops a
 # prebuild would otherwise fail the build with a cryptic node-gyp error.
@@ -26,7 +26,7 @@ COPY ui ./ui
 ARG NEWSPAPPER_BASE=/
 RUN NEWSPAPPER_BASE=$NEWSPAPPER_BASE npm run build -w @newspapper/ui
 
-FROM node:24.24.0-trixie-slim AS prod
+FROM node:26.15.0-trixie-slim AS prod
 RUN PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx -y playwright@1.66.0 install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /root/.npm
 LABEL org.opencontainers.image.title="Newspapper" \

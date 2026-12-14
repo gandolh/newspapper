@@ -59,7 +59,7 @@ More in the wiki: [architecture](corpus/wiki/architecture.md) and [the `.wzd` la
 
 ## Run it locally
 
-Requires Node 24, the version the container runs; `package.json` declares no `engines` field. The "Sign in with Ward" button is optional and needs Ward's container in `wzd_auth/infrastructure/local`.
+Requires Node 26.15.0 (`.nvmrc`; `nvm use` picks it), the version the container runs, with the npm 11.21.3 that comes with it; `engines` in `package.json` asks for Node >=26 and npm >=11.21.3. The "Sign in with Ward" button is optional and needs Ward's container in `wzd_auth/infrastructure/local`.
 
 ```bash
 npm install
