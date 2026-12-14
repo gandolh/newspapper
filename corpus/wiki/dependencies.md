@@ -96,10 +96,18 @@ cheerio. `npm ls cheerio` shows both paths, and both run through
 
 **The root `overrides` move packages under the docs site's build** that its
 own ranges hold back: `sockjs`'s `uuid` and `websocket-driver` (the dev
-server), `css-what`, `postcss-selector-parser`, `serialize-javascript`,
-`typedoc`'s `minimatch` 11, and `@docusaurus/core`'s `tinypool`. With them
-`npm audit` reports 0 (2026-12-14, brief 31). Never `npm audit fix --force`:
-what it offers here are downgrades.
+server), `css-what`, `postcss-selector-parser`, `serialize-javascript` and
+`@docusaurus/core`'s `tinypool`. Never `npm audit fix --force`: what it offers
+here are downgrades.
+
+**Accepted: `npm audit` reports 2 moderate findings, both `minimatch` 10.2.6
+under `typedoc`** (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; 2026-12-14,
+brief 31). typedoc 0.28.20, the newest, calls `minimatch`'s `matchOne`, which
+minimatch 11 made private, so an override to 11 breaks the API reference build
+(`TypeError: mini.matchOne is not a function`). Not reachable: typedoc reads
+only our own entry points, at docs-build time, never a pattern from outside.
+The lockfile nests minimatch 10 under `typedoc`; every other copy is 11. The
+way out is [a todo](../todos/typedoc-keeps-minimatch-10.md).
 
 ## What changed from v2
 
