@@ -1,6 +1,6 @@
 # Task 30: Indexed reads are checked in the UI, and the flag moves to the base
 
-**Depends on:** [28](28-indexed-reads-are-checked-in-core.md) and [29](29-indexed-reads-are-checked-in-the-api-and-the-cli.md).
+**Depends on:** [28](../done/28-indexed-reads-are-checked-in-core.md) and [29](29-indexed-reads-are-checked-in-the-api-and-the-cli.md).
 
 **Builder:** Opus: the editor's selection and drag code is index arithmetic.
 
@@ -8,7 +8,7 @@
 
 ## Context
 
-The last of three briefs that turn on TypeScript's check for reads like `list[3]` ([28](28-indexed-reads-are-checked-in-core.md) has the why and the rules). The UI is the biggest share of the source. When it is done the setting moves to the one shared file, and the lint rule that had to stay off without it comes back.
+The last of three briefs that turn on TypeScript's check for reads like `list[3]` ([28](../done/28-indexed-reads-are-checked-in-core.md) has the why and the rules). The UI is the biggest share of the source. When it is done the setting moves to the one shared file, and the lint rule that had to stay off without it comes back.
 
 ## The size (measured 2026-12-12)
 

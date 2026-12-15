@@ -1,6 +1,6 @@
 # Task 28: Indexed reads are checked in core
 
-**Depends on:** nothing. First of three: [29](29-indexed-reads-are-checked-in-the-api-and-the-cli.md), then [30](30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
+**Depends on:** nothing. First of three: [29](../todo/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), then [30](../todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
 
 **Builder:** Sonnet, with the 34 places in the source read one by one.
 
@@ -37,3 +37,7 @@ All settled. None is open.
 - `npx tsc --noEmit -p core/tsconfig.json` passes with the flag on.
 - `git diff` adds no `!` to a file in `core/src` that isn't a test.
 - `npm run check` passes with the same number of tests, Chromium ones included.
+
+## Outcome (2026-12-15)
+
+Built. `noUncheckedIndexedAccess` is on in `core/tsconfig.json` and `npx tsc --noEmit -p core/tsconfig.json` exits 0 (205 errors before, 34 in the source, 171 in tests). Source: guards and `??` defaults that keep today's result (`safe-url.ts`, `feed-items.ts`, `interpreter.ts`, `parse.ts`, `bindings.ts`, `compile.ts`, `format.ts`, `lint.ts`, `ast.ts`), loops over `entries()` in `render/index.ts` and `util/concurrency.ts`, and one new helper, `typographyToken(component, size)` in `wizard/components/style.ts`, which throws when a component has no typography scale; the nine places that read the scales table now call it. `WzdSyntaxError` throws a plain error when built with no diagnostics (it used to hit a TypeError). The diff adds no `!` to a source file outside tests; the tests carry `!` (a warning in lint). Core tests: 619 passed. The one gate for briefs 28 and 29 together, `npm run check`, exits 0 with 1159 tests in 105 files, the same as before. Owner step: `node cli.ts newspapper server` from vps-deploy, once with 29 and 30.
