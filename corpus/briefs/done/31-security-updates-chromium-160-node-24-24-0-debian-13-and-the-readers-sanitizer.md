@@ -118,7 +118,7 @@ asked for nothing.
   kept the hoisted 11 and left `npm ls` invalid, so `typedoc`'s lockfile entry was dropped and reinstalled). The two
   findings are accepted with the reason in [dependencies.md](../../wiki/dependencies.md) (not reachable: typedoc reads
   only our own entry points, at docs-build time), and the way out is the todo
-  [typedoc-keeps-minimatch-10](../../todos/typedoc-keeps-minimatch-10.md).
+  typedoc-keeps-minimatch-10 (todo, since deleted).
 - **Install scripts:** `npm install-scripts ls` named `better-sqlite3@13.2.0 (install: node-gyp rebuild)`. The old
   `"better-sqlite3@12.10.0": true` line came out by hand first (while `allowScripts` names the package, `deny` does
   nothing), then `npm install-scripts deny better-sqlite3` added `"better-sqlite3": false`. `npm ci` exits 0 with

@@ -6,7 +6,7 @@
 
 **Before you start:** run `brief-board guide`.
 
-Filed 2026-12-15 from the todo [typedoc-keeps-minimatch-10](../../todos/typedoc-keeps-minimatch-10.md).
+Filed 2026-12-15 from the todo typedoc-keeps-minimatch-10 (todo, since deleted).
 
 ## Context
 
@@ -68,3 +68,7 @@ All settled. None is open.
 - `npm run check` exits 0 with the same test count as before.
 - The outcome names the owner step: `node cli.ts newspapper-docs deploy` from vps-deploy.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-15)
+
+Built. `typedoc`, its `ref` script, `docs/typedoc.json`, the `static/reference/` ignore, the sidebar link and the wording that named the reference are gone; the lockfile lost typedoc, `@gerrit0/mini-shiki`, `@shikijs/vscode-textmate`, markdown-it, linkify-it, mdurl, uc.micro, punycode.js and the nested minimatch 10 (nothing else changed; the lockfile was rewritten with `npm install --package-lock-only --workspace=docs`). `npm audit` reports 0, `npm ls minimatch` shows only 11.0.13, `npm run docs --workspace=docs` exits 0 with no `reference/` in `docs/dist/`, `npm run check` exits 0 with 1159 tests in 105 files, the same as before. Owner step: `node cli.ts newspapper-docs deploy` from vps-deploy.
