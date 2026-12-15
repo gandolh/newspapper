@@ -69,7 +69,7 @@ describe("typography scales", () => {
 
   it("carry one entry per step of the size scale", () => {
     for (const name of scaled) {
-      expect(Object.keys(WZD_TYPOGRAPHY_SCALES[name])).toEqual([...WZD_PROP_SCALES.size]);
+      expect(Object.keys(WZD_TYPOGRAPHY_SCALES[name]!)).toEqual([...WZD_PROP_SCALES.size]);
       const declared = allowedValues(name, "size");
       if (declared) expect(declared).toEqual(WZD_PROP_SCALES.size);
     }
@@ -82,16 +82,16 @@ describe("typography scales", () => {
         const prev = sizes[i - 1];
         const next = sizes[i];
         expect(
-          WZD_TYPOGRAPHY_SCALES[name][next],
-          `${name} size="${prev}" and size="${next}" both resolve to ${WZD_TYPOGRAPHY_SCALES[name][prev]}`,
-        ).not.toBe(WZD_TYPOGRAPHY_SCALES[name][prev]);
+          WZD_TYPOGRAPHY_SCALES[name]![next!],
+          `${name} size="${prev}" and size="${next}" both resolve to ${WZD_TYPOGRAPHY_SCALES[name]![prev!]}`,
+        ).not.toBe(WZD_TYPOGRAPHY_SCALES[name]![prev!]);
       }
     }
   });
 
   it("give every step of a component its own token", () => {
     for (const name of scaled) {
-      const tokens = sizesFor(name).map((size) => WZD_TYPOGRAPHY_SCALES[name][size]);
+      const tokens = sizesFor(name).map((size) => WZD_TYPOGRAPHY_SCALES[name]![size]);
       expect(new Set(tokens).size, `${name} repeats a token across its scale: ${tokens.join(", ")}`).toBe(
         tokens.length,
       );
@@ -104,8 +104,8 @@ describe("typography scales", () => {
       for (const component of scaled) {
         const sizes = sizesFor(component);
         for (let i = 1; i < sizes.length; i += 1) {
-          const a = t.typography[WZD_TYPOGRAPHY_SCALES[component][sizes[i - 1]]];
-          const b = t.typography[WZD_TYPOGRAPHY_SCALES[component][sizes[i]]];
+          const a = t.typography[WZD_TYPOGRAPHY_SCALES[component]![sizes[i - 1]!]];
+          const b = t.typography[WZD_TYPOGRAPHY_SCALES[component]![sizes[i]!]];
           expect(
             b?.fontSize,
             `${name}: ${component} size="${sizes[i - 1]}" and size="${sizes[i]}" both render at ${a?.fontSize}`,

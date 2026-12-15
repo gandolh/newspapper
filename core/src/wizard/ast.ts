@@ -126,7 +126,7 @@ export function walk(root: WzdDocument | WzdNode, visit: (node: WzdNode, ctx: Wz
     nodes.forEach((node, index) => {
       visit(node, {
         ancestors: [...ancestors],
-        parent: ancestors.length ? ancestors[ancestors.length - 1] : null,
+        parent: ancestors.at(-1) ?? null,
         index,
       });
       if (node.kind === "element") {

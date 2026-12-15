@@ -77,8 +77,8 @@ export async function renderSlides(html: string[], opts: RenderSlidesOptions): P
 
   const jpegBuffers: Buffer[] = [];
   try {
-    for (let i = 0; i < html.length; i++) {
-      const buf = await htmlToJpeg(html[i], { quality, ...(opts.db ? { db: opts.db } : {}) });
+    for (const [i, page] of html.entries()) {
+      const buf = await htmlToJpeg(page, { quality, ...(opts.db ? { db: opts.db } : {}) });
       jpegBuffers.push(buf);
       opts.onProgress?.(i + 1, html.length);
     }

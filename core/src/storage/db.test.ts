@@ -199,7 +199,7 @@ describe("migrate — idempotence", () => {
     db.close();
     expect(ver).toBe(6);
     expect(rows).toHaveLength(1);
-    expect(rows[0].title).toBe("Kept");
+    expect(rows[0]!.title).toBe("Kept");
   });
 });
 

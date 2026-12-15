@@ -74,8 +74,9 @@ class Printer {
 
     if (!children.length) return [`${openInline} />`];
 
-    if (children.length === 1 && children[0].kind === "text") {
-      const oneLine = `${openInline}>${children[0].value}</${element.type}>`;
+    const only = children[0];
+    if (children.length === 1 && only?.kind === "text") {
+      const oneLine = `${openInline}>${only.value}</${element.type}>`;
       if (oneLine.length <= this.printWidth) return [oneLine];
     }
 

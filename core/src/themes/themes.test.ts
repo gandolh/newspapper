@@ -34,11 +34,11 @@ describe("listThemes", () => {
   it("varies only colour across the family", () => {
     const [first, ...rest] = listThemes().map(loadTheme);
     for (const theme of rest) {
-      expect(theme.typography).toEqual(first.typography);
-      expect(theme.spacing).toEqual(first.spacing);
-      expect(theme.rounded).toEqual(first.rounded);
-      expect(theme.shapes).toEqual(first.shapes);
-      expect(theme.colors["primary"]).not.toBe(first.colors["primary"]);
+      expect(theme.typography).toEqual(first!.typography);
+      expect(theme.spacing).toEqual(first!.spacing);
+      expect(theme.rounded).toEqual(first!.rounded);
+      expect(theme.shapes).toEqual(first!.shapes);
+      expect(theme.colors["primary"]).not.toBe(first!.colors["primary"]);
     }
   });
 });

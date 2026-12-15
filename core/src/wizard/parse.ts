@@ -26,6 +26,7 @@ export class WzdSyntaxError extends Error {
 
   constructor(diagnostics: WzdDiagnostic[]) {
     const first = diagnostics[0];
+    if (!first) throw new Error("A syntax error needs at least one diagnostic");
     super(`${first.loc.start.line}:${first.loc.start.column}: ${first.message}`);
     this.name = "WzdSyntaxError";
     this.diagnostic = first;
@@ -77,10 +78,10 @@ class Parser {
     let hi = this.lineStarts.length - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (this.lineStarts[mid] <= clamped) lo = mid;
+      if ((this.lineStarts[mid] ?? 0) <= clamped) lo = mid;
       else hi = mid - 1;
     }
-    return { offset: clamped, line: lo + 1, column: clamped - this.lineStarts[lo] + 1 };
+    return { offset: clamped, line: lo + 1, column: clamped - (this.lineStarts[lo] ?? 0) + 1 };
   }
 
   private loc(start: number, end: number): WzdLoc {
@@ -100,7 +101,7 @@ class Parser {
   }
 
   private skipWhitespace(): void {
-    while (this.i < this.src.length && /\s/.test(this.src[this.i])) this.i++;
+    while (this.i < this.src.length && /\s/.test(this.src.charAt(this.i))) this.i++;
   }
 
   parseDocument(): WzdDocument {
@@ -349,7 +350,7 @@ class Parser {
     const quote = this.src[this.i];
     if (quote !== '"' && quote !== "'") {
       const valueStart = this.i;
-      while (this.i < this.src.length && !/[\s>]/.test(this.src[this.i]) && !this.src.startsWith("/>", this.i)) {
+      while (this.i < this.src.length && !/[\s>]/.test(this.src.charAt(this.i)) && !this.src.startsWith("/>", this.i)) {
         this.i++;
       }
       const value = this.src.slice(valueStart, this.i);

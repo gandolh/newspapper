@@ -83,7 +83,7 @@ describe("sources — DB-backed CRUD", () => {
     saveSources([src1, src2], db);
     const remaining = removeSource("bbc", db);
     expect(remaining).toHaveLength(1);
-    expect(remaining[0].id).toBe("cnn");
+    expect(remaining[0]!.id).toBe("cnn");
   });
 
   it("removeSource throws when id not found", () => {

@@ -142,8 +142,8 @@ describe("posts repository", () => {
     const second = createPost(db, makeInput({ title: "Second" }));
 
     const all = queryPosts(db);
-    expect(all[0].id).toBe(second.id);
-    expect(all[1].id).toBe(first.id);
+    expect(all[0]!.id).toBe(second.id);
+    expect(all[1]!.id).toBe(first.id);
     expect(queryPosts(db, { limit: 1 }).map((p) => p.id)).toEqual([second.id]);
     expect(queryPosts(db, { limit: 1, offset: 1 }).map((p) => p.id)).toEqual([first.id]);
   });

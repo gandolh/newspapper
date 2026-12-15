@@ -103,8 +103,8 @@ describe("text, comments and bindings", () => {
   it("drops whitespace-only text but records the blank line it held", () => {
     const el = firstElement("<body><Slide><Heading>a</Heading>\n\n<Text>b</Text></Slide></body>", "Slide");
     expect(el.children).toHaveLength(2);
-    expect(el.children[0].blankLineBefore).toBe(false);
-    expect(el.children[1].blankLineBefore).toBe(true);
+    expect(el.children[0]!.blankLineBefore).toBe(false);
+    expect(el.children[1]!.blankLineBefore).toBe(true);
   });
 });
 
@@ -121,9 +121,9 @@ describe("source positions", () => {
     const source = '<body><Heading size="lg">x</Heading></body>';
     const heading = firstElement(source, "Heading");
     const attr = heading.attributes[0];
-    expect(source.slice(attr.nameLoc.start.offset, attr.nameLoc.end.offset)).toBe("size");
-    expect(source.slice(attr.valueLoc.start.offset, attr.valueLoc.end.offset)).toBe("lg");
-    expect(source.slice(attr.loc.start.offset, attr.loc.end.offset)).toBe('size="lg"');
+    expect(source.slice(attr!.nameLoc.start.offset, attr!.nameLoc.end.offset)).toBe("size");
+    expect(source.slice(attr!.valueLoc.start.offset, attr!.valueLoc.end.offset)).toBe("lg");
+    expect(source.slice(attr!.loc.start.offset, attr!.loc.end.offset)).toBe('size="lg"');
   });
 
   it("finds the innermost node at an offset", () => {
@@ -139,16 +139,16 @@ describe("error recovery", () => {
   it("reports an unclosed element at its opening tag", () => {
     const { errors, doc } = parse("<body>\n  <Slide>\n</body>\n");
     expect(errors).toHaveLength(1);
-    expect(errors[0].code).toBe("syntax-error");
-    expect(errors[0].message).toContain("never closed");
-    expect(errors[0].loc.start.line).toBe(2);
+    expect(errors[0]!.code).toBe("syntax-error");
+    expect(errors[0]!.message).toContain("never closed");
+    expect(errors[0]!.loc.start.line).toBe(2);
     expect(doc.bodyElement).not.toBeNull();
   });
 
   it("reports a stray closing tag", () => {
     const { errors } = parse("<body></Slide></body>");
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain("Unexpected closing tag </Slide>");
+    expect(errors[0]!.message).toContain("Unexpected closing tag </Slide>");
   });
 
   it("recovers from a mismatched closing tag", () => {
@@ -159,28 +159,28 @@ describe("error recovery", () => {
 
   it("rejects an unquoted prop value and says why", () => {
     const { errors } = parse("<body><Heading size=lg>a</Heading></body>");
-    expect(errors[0].message).toContain("must be quoted");
-    expect(errors[0].message).toContain("no expressions");
+    expect(errors[0]!.message).toContain("must be quoted");
+    expect(errors[0]!.message).toContain("no expressions");
   });
 
   it("rejects a bare prop", () => {
     const { errors } = parse("<body><Heading strong>a</Heading></body>");
-    expect(errors[0].message).toContain("needs a value");
+    expect(errors[0]!.message).toContain("needs a value");
   });
 
   it("reports an unterminated prop string", () => {
     const { errors } = parse('<body><Heading size="lg>a</Heading></body>');
-    expect(errors[0].message).toContain("missing its closing");
+    expect(errors[0]!.message).toContain("missing its closing");
   });
 
   it("reports an unterminated comment", () => {
     const { errors } = parse("<head></head>\n<!-- forever");
-    expect(errors[0].message).toContain("never closed");
+    expect(errors[0]!.message).toContain("never closed");
   });
 
   it("rejects a bare < in text", () => {
     const { errors } = parse("<body><Text>5 < 6</Text></body>");
-    expect(errors[0].message).toContain("cannot appear in text");
+    expect(errors[0]!.message).toContain("cannot appear in text");
   });
 
   it("never throws, whatever it is handed", () => {
@@ -195,7 +195,7 @@ describe("normalization", () => {
     const { doc, source } = parse("<head>\r\n  <title>Hi</title>\r\n</head>\r\n");
     expect(source).not.toContain("\r");
     const title = doc.headElement!.children.filter(isElement)[0];
-    expect(source.slice(title.loc.start.offset, title.loc.end.offset)).toBe("<title>Hi</title>");
+    expect(source.slice(title!.loc.start.offset, title!.loc.end.offset)).toBe("<title>Hi</title>");
   });
 });
 

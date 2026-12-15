@@ -57,8 +57,8 @@ describe("compile", () => {
     const result = compile(doc, theme);
     expect(result.slides).toHaveLength(1);
     expect(result.diagnostics.map((d) => d.code)).toContain("unknown-component");
-    if (result.slides[0].kind !== "box") throw new Error("slide is not a box");
-    expect(result.slides[0].children).toEqual([]);
+    if (result.slides[0]!.kind !== "box") throw new Error("slide is not a box");
+    expect(result.slides[0]!.children).toEqual([]);
   });
 
   it("hands back the head as the binding scope it used", () => {
@@ -75,10 +75,10 @@ describe("bindings", () => {
 
   it("resolve from <head> at compile time", () => {
     const [slide] = compileDocument(parseOrThrow(source), theme);
-    if (slide.kind !== "box") throw new Error("slide is not a box");
-    const [kicker, heading] = slide.children ?? [];
-    expect(kicker.kind === "text" && kicker.text).toBe("2026-08-27");
-    expect(heading.kind === "text" && heading.text).toBe("Daily");
+    if (slide!.kind !== "box") throw new Error("slide is not a box");
+    const [kicker, heading] = slide!.children ?? [];
+    expect(kicker!.kind === "text" && kicker!.text).toBe("2026-08-27");
+    expect(heading!.kind === "text" && heading!.text).toBe("Daily");
   });
 
   it("are a lint error when nothing resolves them, not an empty slide", () => {
@@ -91,8 +91,8 @@ describe("bindings", () => {
   it("stay on the slide as written when compiled leniently", () => {
     const { doc } = parse("<head><title>Daily</title></head><body><Slide><Kicker>{date}</Kicker></Slide></body>");
     const slide = compile(doc, theme).slides[0];
-    if (slide.kind !== "box") throw new Error("slide is not a box");
-    expect((slide.children ?? [])[0]).toMatchObject({ text: "{date}" });
+    if (slide!.kind !== "box") throw new Error("slide is not a box");
+    expect((slide!.children ?? [])[0]).toMatchObject({ text: "{date}" });
   });
 
   it("report a field that is not in <head> at all", () => {
@@ -116,7 +116,7 @@ describe("escaping", () => {
       "<head><title>T</title></head><body><Slide><Heading>Tom & Jerry > all</Heading></Slide></body>",
     );
     const [slide] = compileDocument(doc, theme);
-    const html = render(slide, 1, 1);
+    const html = render(slide!, 1, 1);
     expect(html).toContain("Tom &amp; Jerry &gt; all");
   });
 });
@@ -124,7 +124,7 @@ describe("escaping", () => {
 describe("compileSlide", () => {
   it("compiles one slide with the page numbers it was given", () => {
     const doc = parseOrThrow("<head><title>T</title></head><body><Slide><PageCounter /></Slide></body>");
-    const node = compileSlide(slideElements(doc)[0], theme, { head: doc.head, index: 3, total: 7 });
+    const node = compileSlide(slideElements(doc)[0]!, theme, { head: doc.head, index: 3, total: 7 });
     if (node.kind !== "box") throw new Error("slide is not a box");
     expect((node.children ?? [])[0]).toMatchObject({ text: "3/7" });
   });
@@ -159,9 +159,9 @@ describe("the rendered HTML", () => {
   const doc = parseOrThrow(WZD_SAMPLES.find((s) => s.name === "full head")!.source);
 
   it("resolves every token against the theme", () => {
-    const html = render(compileDocument(doc, theme)[0], 1, 1);
+    const html = render(compileDocument(doc, theme)[0]!, 1, 1);
     expect(html).toContain(theme.colors["surface"]);
     expect(html).toContain(theme.spacing["xl"]);
-    expect(html).toContain(theme.typography["display-lg"].fontSize);
+    expect(html).toContain(theme.typography["display-lg"]!.fontSize);
   });
 });

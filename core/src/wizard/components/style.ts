@@ -39,6 +39,12 @@ export const WZD_TYPOGRAPHY_SCALES: Readonly<Record<string, BySize<string>>> = O
   PageCounter: { xs: "label-xs", sm: "label-sm", md: "label-bold", lg: "body-md", xl: "body-lg" },
 });
 
+export function typographyToken(component: string, size: WzdSize): string {
+  const token = WZD_TYPOGRAPHY_SCALES[component]?.[size];
+  if (token === undefined) throw new Error(`No typography scale for ${component} at size ${size}`);
+  return token;
+}
+
 /** The label under a `Stat`, the attribution under a `Quote`. */
 export const WZD_CAPTION_TYPOGRAPHY = "label-bold";
 

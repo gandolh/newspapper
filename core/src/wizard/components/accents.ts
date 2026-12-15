@@ -13,14 +13,14 @@ import {
   WZD_RULE_COLORS,
   WZD_SPACING_BY_SIZE,
   WZD_TEXT_COLORS,
-  WZD_TYPOGRAPHY_SCALES,
   colorToken,
   spacingToken,
+  typographyToken,
 } from "./style.js";
 
 export const Kicker: WzdComponentRenderer = (el, ctx) =>
   textNode(contentOf(el, ctx), {
-    typography: WZD_TYPOGRAPHY_SCALES["Kicker"][sizeOf(el)],
+    typography: typographyToken("Kicker", sizeOf(el)),
     color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
     textTransform: "uppercase",
     textAlign: textAlign(alignOf(el, ctx)),
@@ -28,7 +28,7 @@ export const Kicker: WzdComponentRenderer = (el, ctx) =>
 
 export const Source: WzdComponentRenderer = (el, ctx) =>
   textNode(contentOf(el, ctx), {
-    typography: WZD_TYPOGRAPHY_SCALES["Source"][sizeOf(el)],
+    typography: typographyToken("Source", sizeOf(el)),
     color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
     textAlign: textAlign(alignOf(el, ctx)),
   });
@@ -58,7 +58,7 @@ export const Spacer: WzdComponentRenderer = (el) =>
  */
 export const PageCounter: WzdComponentRenderer = (el, ctx) =>
   textNode(`${ctx.index}/${ctx.total}`, {
-    typography: WZD_TYPOGRAPHY_SCALES["PageCounter"][sizeOf(el)],
+    typography: typographyToken("PageCounter", sizeOf(el)),
     color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
     textAlign: textAlign(alignOf(el, ctx)),
     marginTop: "auto",

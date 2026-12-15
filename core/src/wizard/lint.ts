@@ -195,7 +195,7 @@ class Linter {
   ): void {
     const spec = getComponentSpec(element.type);
     if (!spec) {
-      const lowercase = element.type[0] === element.type[0].toLowerCase();
+      const lowercase = element.type.charAt(0) === element.type.charAt(0).toLowerCase();
       this.add(
         "unknown-component",
         "error",

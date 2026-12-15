@@ -34,7 +34,7 @@ export function findBindings(text: string): WzdBinding[] {
   let match: RegExpExecArray | null;
   while ((match = PATTERN.exec(text)) !== null) {
     found.push({
-      name: match[1].trim(),
+      name: (match[1] ?? "").trim(),
       raw: match[0],
       start: match.index,
       end: match.index + match[0].length,

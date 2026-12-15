@@ -78,7 +78,7 @@ describe("the catalogue is internally consistent", () => {
 
   it("separates lowercase structure from capitalized components", () => {
     for (const spec of specs) {
-      const lower = spec.name[0] === spec.name[0].toLowerCase();
+      const lower = spec.name[0] === spec.name[0]!.toLowerCase();
       expect(spec.role).toBe(lower ? "structure" : "component");
     }
     expect(WZD_RENDERABLE_NAMES).toContain("Slide");
@@ -118,14 +118,14 @@ describe("the catalogue matches the spec in markup.md", () => {
 
   it("has exactly the documented head fields", () => {
     expect(WZD_HEAD_FIELDS).toEqual(["title", "description", "keywords", "date", "caption", "hashtags"]);
-    expect(WZD_COMPONENTS.head.allowedChildren).toEqual(WZD_HEAD_FIELDS);
+    expect(WZD_COMPONENTS.head!.allowedChildren).toEqual(WZD_HEAD_FIELDS);
   });
 
   it("places Slide under body, Item under List, and everything else under Slide", () => {
-    expect(WZD_COMPONENTS.Slide.requiredParent).toEqual(["body"]);
-    expect(WZD_COMPONENTS.Item.requiredParent).toEqual(["List"]);
-    expect(WZD_COMPONENTS.List.allowedChildren).toEqual(["Item"]);
-    expect(WZD_COMPONENTS.Heading.requiredAncestor).toBe("Slide");
+    expect(WZD_COMPONENTS.Slide!.requiredParent).toEqual(["body"]);
+    expect(WZD_COMPONENTS.Item!.requiredParent).toEqual(["List"]);
+    expect(WZD_COMPONENTS.List!.allowedChildren).toEqual(["Item"]);
+    expect(WZD_COMPONENTS.Heading!.requiredAncestor).toBe("Slide");
   });
 
   it("requires src on Image and nothing else anywhere", () => {

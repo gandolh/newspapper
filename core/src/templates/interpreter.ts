@@ -43,7 +43,7 @@ const FALLBACK_FAMILY = "sans-serif";
 
 function unquoteFamily(name: string): string {
   const m = /^(['"])(.*)\1$/.exec(name);
-  return m ? m[2] : name;
+  return m?.[2] ?? name;
 }
 
 /**
@@ -67,8 +67,9 @@ export function withFallbackFamily(value: string): string {
     .split(",")
     .map((s) => s.trim())
     .filter((s) => s !== "");
-  if (families.length === 0) return FALLBACK_FAMILY;
-  const last = unquoteFamily(families[families.length - 1]).toLowerCase();
+  const lastFamily = families.at(-1);
+  if (lastFamily === undefined) return FALLBACK_FAMILY;
+  const last = unquoteFamily(lastFamily).toLowerCase();
   if (GENERIC_FAMILIES.has(last)) return families.join(",");
   return [...families, FALLBACK_FAMILY].join(",");
 }

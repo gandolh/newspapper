@@ -10,7 +10,7 @@ const theme = loadTheme("warm-industrial-1");
 
 function slide(markup: string, head = "<title>T</title>"): TNode {
   const doc = parseOrThrow(`<head>${head}</head><body><Slide>${markup}</Slide></body>`);
-  return compile(doc, theme).slides[0];
+  return compile(doc, theme).slides[0]!;
 }
 
 function blocks(markup: string, head?: string): TNode[] {
@@ -20,7 +20,7 @@ function blocks(markup: string, head?: string): TNode[] {
 }
 
 function first(markup: string, head?: string): TNode {
-  return blocks(markup, head)[0];
+  return blocks(markup, head)[0]!;
 }
 
 function text(node: TNode): string {
@@ -114,11 +114,11 @@ describe("List and Item", () => {
     });
     if (list.kind !== "box") throw new Error("List is not a box");
     const [one, two] = list.children ?? [];
-    if (one.kind !== "box" || two.kind !== "box") throw new Error("Item is not a box");
-    expect(text((one.children ?? [])[0])).toBe("•");
-    expect(text((one.children ?? [])[1])).toBe("one");
-    expect((one.children ?? [])[1].style?.["typography"]).toBe("body-lg");
-    expect((two.children ?? [])[1].style?.["color"]).toBe("$color.primary");
+    if (one!.kind !== "box" || two!.kind !== "box") throw new Error("Item is not a box");
+    expect(text((one!.children ?? [])[0]!)).toBe("•");
+    expect(text((one!.children ?? [])[1]!)).toBe("one");
+    expect((one!.children ?? [])[1]!.style?.["typography"]).toBe("body-lg");
+    expect((two!.children ?? [])[1]!.style?.["color"]).toBe("$color.primary");
   });
 });
 
@@ -127,10 +127,10 @@ describe("Quote", () => {
     const quote = first('<Quote size="lg" by="The Chancellor">We are backing working people.</Quote>');
     if (quote.kind !== "box") throw new Error("Quote is not a box");
     const [body, attribution] = quote.children ?? [];
-    expect(body.style?.["typography"]).toBe("display");
-    expect(text(body)).toBe("We are backing working people.");
-    expect(text(attribution)).toBe("— The Chancellor");
-    expect(attribution.style).toMatchObject({
+    expect(body!.style?.["typography"]).toBe("display");
+    expect(text(body!)).toBe("We are backing working people.");
+    expect(text(attribution!)).toBe("— The Chancellor");
+    expect(attribution!.style).toMatchObject({
       typography: "label-bold",
       color: "$color.on-surface-variant",
     });
@@ -148,10 +148,10 @@ describe("Stat", () => {
     const stat = first('<Stat size="xl" label="years frozen">15</Stat>');
     if (stat.kind !== "box") throw new Error("Stat is not a box");
     const [number, label] = stat.children ?? [];
-    expect(number.style?.["typography"]).toBe("display-xl");
-    expect(text(number)).toBe("15");
-    expect(text(label)).toBe("years frozen");
-    expect(label.style).toMatchObject({ typography: "label-bold", textTransform: "uppercase" });
+    expect(number!.style?.["typography"]).toBe("display-xl");
+    expect(text(number!)).toBe("15");
+    expect(text(label!)).toBe("years frozen");
+    expect(label!.style).toMatchObject({ typography: "label-bold", textTransform: "uppercase" });
   });
 });
 
@@ -161,9 +161,9 @@ describe("Image", () => {
       '<head><title>T</title></head><body><Slide><Image src="door.jpg" size="lg" /></Slide></body>',
     );
     const root = compile(doc, theme, { uploadBaseUrl: "/uploads" }).slides[0];
-    if (root.kind !== "box") throw new Error("slide is not a box");
-    const image = (root.children ?? [])[0];
-    expect(image.style).toMatchObject({
+    if (root!.kind !== "box") throw new Error("slide is not a box");
+    const image = (root!.children ?? [])[0];
+    expect(image!.style).toMatchObject({
       width: "80%",
       backgroundImage: "url('/uploads/door.jpg')",
       backgroundSize: "cover",
@@ -176,8 +176,8 @@ describe("Image", () => {
       '<head><title>T</title></head><body><Slide><Image src="a.jpg" align="center" /></Slide></body>',
     );
     const root = compile(doc, theme).slides[0];
-    if (root.kind !== "box") throw new Error("slide is not a box");
-    expect((root.children ?? [])[0].style).toMatchObject({
+    if (root!.kind !== "box") throw new Error("slide is not a box");
+    expect((root!.children ?? [])[0]!.style).toMatchObject({
       marginLeft: "auto",
       marginRight: "auto",
     });
@@ -232,7 +232,7 @@ describe("PageCounter", () => {
     const { slides } = compileSource(source, theme);
     const counters = slides.map((s) => {
       if (s.kind !== "box") throw new Error("slide is not a box");
-      return text((s.children ?? [])[1]);
+      return text((s.children ?? [])[1]!);
     });
     expect(counters).toEqual(["1/5", "2/5", "3/5", "4/5", "5/5"]);
   });
@@ -260,16 +260,16 @@ describe("alignment", () => {
     const root = slide('<Stack align="center"><Heading>a</Heading><Text>b</Text></Stack>');
     if (root.kind !== "box") throw new Error("slide is not a box");
     const stack = (root.children ?? [])[0];
-    if (stack.kind !== "box") throw new Error("Stack is not a box");
-    for (const child of stack.children ?? []) expect(child.style?.["textAlign"]).toBe("center");
+    if (stack!.kind !== "box") throw new Error("Stack is not a box");
+    for (const child of stack!.children ?? []) expect(child.style?.["textAlign"]).toBe("center");
   });
 
   it("is overridden by a nearer declaration", () => {
     const root = slide('<Stack align="center"><Heading align="right">a</Heading></Stack>');
     if (root.kind !== "box") throw new Error("slide is not a box");
     const stack = (root.children ?? [])[0];
-    if (stack.kind !== "box") throw new Error("Stack is not a box");
-    expect((stack.children ?? [])[0].style?.["textAlign"]).toBe("right");
+    if (stack!.kind !== "box") throw new Error("Stack is not a box");
+    expect((stack!.children ?? [])[0]!.style?.["textAlign"]).toBe("right");
   });
 });
 

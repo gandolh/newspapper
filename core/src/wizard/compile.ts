@@ -91,7 +91,7 @@ export function compileDocument(doc: WzdDocument, theme: Theme, options: WzdComp
   if (hasErrors(result.diagnostics)) {
     const errors = result.diagnostics.filter((d) => d.severity === "error");
     throw new WzdCompileError(
-      `This document has ${errors.length} error${errors.length === 1 ? "" : "s"} and cannot be compiled: ${errors[0].message}`,
+      `This document has ${errors.length} error${errors.length === 1 ? "" : "s"} and cannot be compiled: ${errors[0]?.message ?? ""}`,
       result.diagnostics,
     );
   }

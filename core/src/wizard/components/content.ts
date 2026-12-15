@@ -19,15 +19,15 @@ import {
   WZD_LIST_GAP_BY_SIZE,
   WZD_SPACING_BY_SIZE,
   WZD_TEXT_COLORS,
-  WZD_TYPOGRAPHY_SCALES,
   colorToken,
   roundedToken,
   spacingToken,
+  typographyToken,
 } from "./style.js";
 
 function words(el: Parameters<WzdComponentRenderer>[0], ctx: WzdRenderContext, text: string): TNode {
   return textNode(text, {
-    typography: WZD_TYPOGRAPHY_SCALES[el.type][sizeOf(el)],
+    typography: typographyToken(el.type, sizeOf(el)),
     color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
     textAlign: textAlign(alignOf(el, ctx)),
   });
@@ -55,7 +55,7 @@ export const List: WzdComponentRenderer = (el, ctx) => {
 const BULLET = "•";
 
 export const Item: WzdComponentRenderer = (el, ctx) => {
-  const typography = WZD_TYPOGRAPHY_SCALES["Item"][ctx.size];
+  const typography = typographyToken("Item", ctx.size);
   const color = colorToken(WZD_TEXT_COLORS[emphasisOf(el)]);
   return boxNode(
     {
@@ -75,7 +75,7 @@ export const Quote: WzdComponentRenderer = (el, ctx) => {
   const align = alignOf(el, ctx);
   const children: TNode[] = [
     textNode(contentOf(el, ctx), {
-      typography: WZD_TYPOGRAPHY_SCALES["Quote"][sizeOf(el)],
+      typography: typographyToken("Quote", sizeOf(el)),
       color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
       textAlign: textAlign(align),
     }),
@@ -105,7 +105,7 @@ export const Stat: WzdComponentRenderer = (el, ctx) => {
   const align = alignOf(el, ctx);
   const children: TNode[] = [
     textNode(contentOf(el, ctx), {
-      typography: WZD_TYPOGRAPHY_SCALES["Stat"][sizeOf(el)],
+      typography: typographyToken("Stat", sizeOf(el)),
       color: colorToken(WZD_TEXT_COLORS[emphasisOf(el)]),
       textAlign: textAlign(align),
     }),

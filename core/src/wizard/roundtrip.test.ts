@@ -81,7 +81,7 @@ describe("tree helpers", () => {
   it("collects text content across children, ignoring comments", () => {
     const { doc } = parse(source);
     const slide = elementChildren(doc.bodyElement!)[0];
-    expect(textContent(elementChildren(slide)[0])).toBe("Three things");
-    expect(textContent(elementChildren(slide)[1])).toBe("One Two");
+    expect(textContent(elementChildren(slide!)[0]!)).toBe("Three things");
+    expect(textContent(elementChildren(slide!)[1]!)).toBe("One Two");
   });
 });

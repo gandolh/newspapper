@@ -48,9 +48,9 @@ describe("searchArticles", () => {
     });
     vi.mocked(fetchBody).mockResolvedValue("A story about the BUDGET and taxes.");
 
-    const result = await searchArticles([sources[0]], { keywords: ["budget"] });
+    const result = await searchArticles([sources[0]!], { keywords: ["budget"] });
     expect(result.articles).toHaveLength(1);
-    expect(result.articles[0].title).toBe("Weather today");
+    expect(result.articles[0]!.title).toBe("Weather today");
   });
 
   it("ORs multiple keywords — an article matching any one of them is included", async () => {
@@ -67,7 +67,7 @@ describe("searchArticles", () => {
       return "A football match report.";
     });
 
-    const result = await searchArticles([sources[0]], { keywords: ["tax", "football"] });
+    const result = await searchArticles([sources[0]!], { keywords: ["tax", "football"] });
     const titles = result.articles.map((a) => a.title);
     expect(titles).toContain("Tax story");
     expect(titles).toContain("Sports story");
@@ -79,7 +79,7 @@ describe("searchArticles", () => {
     vi.mocked(fetchFeed).mockResolvedValue([makeItem("Unrelated", "https://bbc.co.uk/1")]);
     vi.mocked(fetchBody).mockResolvedValue("Nothing relevant here.");
 
-    const result = await searchArticles([sources[0]], { keywords: ["budget"] });
+    const result = await searchArticles([sources[0]!], { keywords: ["budget"] });
     expect(result.articles).toHaveLength(0);
   });
 
@@ -89,7 +89,7 @@ describe("searchArticles", () => {
     vi.mocked(fetchFeed).mockResolvedValue([makeItem("Taxes are rising", "https://bbc.co.uk/1")]);
     vi.mocked(fetchBody).mockResolvedValue("");
 
-    const result = await searchArticles([sources[0]], { keywords: ["tax"] });
+    const result = await searchArticles([sources[0]!], { keywords: ["tax"] });
     expect(result.articles).toHaveLength(1);
   });
 
@@ -105,15 +105,15 @@ describe("searchArticles", () => {
       return "budget budget budget";
     });
 
-    const result = await searchArticles([sources[0]], { keywords: ["budget"] });
-    expect(result.articles[0].title).toBe("Three mentions");
-    expect(result.articles[0].matchCount).toBe(3);
-    expect(result.articles[1].matchCount).toBe(1);
+    const result = await searchArticles([sources[0]!], { keywords: ["budget"] });
+    expect(result.articles[0]!.title).toBe("Three mentions");
+    expect(result.articles[0]!.matchCount).toBe(3);
+    expect(result.articles[1]!.matchCount).toBe(1);
   });
 
   it("rejects an empty keyword list", async () => {
-    await expect(searchArticles([sources[0]], { keywords: [] })).rejects.toThrow(/keyword is required/);
-    await expect(searchArticles([sources[0]], { keywords: ["  "] })).rejects.toThrow(/keyword is required/);
+    await expect(searchArticles([sources[0]!], { keywords: [] })).rejects.toThrow(/keyword is required/);
+    await expect(searchArticles([sources[0]!], { keywords: ["  "] })).rejects.toThrow(/keyword is required/);
   });
 
   it("per-source failures are collected in errors without aborting", async () => {
@@ -125,8 +125,8 @@ describe("searchArticles", () => {
 
     const result = await searchArticles(sources, { keywords: ["budget"] });
     expect(result.errors).toHaveLength(1);
-    expect(result.errors[0].sourceId).toBe("bbc");
-    expect(result.errors[0].error).toContain("Connection refused");
+    expect(result.errors[0]!.sourceId).toBe("bbc");
+    expect(result.errors[0]!.error).toContain("Connection refused");
     const titles = result.articles.map((a) => a.title);
     expect(titles).toContain("Reuters budget article");
   });
@@ -163,7 +163,7 @@ describe("searchArticles", () => {
       makeItem("A5 budget", "https://bbc.co.uk/a5"),
     ]);
 
-    const result = await searchArticles([sources[0]], {
+    const result = await searchArticles([sources[0]!], {
       keywords: ["budget"],
       maxPerSource: 2,
     });
@@ -173,7 +173,7 @@ describe("searchArticles", () => {
   it("never calls into storage — a search is a read-only network operation", async () => {
     const { fetchFeed } = await import("./rss.js");
     vi.mocked(fetchFeed).mockResolvedValue([makeItem("Budget news", "https://bbc.co.uk/1")]);
-    const result = await searchArticles([sources[0]], { keywords: ["budget"] });
+    const result = await searchArticles([sources[0]!], { keywords: ["budget"] });
     expect(result.articles[0]).not.toHaveProperty("id");
     expect(result.articles[0]).not.toHaveProperty("savedAt");
   });
@@ -186,7 +186,7 @@ describe("pingSource", () => {
       makeItem("A", "https://bbc.co.uk/a"),
       makeItem("B", "https://bbc.co.uk/b"),
     ]);
-    const result = await pingSource(sources[0]);
+    const result = await pingSource(sources[0]!);
     expect(result.ok).toBe(true);
     expect(result.itemCount).toBe(2);
     expect(result.latencyMs).toBeGreaterThanOrEqual(0);
@@ -195,7 +195,7 @@ describe("pingSource", () => {
   it("returns ok=false with error message when feed fails", async () => {
     const { fetchFeed } = await import("./rss.js");
     vi.mocked(fetchFeed).mockRejectedValue(new Error("Network timeout"));
-    const result = await pingSource(sources[0]);
+    const result = await pingSource(sources[0]!);
     expect(result.ok).toBe(false);
     expect(result.error).toContain("Network timeout");
     expect(result.latencyMs).toBeGreaterThanOrEqual(0);
