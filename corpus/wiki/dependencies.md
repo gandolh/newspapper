@@ -81,8 +81,7 @@ pinned package for what one child process does ([cli.md](./cli.md)).
 
 The docs site, built by `npm run docs --workspace=docs` and never imported by
 the app. Docusaurus 3.10 (`@docusaurus/core`, `preset-classic`, `faster`) with
-`@easyops-cn/docusaurus-search-local` for offline search, `typedoc` for the
-`@newspapper/core` reference, and the two `@fontsource` faces for The
+`@easyops-cn/docusaurus-search-local` for offline search, and the two `@fontsource` faces for The
 Mechanical. Pinned exactly, like everything else. It replaced Astro Starlight on
 2026-10-19; `astro`, `@astrojs/starlight`, `sharp` and `cookie` left
 with it (`core` and `api` declare their own `sharp`).
@@ -100,14 +99,8 @@ server), `css-what`, `postcss-selector-parser`, `serialize-javascript` and
 `@docusaurus/core`'s `tinypool`. Never `npm audit fix --force`: what it offers
 here are downgrades.
 
-**Accepted: `npm audit` reports 2 moderate findings, both `minimatch` 10.2.6
-under `typedoc`** (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; 2026-12-14,
-brief 31). typedoc 0.28.20, the newest, calls `minimatch`'s `matchOne`, which
-minimatch 11 made private, so an override to 11 breaks the API reference build
-(`TypeError: mini.matchOne is not a function`). Not reachable: typedoc reads
-only our own entry points, at docs-build time, never a pattern from outside.
-The lockfile nests minimatch 10 under `typedoc`; every other copy is 11. The
-way out is [a todo](../todos/typedoc-keeps-minimatch-10.md).
+2026-12-15: `typedoc` was dropped from the docs site on the owner's call (brief 33), with the
+`@newspapper/core` reference it generated; its nested `minimatch` 10 went with it and `npm audit` reports 0.
 
 ## What changed from v2
 

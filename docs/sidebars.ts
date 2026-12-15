@@ -30,7 +30,6 @@ const sidebars: SidebarsConfig = {
         { type: 'doc', id: 'wiki/configuration', label: 'Configuration' },
         { type: 'doc', id: 'wiki/commands', label: 'Commands' },
         { type: 'doc', id: 'wiki/markup', label: 'The .wzd markup' },
-        { type: 'link', label: 'Core (TypeDoc) ↗', href: 'pathname:///reference/' },
       ],
     },
     {
