@@ -2092,7 +2092,7 @@ The unslop todo's 17 word rows and 6 look rows, with the owner's "go with recomm
 
 ## [2026-12-12] todo | Briefs 28 to 30 filed: indexed reads are checked
 
-The owner asked for `noUncheckedIndexedAccess` on 2026-12-12. It finds about 410 places, so it goes in by workspace: [28](briefs/done/28-indexed-reads-are-checked-in-core.md), [29](briefs/todo/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), [30](briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md); the last one moves the flag to the base and turns the assertion rule back on. The todo on the README images closes: they were retaken on 2026-12-07.
+The owner asked for `noUncheckedIndexedAccess` on 2026-12-12. It finds about 410 places, so it goes in by workspace: [28](briefs/done/28-indexed-reads-are-checked-in-core.md), [29](briefs/done/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), [30](briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md); the last one moves the flag to the base and turns the assertion rule back on. The todo on the README images closes: they were retaken on 2026-12-07.
 
 ## [2026-12-12] todo | Task 31 filed: security updates: Chromium 160, Node 24.24.0, Debian 13 and the Reader's sanitizer
 
@@ -2121,3 +2121,7 @@ Promoted from the todo of 2026-12-14. typedoc 0.28.20 run on minimatch 11.0.13 a
 ## [2026-12-15] done | Brief 28: indexed reads are checked in core
 
 `noUncheckedIndexedAccess` is on in `core/tsconfig.json`: 34 places in the source guarded (no new `!` outside tests), 171 in tests asserted, one helper `typographyToken` for the typography scales. Behaviour unchanged; core's 619 tests pass. Awaiting `node cli.ts newspapper server` with 29 and 30.
+
+## [2026-12-15] done | Brief 29: indexed reads are checked in the API, the CLI and the browser specs
+
+`noUncheckedIndexedAccess` is on in the `api`, `cli` and `e2e` tsconfigs; three source places guarded, the rest are test assertions, no route changes. `npm run check` exits 0 with 1159 tests in 105 files, one run for 28 and 29. Left for brief 30: the UI (`ui/tsconfig.json`), then the flag moves to `tsconfig.base.json` and the assertion rule is back to `error`. Awaiting `node cli.ts newspapper server` with 28 and 30.

@@ -1,6 +1,6 @@
 # Task 28: Indexed reads are checked in core
 
-**Depends on:** nothing. First of three: [29](../todo/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), then [30](../todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
+**Depends on:** nothing. First of three: [29](29-indexed-reads-are-checked-in-the-api-and-the-cli.md), then [30](../todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
 
 **Builder:** Sonnet, with the 34 places in the source read one by one.
 

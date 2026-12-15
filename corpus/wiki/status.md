@@ -44,8 +44,9 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
   ([decisions-tooling.md](./decisions-tooling.md)). Since 2026-11-11 the repo is on the
   house style: the vendored `house-style` 1.0.0 configs, one reformat (double quotes, width 120),
   `tsc` reading the 49 test files it used to skip, named exports, and `npm run check` /
-  `check:fast`. Follow-up counts, measured 2026-11-11: `noUncheckedIndexedAccess` is off and
-  would report 80 errors in source (`core` 34, `api` 1, `ui` 45) and 245 in tests (171, 16, 58);
+  `check:fast`. Follow-up counts, measured 2026-11-11: `noUncheckedIndexedAccess` is on in `core`, `api`, `cli` and `e2e` since
+  2026-12-15 ([brief 28](../briefs/done/28-indexed-reads-are-checked-in-core.md), [brief 29](../briefs/done/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), awaiting `node cli.ts newspapper server`); it is still off in `ui`
+  (45 errors in source, 58 in tests, [brief 30](../briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md), which also moves it to the base);
   `exactOptionalPropertyTypes` would report 23 (`core` 5, `api` 12, `ui` 7). Both checkers run
   `--warn-only`: `check-base-ui` reported 43 (rule 5) until brief 10, which took it to 0 and dropped the flag,
   `check-structure` reported 50 errors (rule 2: 1, rule 3: 7, rule 6: 42) and 6 warnings (rule 11) until

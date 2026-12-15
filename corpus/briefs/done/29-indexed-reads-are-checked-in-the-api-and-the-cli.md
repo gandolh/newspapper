@@ -41,3 +41,7 @@ All settled. None is open.
 ## Owner steps
 
 - Deploy Newspapper after brief 30, once for all three.
+
+## Outcome (2026-12-15)
+
+Built. The flag is on in `api/tsconfig.json`, `cli/tsconfig.json` and `e2e/tsconfig.json`; `npm run typecheck` exits 0 with it on in `core`, `api`, `cli` and `e2e` (the `ui` typecheck passes without the flag, as brief 30 will change). Before: 17 errors in `api`, 13 in `cli`, 2 in `e2e` (`core`'s were gone with brief 28). Source: `api/src/plugins/static.ts` (`?? ""` on the URL split, same route result), `cli/src/generate.ts` (`unfence` reads the capture group with `?? text`), `e2e/fixtures.ts` (a fixture throws if a source is missing). No new `!` in a source file; the rest is `!` in tests. No route answers differently. API and CLI tests: 194 passed. The one gate for briefs 28 and 29, `npm run check`, exits 0 with 1159 tests in 105 files, as before. Owner step: `node cli.ts newspapper server` from vps-deploy, once with 28 and 30.

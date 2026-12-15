@@ -1,6 +1,6 @@
 # Task 30: Indexed reads are checked in the UI, and the flag moves to the base
 
-**Depends on:** [28](../done/28-indexed-reads-are-checked-in-core.md) and [29](29-indexed-reads-are-checked-in-the-api-and-the-cli.md).
+**Depends on:** [28](../done/28-indexed-reads-are-checked-in-core.md) and [29](../done/29-indexed-reads-are-checked-in-the-api-and-the-cli.md).
 
 **Builder:** Opus: the editor's selection and drag code is index arithmetic.
 
