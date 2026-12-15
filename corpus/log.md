@@ -2109,3 +2109,7 @@ Playwright 1.66.0 (Chromium 148 to 160), `better-sqlite3` 13.2.0 (its install sc
 ## [2026-12-14] done | Brief 32: Node 26.15.0 and npm 11.21.3, in the image and locally
 
 `.nvmrc` says 26.15.0, both `FROM` lines are `node:26.15.0-trixie-slim` (the `prod` prefix is byte for byte gazette's again), `engines` asks for Node >=26 and npm >=11.21.3, and `@types/node` is 26.6.12. Node 26's own `localStorage` hid happy-dom's and failed `appearance.test.ts`; `execArgv: ["--no-experimental-webstorage"]` in `vitest.config.ts` cures it. On Node 26: `npm ci`, `npm run gate` (1159 tests in 105 files, as before) and the docs build pass, and the reference post renders as brief 31's. Built in d131de0; awaits `node cli.ts newspapper server` with brief 31. The [outcome note](briefs/done/32-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the checks.
+
+## [2026-12-15] todo | Task 33 filed: the docs site drops TypeDoc
+
+Promoted from the todo of 2026-12-14. typedoc 0.28.20 run on minimatch 11.0.13 against this repo's settings failed the same day (`mini.matchOne is not a function`: its own glob calls it on every subfolder), no minimatch 10.x has the fixes, and nothing more widely used replaces it. Asked, the owner chose to drop typedoc and the `@newspapper/core` reference (rejected: waiting for a typedoc release). `npm audit` goes to 0. See [the brief](briefs/todo/33-the-docs-site-drops-typedoc.md).
