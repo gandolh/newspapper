@@ -103,9 +103,9 @@ describe("generate", () => {
     expect(await generate(request, run.deps)).toBe(0);
     const [first, second] = run.printCalls();
     expect(run.printCalls()).toHaveLength(2);
-    expect(second.stdin.startsWith(first.stdin)).toBe(true);
-    expect(second.stdin).toContain(UNKNOWN_COMPONENT.trimEnd());
-    expect(second.stdin).toContain("7:6 unknown-component Unknown component <Banner>.");
+    expect(second!.stdin.startsWith(first!.stdin)).toBe(true);
+    expect(second!.stdin).toContain(UNKNOWN_COMPONENT.trimEnd());
+    expect(second!.stdin).toContain("7:6 unknown-component Unknown component <Banner>.");
     expect(run.files.size).toBe(1);
   });
 
@@ -173,8 +173,8 @@ describe("generate", () => {
   it("checks auth first, then calls claude -p with every tool off and no session saved, never --bare", async () => {
     const run = harness([answer(VALID)]);
     await generate({ ...request, model: "sonnet" }, run.deps);
-    expect(run.calls[0].args).toEqual(["auth", "status"]);
-    const args = run.printCalls()[0].args;
+    expect(run.calls[0]!.args).toEqual(["auth", "status"]);
+    const args = run.printCalls()[0]!.args;
     expect(args[0]).toBe("-p");
     expect(args[args.indexOf("--tools") + 1]).toBe("");
     expect(args).toContain("--no-session-persistence");
@@ -223,7 +223,7 @@ describe("generate", () => {
     const romanian = `<head>\n  <title>Tramvaiele circulă toată noaptea</title>\n</head>\n\n<body>\n  <Slide>\n    <Heading>Șapte linii, în fiecare noapte</Heading>\n  </Slide>\n</body>\n`;
     const run = harness([answer(romanian)]);
     expect(await generate(request, run.deps)).toBe(0);
-    const [[path, text]] = [...run.files.entries()];
+    const [path, text] = [...run.files.entries()][0]!;
     expect(path).toBe(join(DRAFTS, "2026-12-03-tramvaiele-circula-toata-noaptea.wzd"));
     expect(new TextDecoder("utf-8", { fatal: true }).decode(new TextEncoder().encode(text))).toBe(text);
     expect(parse(text).doc.bodyElement).not.toBeNull();
@@ -232,7 +232,7 @@ describe("generate", () => {
   it("puts the --from text in a delimited block of the request", async () => {
     const run = harness([answer(VALID)]);
     await generate({ ...request, source: { name: "article.txt", text: "The council voted on Tuesday." } }, run.deps);
-    expect(run.printCalls()[0].stdin).toContain(
+    expect(run.printCalls()[0]!.stdin).toContain(
       "=== SOURCE TEXT START ===\nThe council voted on Tuesday.\n=== SOURCE TEXT END ===",
     );
   });

@@ -121,6 +121,7 @@ export interface Item {
 
 export const ITEMS: Item[] = IDS.map((id) => {
   const sourceId = ITEM_SOURCES[(((id - 2) % 4) + 4) % 4];
+  if (sourceId === undefined) throw new Error(`No source for item ${id}`);
   const at = new Date(Date.parse("2026-11-13T09:00:00.000Z") - (id === 1 ? 30 : id - 1) * 3_600_000).toISOString();
   return {
     id,

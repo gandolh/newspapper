@@ -130,7 +130,7 @@ const FENCE = /^\s*```[^\n]*\n([\s\S]*?)\n?\s*```\s*$/;
 
 export function unfence(text: string): string {
   const match = FENCE.exec(text);
-  return match ? match[1] : text;
+  return match?.[1] ?? text;
 }
 
 export function slugOf(title: string): string {

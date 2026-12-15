@@ -33,7 +33,7 @@ const serveFiles: FastifyPluginAsync = async (fastify) => {
 
   fastify.setNotFoundHandler(async (req, reply) => {
     if (!req.url.startsWith("/api/")) {
-      const urlPath = req.url.split("?")[0].replace(/\/$/, "") || "/";
+      const urlPath = (req.url.split("?")[0] ?? "").replace(/\/$/, "") || "/";
       const routeFile = join(uiDist, urlPath, "index.html");
       if (existsSync(routeFile)) {
         const html = readFileSync(routeFile, "utf8");

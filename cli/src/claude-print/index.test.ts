@@ -155,9 +155,9 @@ describe("claudePrint", () => {
     });
     expect(reply).toEqual({ ok: true, result: "ok" });
     expect(seen).toHaveLength(1);
-    expect(seen[0].stdin).toBe("request");
-    expect(seen[0].cwd.startsWith(tmpdir())).toBe(true);
-    expect(existsSync(seen[0].cwd)).toBe(false);
-    expect(seen[0].env).toEqual({ PATH: "/usr/bin" });
+    expect(seen[0]!.stdin).toBe("request");
+    expect(seen[0]!.cwd.startsWith(tmpdir())).toBe(true);
+    expect(existsSync(seen[0]!.cwd)).toBe(false);
+    expect(seen[0]!.env).toEqual({ PATH: "/usr/bin" });
   });
 });

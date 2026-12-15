@@ -224,7 +224,7 @@ describe("the upload URL is reachable from headless Chromium", () => {
 
     try {
       const address = server.addresses()[0];
-      const origin = `http://127.0.0.1:${address.port}`;
+      const origin = `http://127.0.0.1:${address!.port}`;
 
       const form = new FormData();
       const data = await makeImage("png", 400, 400);
