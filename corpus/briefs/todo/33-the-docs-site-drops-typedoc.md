@@ -53,7 +53,8 @@ All settled. None is open.
 ## Files you OWN
 
 - The files and lines in the table, `package-lock.json`
-- `corpus/wiki/status.md`, `corpus/log.md` (the todo is already marked promoted)
+- `corpus/wiki/status.md`, `corpus/log.md`, and `corpus/todos/typedoc-keeps-minimatch-10.md` (already marked promoted;
+  delete it at closeout, as this repo's CLAUDE.md says)
 
 ## Files you must NOT touch
 
