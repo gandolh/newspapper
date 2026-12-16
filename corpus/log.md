@@ -2129,3 +2129,8 @@ Promoted from the todo of 2026-12-14. typedoc 0.28.20 run on minimatch 11.0.13 a
 ## [2026-12-16] done | Brief 30: indexed reads are checked in the UI, and the flag moves to the base
 
 `noUncheckedIndexedAccess` is in `tsconfig.base.json` and out of the four workspace files; `docs` sets it in its own tsconfig, which doesn't extend the base. The UI's 129 errors (54 in source, 75 in tests) are fixed with guards in the source (no new `!` there) and `!` in tests; a missing slide or node is "nothing selected". `no-unnecessary-type-assertion` is back on: one assertion removed in `core/src/render/browser.test.ts`. The todo `the-rules-and-flags-left-lowered-for-now` is deleted. Walked by hand in Chromium (select, move a slide to first and last, delete the last, drag in the layout editor): console clean. `npm run gate` exits 0 with 1159 tests in 105 files, as before; the browser specs pass. Awaiting `node cli.ts newspapper server`, once for 28, 29 and 30.
+
+## [2026-12-16] todo | The docs workspace is typechecked only by hand
+
+Seen while building brief 30: nothing in `check` or `gate` runs the docs typecheck, so the flag brief 30 set in
+`docs/tsconfig.json` is checked only by hand. Two small findings ride along in the todo. [todo](todos/the-docs-workspace-is-typechecked-only-by-hand.md)
