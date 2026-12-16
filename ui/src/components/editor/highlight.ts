@@ -43,9 +43,9 @@ class Tokenizer {
 
   private name(from: number): number {
     let i = from;
-    if (i < this.src.length && NAME_START.test(this.src[i])) {
+    if (i < this.src.length && NAME_START.test(this.src.charAt(i))) {
       i += 1;
-      while (i < this.src.length && NAME_CHAR.test(this.src[i])) i += 1;
+      while (i < this.src.length && NAME_CHAR.test(this.src.charAt(i))) i += 1;
     }
     return i;
   }
@@ -59,13 +59,13 @@ class Tokenizer {
 
     const nameEnd = this.name(i);
     if (nameEnd > i) {
-      const first = src[i];
+      const first = src.charAt(i);
       this.push(i, nameEnd, first === first.toUpperCase() ? "component" : "structure");
     }
     i = nameEnd;
 
     while (i < src.length && src[i] !== ">") {
-      const ch = src[i];
+      const ch = src.charAt(i);
       if (/\s/.test(ch)) {
         this.push(i, i + 1, "text");
         i += 1;
@@ -165,12 +165,11 @@ export function decorate(tokens: readonly WzdToken[], marks: readonly WzdRangeMa
   const out: WzdSpan[] = [];
   for (const token of tokens) {
     const inner = [...cuts].filter((c) => c > token.start && c < token.end).sort((a, b) => a - b);
-    const bounds = [token.start, ...inner, token.end];
-    for (let i = 0; i < bounds.length - 1; i += 1) {
-      const start = bounds[i];
-      const end = bounds[i + 1];
+    let start = token.start;
+    for (const end of [...inner, token.end]) {
       const hits = widened.filter((m) => m.start < end && m.end > start).map((m) => m.mark);
       out.push({ start, end, kind: token.kind, marks: [...new Set(hits)] });
+      start = end;
     }
   }
   return out;

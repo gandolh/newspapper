@@ -18,8 +18,10 @@ export function resolveTolerant(style: TStyle, theme: Theme): ResolvedStyle {
   const keys = ["typography", ...Object.keys(style).filter((k) => k !== "typography")];
   for (const key of keys) {
     if (!(key in style)) continue;
+    const value = style[key];
+    if (value === undefined) continue;
     try {
-      Object.assign(css, resolveStyle({ [key]: style[key] }, theme));
+      Object.assign(css, resolveStyle({ [key]: value }, theme));
     } catch (err) {
       problems.push(err instanceof Error ? err.message : String(err));
     }

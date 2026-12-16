@@ -199,8 +199,9 @@ function PostsPage() {
       if (result.ok) imported.push(result.id);
       else addToast(result.message, "error");
     }
-    if (imported.length === 1 && files.length === 1) {
-      window.location.assign(postHref(imported[0]));
+    const only = imported.length === 1 ? imported[0] : undefined;
+    if (only !== undefined && files.length === 1) {
+      window.location.assign(postHref(only));
       return;
     }
     if (imported.length > 0) {

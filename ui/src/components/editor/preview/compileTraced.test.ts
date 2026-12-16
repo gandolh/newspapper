@@ -73,15 +73,15 @@ describe("compileTraced", () => {
 
   it("reports a theme that cannot drive the library instead of throwing", () => {
     const broken = { ...theme, colors: {} };
-    const result = compileTraced(parse(WZD_SAMPLES[0].source).doc, broken);
+    const result = compileTraced(parse(WZD_SAMPLES[0]!.source).doc, broken);
     expect(result.themeError).toContain("missing tokens");
     expect(result.slides).toEqual([]);
   });
 
   it("keeps the stamp out of what resolveStyle is handed", () => {
-    const traced = compileTraced(parse(WZD_SAMPLES[0].source).doc, theme);
-    const slide = traced.slides[0];
-    expect(slide.style?.[WZD_SRC_KEY]).toBe(WZD_SAMPLES[0].source.indexOf("<Slide>"));
+    const traced = compileTraced(parse(WZD_SAMPLES[0]!.source).doc, theme);
+    const slide = traced.slides[0]!;
+    expect(slide.style?.[WZD_SRC_KEY]).toBe(WZD_SAMPLES[0]!.source.indexOf("<Slide>"));
     expect(WZD_SRC_KEY in styleWithoutStamp(slide)).toBe(false);
   });
 });

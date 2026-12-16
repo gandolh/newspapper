@@ -214,9 +214,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       const at = bodyPath(doc);
       if (!at) return;
       const body = elementAtPath(doc, at);
-      const slides = slidePaths(doc);
-      const childIndex =
-        index >= slides.length ? (body?.children.length ?? 0) : slides[index][slides[index].length - 1];
+      const childIndex = slidePaths(doc)[index]?.at(-1) ?? body?.children.length ?? 0;
       write(insertComponent(sourceRef.current, at, childIndex, "Slide"), [...at, childIndex]);
     },
     [doc, write],
@@ -224,7 +222,8 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   const nudge = useCallback(
     (path: WzdPath, delta: -1 | 1) => {
-      const index = path[path.length - 1];
+      const index = path.at(-1);
+      if (index === undefined) return;
       write(nudgeNode(sourceRef.current, path, delta), [...path.slice(0, -1), Math.max(0, index + delta)]);
     },
     [write],

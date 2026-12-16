@@ -102,7 +102,7 @@ describe("PreviewPane", () => {
 
   it("selects a block on a click and opens it on a double-click, and nothing drags", async () => {
     const { props } = await mount(2);
-    const heading = document.querySelectorAll<HTMLElement>("[data-wzd-offset]")[1];
+    const heading = document.querySelectorAll<HTMLElement>("[data-wzd-offset]")[1]!;
     const offset = Number(heading.dataset["wzdOffset"]);
     await act(async () => {
       heading.dispatchEvent(new MouseEvent("click", { bubbles: true }));

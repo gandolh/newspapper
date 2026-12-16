@@ -20,11 +20,12 @@ export function insertionPoint(
     if (selected && canContain(selected.type, component)) {
       return { parentPath: selection, index: selected.children.length };
     }
-    if (selection.length > slidePath.length) {
+    const selectedIndex = selection.at(-1);
+    if (selection.length > slidePath.length && selectedIndex !== undefined) {
       const parentAt = selection.slice(0, -1);
       const parent = elementAtPath(doc, parentAt);
       if (parent && canContain(parent.type, component)) {
-        return { parentPath: parentAt, index: selection[selection.length - 1] + 1 };
+        return { parentPath: parentAt, index: selectedIndex + 1 };
       }
     }
   }

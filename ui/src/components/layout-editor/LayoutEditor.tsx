@@ -25,7 +25,8 @@ import { measureZones, stampedOffsets } from "./measure.js";
 import { PalettePane } from "./PalettePane.js";
 import { dropZones, type SlotDescriptor } from "./slots.js";
 
-const SCALES = [1 / 2, 1 / 4] as const;
+const SMALLEST_SCALE = 1 / 4;
+const SCALES = [1 / 2, SMALLEST_SCALE] as const;
 
 export interface LayoutEditorProps {
   open: boolean;
@@ -54,7 +55,7 @@ export function LayoutEditor({
   onClose,
   editOnOpen = false,
 }: LayoutEditorProps) {
-  const [scale, setScale] = useState<number>(SCALES[SCALES.length - 1]);
+  const [scale, setScale] = useState<number>(SMALLEST_SCALE);
   const [stage, setStage] = useState<HTMLElement | null>(null);
   const [drag, setDrag] = useState<DragPayload | null>(null);
   const [active, setActive] = useState<MeasuredZone | null>(null);
@@ -95,8 +96,9 @@ export function LayoutEditor({
   useEffect(() => {
     if (!stage) return;
     const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
       const room = Math.min(entry.contentRect.width, entry.contentRect.height);
-      setScale(SCALES.find((f) => SLIDE_SIZE * f <= room) ?? SCALES[SCALES.length - 1]);
+      setScale(SCALES.find((f) => SLIDE_SIZE * f <= room) ?? SMALLEST_SCALE);
     });
     observer.observe(stage);
     return () => observer.disconnect();

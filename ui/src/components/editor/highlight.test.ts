@@ -84,7 +84,7 @@ describe("decorate", () => {
     const spans = decorate(tokens, [{ start: 0, end: 0, mark: "error" }], source.length);
     const marked = spans.filter((s) => s.marks.includes("error"));
     expect(marked).toHaveLength(1);
-    expect(marked[0].end - marked[0].start).toBe(1);
+    expect(marked[0]!.end - marked[0]!.start).toBe(1);
   });
 
   it("layers overlapping marks onto the same span", () => {
@@ -99,7 +99,7 @@ describe("decorate", () => {
     expect(tiles(source, spans)).toBe(true);
     const both = spans.filter((s) => s.marks.length === 2);
     expect(both.length).toBeGreaterThan(0);
-    expect(both[0].marks.sort()).toEqual(["error", "selected"]);
+    expect(both[0]!.marks.sort()).toEqual(["error", "selected"]);
   });
 
   it("clamps a mark that runs past the end of the source", () => {

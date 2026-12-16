@@ -29,7 +29,7 @@ const SOURCE = `<head>
 `;
 
 const doc = parse(SOURCE).doc;
-const slide = slidePaths(doc)[0];
+const slide = slidePaths(doc)[0]!;
 
 describe("inheritedAlign", () => {
   it("takes the nearest ancestor that states one", () => {
@@ -47,7 +47,7 @@ describe("inheritedAlign", () => {
       if (node.style?.["textAlign"]) styles.push(String(node.style["textAlign"]));
       (node.children as (typeof node)[] | undefined)?.forEach(visit);
     };
-    visit(slides[0]);
+    visit(slides[0]!);
     expect(styles).toContain("center");
     expect(styles).toContain("right");
     expect(styles).toContain("left");
@@ -57,7 +57,7 @@ describe("inheritedAlign", () => {
     const plain = parse(
       "<head>\n  <title>x</title>\n</head>\n\n<body>\n  <Slide>\n    <Text>Hi</Text>\n  </Slide>\n</body>\n",
     ).doc;
-    expect(inheritedAlign(plain, [...slidePaths(plain)[0], 0])).toBe("left");
+    expect(inheritedAlign(plain, [...slidePaths(plain)[0]!, 0])).toBe("left");
   });
 
   it("is not what resolveProps reports, which is why it exists", () => {

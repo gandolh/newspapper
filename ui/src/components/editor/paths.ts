@@ -27,9 +27,10 @@ export function childrenAt(doc: WzdDocument, path: WzdPath): WzdNode[] | null {
 }
 
 export function nodeAtPath(doc: WzdDocument, path: WzdPath | null): WzdNode | null {
-  if (!path || !path.length) return null;
-  const siblings = childrenAt(doc, path.slice(0, -1));
-  return siblings?.[path[path.length - 1]] ?? null;
+  if (!path) return null;
+  const index = path.at(-1);
+  if (index === undefined) return null;
+  return childrenAt(doc, path.slice(0, -1))?.[index] ?? null;
 }
 
 export function elementAtPath(doc: WzdDocument, path: WzdPath | null): WzdElement | null {
@@ -38,8 +39,7 @@ export function elementAtPath(doc: WzdDocument, path: WzdPath | null): WzdElemen
 }
 
 function search(nodes: readonly WzdNode[], offset: number, prefix: number[]): number[] | null {
-  for (let i = 0; i < nodes.length; i += 1) {
-    const node = nodes[i];
+  for (const [i, node] of nodes.entries()) {
     if (offset < node.loc.start.offset || offset >= node.loc.end.offset) continue;
     const here = [...prefix, i];
     if (node.kind === "element") {

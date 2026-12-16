@@ -210,19 +210,21 @@ function ReaderPage() {
   }
 
   function step(delta: 1 | -1) {
-    if (rows.length === 0) return;
+    const first = rows[0];
+    if (!first) return;
     const index = rows.findIndex((r) => r.id === selectedId);
     if (index === -1) {
-      void openItem(rows[0].id);
+      void openItem(first.id);
       return;
     }
     const next = index + delta;
     if (next < 0) return;
-    if (next >= rows.length) {
+    const target = rows[next];
+    if (!target) {
       if (list?.nextCursor && !loadingMore) void loadMore();
       return;
     }
-    void openItem(rows[next].id);
+    void openItem(target.id);
   }
 
   async function loadMore() {

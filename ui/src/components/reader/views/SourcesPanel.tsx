@@ -83,6 +83,10 @@ function RefreshMark({ source }: { source: Source }) {
   return <span className="text-label whitespace-nowrap text-graphite-soft">not fetched yet</span>;
 }
 
+function SourceStatus({ source, ping }: { source: Source; ping: PingState | undefined }) {
+  return ping ? <PingMark state={ping} /> : <RefreshMark source={source} />;
+}
+
 function CopyableUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -440,7 +444,7 @@ export function SourcesPanel() {
                       />
                     </td>
                     <td className="px-snug py-[12px]">
-                      {pings[source.id] ? <PingMark state={pings[source.id]} /> : <RefreshMark source={source} />}
+                      <SourceStatus source={source} ping={pings[source.id]} />
                     </td>
                     <td className="px-snug py-[12px]">
                       <div className="flex justify-end gap-hair">

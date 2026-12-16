@@ -59,8 +59,8 @@ export function useTextEdit({
         .filter(Boolean)
         .join(" ");
       const bindings = findBindings(raw);
-      const field =
-        bindings.length === 1 && bindings[0].raw === raw && isBindableField(bindings[0].name) ? bindings[0].name : null;
+      const only = bindings.length === 1 ? bindings[0] : undefined;
+      const field = only?.raw === raw && isBindableField(only.name) ? only.name : null;
       setEditing({
         path,
         offset: el.loc.start.offset,

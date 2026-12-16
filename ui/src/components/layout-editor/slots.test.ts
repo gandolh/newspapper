@@ -30,7 +30,8 @@ describe("canContain", () => {
 
 describe("slotsForSubtree", () => {
   const rendered = allRendered();
-  const [first, second] = slidePaths(DOC);
+  const first = slidePaths(DOC)[0]!;
+  const second = slidePaths(DOC)[1]!;
 
   it("has no slots when nothing is being dragged", () => {
     expect(slotsForSubtree(DOC, first, null, rendered)).toEqual([]);
@@ -74,11 +75,11 @@ describe("slotsForSubtree", () => {
     walk(empty.doc, (node) => {
       if (isElement(node)) seen.add(node.loc.start.offset);
     });
-    const stackSlots = slotsForSubtree(empty.doc, slidePaths(empty.doc)[0], "Text", seen).filter(
+    const stackSlots = slotsForSubtree(empty.doc, slidePaths(empty.doc)[0]!, "Text", seen).filter(
       (s) => s.side === "inside",
     );
     expect(stackSlots).toHaveLength(1);
-    expect(stackSlots[0].index).toBe(0);
+    expect(stackSlots[0]!.index).toBe(0);
   });
 
   it("skips a container the compiler did not render", () => {
@@ -96,7 +97,7 @@ describe("dropZones", () => {
     walk(parsed, (node) => {
       if (isElement(node)) seen.add(node.loc.start.offset);
     });
-    return dropZones(parsed, slidePaths(parsed)[0], drag, seen);
+    return dropZones(parsed, slidePaths(parsed)[0]!, drag, seen);
   }
 
   const on = (zones: DropZone[], path: readonly number[]) =>
@@ -192,7 +193,7 @@ describe("dropZones", () => {
     expect(inside).toEqual([]);
     const held = zones.filter((z) => z.slot.side === "held");
     expect(held).toHaveLength(1);
-    expect(blockPathOf(held[0].slot)).toEqual(own);
+    expect(blockPathOf(held[0]!.slot)).toEqual(own);
     expect(on(zones, [...SLIDE, 0]).length).toBe(4);
   });
 

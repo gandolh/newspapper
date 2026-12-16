@@ -23,8 +23,7 @@ export interface DropResult {
 const TIDIED: ReadonlySet<string> = new Set(["Row", "Stack"]);
 
 function pathOf(nodes: readonly WzdNode[], target: WzdNode): number[] | null {
-  for (let i = 0; i < nodes.length; i += 1) {
-    const node = nodes[i];
+  for (const [i, node] of nodes.entries()) {
     if (node === target) return [i];
     if (!isElement(node)) continue;
     const deeper = pathOf(node.children, target);
@@ -39,8 +38,8 @@ function tidyLeftContainer(doc: WzdDocument, container: WzdElement): void {
   if (!path) return;
   const siblings = childrenAt(doc, path.slice(0, -1));
   const parent = elementAtPath(doc, path.slice(0, -1));
-  if (!siblings || !parent) return;
-  const at = path[path.length - 1];
+  const at = path.at(-1);
+  if (!siblings || !parent || at === undefined) return;
   const only = container.children[0];
   if (!only) {
     siblings.splice(at, 1);

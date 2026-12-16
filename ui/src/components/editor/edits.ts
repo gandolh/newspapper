@@ -107,8 +107,8 @@ function propInsertIndex(el: WzdElement, name: string): number {
   const order = Object.keys(getComponentSpec(el.type)?.props ?? {});
   const rank = order.indexOf(name);
   if (rank < 0) return el.attributes.length;
-  for (let i = 0; i < el.attributes.length; i += 1) {
-    const otherRank = order.indexOf(el.attributes[i].name);
+  for (const [i, attribute] of el.attributes.entries()) {
+    const otherRank = order.indexOf(attribute.name);
     if (otherRank < 0 || otherRank > rank) return i;
   }
   return el.attributes.length;
@@ -173,8 +173,8 @@ export function removeNode(source: string, path: WzdPath): string {
   return applyEdit(source, (doc) => {
     const siblings = childrenAt(doc, path.slice(0, -1));
     if (!siblings) return false;
-    const index = path[path.length - 1];
-    if (index < 0 || index >= siblings.length) return false;
+    const index = path.at(-1);
+    if (index === undefined || index < 0 || index >= siblings.length) return false;
     siblings.splice(index, 1);
     return true;
   });
@@ -184,7 +184,8 @@ export function duplicateNode(source: string, path: WzdPath): string {
   return applyEdit(source, (doc) => {
     const siblings = childrenAt(doc, path.slice(0, -1));
     if (!siblings) return false;
-    const index = path[path.length - 1];
+    const index = path.at(-1);
+    if (index === undefined) return false;
     const node = siblings[index];
     if (!node) return false;
     siblings.splice(index + 1, 0, structuredClone(node));
@@ -193,13 +194,13 @@ export function duplicateNode(source: string, path: WzdPath): string {
 }
 
 export function moveNode(source: string, from: WzdPath, toParent: WzdPath, toIndex: number): string {
-  if (!from.length) return source;
+  const fromIndex = from.at(-1);
+  if (fromIndex === undefined) return source;
   if (isAncestorPath(from, toParent) || from.join() === toParent.join()) return source;
   return applyEdit(source, (doc) => {
     const fromSiblings = childrenAt(doc, from.slice(0, -1));
     const target = childrenAt(doc, toParent);
     if (!fromSiblings || !target) return false;
-    const fromIndex = from[from.length - 1];
     const node = fromSiblings[fromIndex];
     if (!node) return false;
     let at = Math.max(0, Math.min(toIndex, target.length));
@@ -214,8 +215,8 @@ export function moveNode(source: string, from: WzdPath, toParent: WzdPath, toInd
 }
 
 export function nudgeNode(source: string, path: WzdPath, delta: -1 | 1): string {
-  if (!path.length) return source;
-  const index = path[path.length - 1];
+  const index = path.at(-1);
+  if (index === undefined) return source;
   return moveNode(source, path, path.slice(0, -1), delta < 0 ? index - 1 : index + 2);
 }
 

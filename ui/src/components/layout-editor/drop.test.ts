@@ -27,7 +27,7 @@ function everyElement(source: string): Set<number> {
 
 function zoneOn(source: string, drag: DragSubject, block: readonly number[], edge: string): DropZone {
   const parsed = doc(source);
-  const zones = dropZones(parsed, slidePaths(parsed)[0], drag, everyElement(source));
+  const zones = dropZones(parsed, slidePaths(parsed)[0]!, drag, everyElement(source));
   const found = zones.find((z) => samePath(blockPathOf(z.slot), block) && z.edge === edge);
   if (!found) throw new Error(`no ${edge} zone on ${block.join(".")}`);
   return found;
@@ -164,7 +164,7 @@ describe("applyDrop: a container emptied by a move tidies up", () => {
   it("never unwraps or removes a Slide", () => {
     const source = `<head>\n  <title>Drops</title>\n</head>\n\n<body>\n  <Slide>\n    <Heading>One</Heading>\n    <Text>Two</Text>\n  </Slide>\n\n  <Slide>\n    <Heading>Three</Heading>\n  </Slide>\n</body>\n`;
     const parsed = doc(source);
-    const second = slidePaths(parsed)[1];
+    const second = slidePaths(parsed)[1]!;
     const from = [...SLIDE, 1];
     const zone = dropZones(parsed, second, { component: "Text", path: from }, everyElement(source)).find(
       (z) => samePath(blockPathOf(z.slot), [...second, 0]) && z.edge === "bottom",

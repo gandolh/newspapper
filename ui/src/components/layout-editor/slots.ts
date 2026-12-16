@@ -176,11 +176,12 @@ function heldZone(doc: WzdDocument, rootPath: WzdPath, own: WzdPath, rendered: R
   const parentPath = own.slice(0, -1);
   const parent = elementAtPath(doc, parentPath);
   const block = elementAtPath(doc, own);
-  if (!parent || !block || !rendered.has(block.loc.start.offset)) return null;
+  const index = own.at(-1);
+  if (!parent || !block || index === undefined || !rendered.has(block.loc.start.offset)) return null;
   return {
     slot: {
       parentPath,
-      index: own[own.length - 1],
+      index,
       containerOffset: parent.loc.start.offset,
       childOffset: block.loc.start.offset,
       side: "held",

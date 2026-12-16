@@ -73,7 +73,7 @@ async function bundle(): Promise<{ js: string; css: string }> {
       lib: { entry: "virtual:parity-entry", formats: ["iife"], name: "Parity", fileName: "parity" },
     },
   })) as Rollup.RollupOutput[];
-  const output = result[0].output;
+  const output = result[0]!.output;
   const js = output.find((o): o is Rollup.OutputChunk => o.type === "chunk");
   const css = output
     .filter((o): o is Rollup.OutputAsset => o.type === "asset" && o.fileName.endsWith(".css"))

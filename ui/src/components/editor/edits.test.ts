@@ -25,7 +25,7 @@ function doc(source: string) {
 }
 
 function firstSlide(source: string): readonly number[] {
-  return slidePaths(doc(source))[0];
+  return slidePaths(doc(source))[0]!;
 }
 
 describe("the starter document", () => {
@@ -167,10 +167,10 @@ describe("removeNode / duplicateNode / moveNode", () => {
 
   it("moves a node into another slide", () => {
     const [first, second] = slidePaths(doc(DOC));
-    const next = moveNode(DOC, [...first, 0], second, 0);
-    const target = elementAtPath(doc(next), second);
+    const next = moveNode(DOC, [...first!, 0], second!, 0);
+    const target = elementAtPath(doc(next), second!);
     expect((target?.children.filter((c) => c.kind === "element")[0] as { type: string }).type).toBe("Kicker");
-    expect(elementAtPath(doc(next), first)?.children.filter((c) => c.kind === "element")).toHaveLength(2);
+    expect(elementAtPath(doc(next), first!)?.children.filter((c) => c.kind === "element")).toHaveLength(2);
   });
 
   it("refuses to move a node into itself", () => {
@@ -235,7 +235,7 @@ describe("every edit over every sample leaves canonical source", () => {
     for (const sample of WZD_SAMPLES) {
       const paths = slidePaths(doc(sample.source));
       if (!paths.length) continue;
-      const next = setProp(sample.source, paths[0], "align", "center");
+      const next = setProp(sample.source, paths[0]!, "align", "center");
       expect(isFormatted(next), sample.name).toBe(true);
     }
   });

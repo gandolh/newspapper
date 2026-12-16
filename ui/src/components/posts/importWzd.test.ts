@@ -16,7 +16,7 @@ function depsOf() {
   return { createPost, deps: { defaultTheme: async () => "warm-industrial-2", createPost } };
 }
 
-const sample = WZD_SAMPLES[0].source;
+const sample = WZD_SAMPLES[0]!.source;
 
 describe("importWzd", () => {
   it("posts formatted markup with the default theme and returns the id", async () => {

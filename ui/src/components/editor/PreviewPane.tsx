@@ -9,7 +9,8 @@ import { elementAtPath, slidePaths, type WzdPath } from "./paths.js";
 import { cn } from "../../lib/cn";
 import { compile, prefersReducedMotion } from "@/lib/motion";
 
-const FACTORS = [1 / 2, 1 / 4, 1 / 8] as const;
+const SMALLEST_FACTOR = 1 / 8;
+const FACTORS = [1 / 2, 1 / 4, SMALLEST_FACTOR] as const;
 const HEAD_GAP = 8;
 const DESKTOP_HEAD = 34;
 
@@ -58,6 +59,7 @@ export function PreviewPane(props: PreviewPaneProps) {
     const el = rowRef.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
       const head = el.querySelector<HTMLElement>("[data-slide-head]")?.offsetHeight ?? DESKTOP_HEAD;
       setRoom({ height: entry.contentRect.height, head });
     });
@@ -86,7 +88,7 @@ export function PreviewPane(props: PreviewPaneProps) {
   }, [current]);
 
   const fit = room.height - room.head - HEAD_GAP;
-  const scale = FACTORS.find((f) => 1080 * f <= fit) ?? FACTORS[FACTORS.length - 1];
+  const scale = FACTORS.find((f) => 1080 * f <= fit) ?? SMALLEST_FACTOR;
   const size = 1080 * scale;
 
   const marksEls = useRef<(HTMLDivElement | null)[]>([]);
@@ -117,7 +119,7 @@ export function PreviewPane(props: PreviewPaneProps) {
       {problems.length > 0 && (
         <p className={FINDING} role="alert">
           <Icon name="alert" /> The renderer refuses unthemed nodes.
-          <span className="mt-[2px] block text-graphite-soft">{problems[0].problems[0]}</span>
+          <span className="mt-[2px] block text-graphite-soft">{problems[0]?.problems[0]}</span>
         </p>
       )}
 

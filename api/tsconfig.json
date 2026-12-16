@@ -8,8 +8,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "declaration": false,
-    "sourceMap": true,
-    "noUncheckedIndexedAccess": true
+    "sourceMap": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

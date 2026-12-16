@@ -1,5 +1,5 @@
 {
   "extends": "@docusaurus/tsconfig",
-  "compilerOptions": { "baseUrl": ".", "ignoreDeprecations": "6.0", "strict": true },
+  "compilerOptions": { "baseUrl": ".", "ignoreDeprecations": "6.0", "strict": true, "noUncheckedIndexedAccess": true },
   "exclude": [".docusaurus", "build", "dist", "static"]
 }

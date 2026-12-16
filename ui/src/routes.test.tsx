@@ -87,7 +87,7 @@ describe("the tray on /reader", () => {
   it("has four compartments, the third of them the Reader", async () => {
     await mountAt("/reader");
     expect(compartments().map((a) => a.textContent)).toEqual(["Editor", "Posts", "Reader", "Settings"]);
-    expect(compartments()[2].getAttribute("href")).toBe("/reader");
+    expect(compartments()[2]!.getAttribute("href")).toBe("/reader");
     expect(tray().querySelector('a[href="/articles"]')).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe("the tray on /reader", () => {
 
   it("draws the Reader compartment’s icon beside its label", async () => {
     await mountAt("/reader");
-    const reader = compartments()[2];
+    const reader = compartments()[2]!;
     expect(reader.querySelector("svg path")?.getAttribute("d")).toBe("M4 5h16");
     expect(reader.textContent).toBe("Reader");
   });

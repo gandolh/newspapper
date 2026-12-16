@@ -20,7 +20,7 @@ const SOURCE =
   "</body>";
 
 const PATHS = slidePaths(parse(SOURCE).doc);
-const SECOND_HEADING = [...PATHS[1], 0];
+const SECOND_HEADING = [...PATHS[1]!, 0];
 
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
@@ -44,7 +44,7 @@ async function mount(over: Partial<LayoutEditorProps> = {}) {
     open: true,
     source: SOURCE,
     slideIndex: 1,
-    selection: PATHS[1],
+    selection: PATHS[1]!,
     theme: THEME,
     uploadBaseUrl: "/uploads",
     onChange: vi.fn(),
@@ -109,13 +109,13 @@ describe("LayoutEditor", () => {
     expect(toolbar).not.toBeNull();
 
     await click(Array.from(toolbar!.querySelectorAll("button")).find((b) => b.textContent?.includes("Delete"))!);
-    const [removed, selection] = vi.mocked(props.onChange).mock.calls[0];
+    const [removed, selection] = vi.mocked(props.onChange).mock.calls[0]!;
     expect(removed).not.toContain("Second");
     expect(removed).toContain("Body two");
     expect(selection).toBeNull();
 
     await press(dialog()!.querySelector('[aria-label="Slide canvas"]')!, "Delete");
-    expect(vi.mocked(props.onChange).mock.calls[1][0]).toBe(removed);
+    expect(vi.mocked(props.onChange).mock.calls[1]![0]).toBe(removed);
   });
 
   it("keeps the slide itself: no toolbar and no delete when the slide is selected", async () => {
@@ -137,11 +137,11 @@ describe("LayoutEditor", () => {
     const { props } = await mount({ requestImage: vi.fn(() => Promise.resolve("up-7")) });
     await press(button("Image")!, "Enter");
     await settle();
-    const [next, selection] = vi.mocked(props.onChange).mock.calls[0];
+    const [next, selection] = vi.mocked(props.onChange).mock.calls[0]!;
     expect(next).toContain('<Image src="up-7"');
     const placed = elementAtPath(parse(next).doc, selection);
     expect(placed?.type).toBe("Image");
-    expect(selection?.slice(0, PATHS[1].length)).toEqual(PATHS[1]);
+    expect(selection?.slice(0, PATHS[1]!.length)).toEqual(PATHS[1]);
   });
 
   it("will not close while the image request is open", async () => {

@@ -47,7 +47,7 @@ beforeAll(async () => {
       lib: { entry: "virtual:appearance-entry", formats: ["iife"], name: "AppearanceTest", fileName: "a" },
     },
   })) as Rollup.RollupOutput[];
-  const output = result[0].output;
+  const output = result[0]!.output;
   js = output.find((o): o is Rollup.OutputChunk => o.type === "chunk")?.code ?? "";
   css = output
     .filter((o): o is Rollup.OutputAsset => o.type === "asset" && o.fileName.endsWith(".css"))
