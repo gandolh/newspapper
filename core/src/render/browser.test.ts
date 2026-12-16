@@ -117,7 +117,7 @@ describe("renderInBrowser timeouts", () => {
 describe("useBrowser idle close", () => {
   function fakeLaunch() {
     const made: { connected: boolean; close: ReturnType<typeof vi.fn> }[] = [];
-    const launch = vi.spyOn(chromium, "launch").mockImplementation((async () => {
+    const launch = vi.spyOn(chromium, "launch").mockImplementation(async () => {
       const b = {
         connected: true,
         close: vi.fn(async () => {
@@ -127,7 +127,7 @@ describe("useBrowser idle close", () => {
       };
       made.push(b);
       return b as unknown as Browser;
-    }) as unknown as typeof chromium.launch);
+    });
     return { made, launch };
   }
 

@@ -24,10 +24,6 @@ export default [
     rules: { "n/no-process-env": "off" },
   },
   {
-    name: "newspapper/no-unnecessary-type-assertion-off",
-    rules: { "@typescript-eslint/no-unnecessary-type-assertion": "off" },
-  },
-  {
     name: "newspapper/no-colour-literal-classes",
     files: ["ui/src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
