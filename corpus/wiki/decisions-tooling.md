@@ -1,6 +1,6 @@
 ---
 summary: The locked calls about the repo itself — workspaces and ESM (and why the Docusaurus docs workspace is the one non-ESM package), exact dependency pinning, the enforced formatter and the linter that once enabled no rules, typechecking the UI, no GitHub-hosted CI, and the API running built JavaScript under plain node (2026-11-04, revising "runs from source under tsx").
-updated: 2026-11-04
+updated: 2026-12-16
 ---
 
 # Decisions — tooling
@@ -97,9 +97,10 @@ image.
 - **Types.** `tsconfig.base.json` holds `strict`, the lineage flags,
   `verbatimModuleSyntax` and `erasableSyntaxOnly`, and it is Newspapper's own
   file, not an extension of the vendored base: the image copies the workspaces
-  and this one file, and the vendored base would turn on
-  `noUncheckedIndexedAccess`. That flag stays off (a later brief; counts in
-  [status.md](./status.md)). `core` and `api` typecheck their tests;
+  and this one file. It has held `noUncheckedIndexedAccess` since 2026-12-16,
+  after briefs 28 to 30 checked every indexed read; the `docs` workspace, which
+  extends `@docusaurus/tsconfig`, sets it in its own file. With it on,
+  `no-unnecessary-type-assertion` is an error again. `core` and `api` typecheck their tests;
   `tsconfig.build.json` leaves them out of `dist/`.
 - **Lint.** The house ESLint config, typed through the workspace tsconfigs.
   Components, layouts, pages and route plugins use named exports. `console` is

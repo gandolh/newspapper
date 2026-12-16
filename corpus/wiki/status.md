@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-07) of Newspapper, per area — the Wizard rebuild (2026-08-27 to 09-01), the 2026-09-27 improvements sweep (fixed 2026-10-02/03), local accounts with Ward as a second way in (2026-10-13), the Reader (2026-10-09, schema v6), the docs site on Docusaurus and the wax fix (2026-10-19), the API on built JavaScript under node (2026-11-04), the galley painting its own text selection (2026-11-05), feed fetches connecting only to the address they checked and text selections in non-photo blue (2026-11-06), the README's editing GIF retaken (2026-11-07), the API in the house code structure (2026-11-11); what is deployed (the accounts) and what may not be (the Reader), the owner's next steps, the green-because-nothing-ran thread, and the known strays. The Contact sheet redesign (brief 12, built 2026-11-13: a paper band, one working slide over a contact strip, a phone bottom bar, 12px sentence-case labels, the grid under the stage only) awaits a deploy.
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # Status — 2026-11-06
@@ -44,9 +44,9 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
   ([decisions-tooling.md](./decisions-tooling.md)). Since 2026-11-11 the repo is on the
   house style: the vendored `house-style` 1.0.0 configs, one reformat (double quotes, width 120),
   `tsc` reading the 49 test files it used to skip, named exports, and `npm run check` /
-  `check:fast`. Follow-up counts, measured 2026-11-11: `noUncheckedIndexedAccess` is on in `core`, `api`, `cli` and `e2e` since
-  2026-12-15 ([brief 28](../briefs/done/28-indexed-reads-are-checked-in-core.md), [brief 29](../briefs/done/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), awaiting `node cli.ts newspapper server`); it is still off in `ui`
-  (45 errors in source, 58 in tests, [brief 30](../briefs/todo/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md), which also moves it to the base);
+  `check:fast`. `noUncheckedIndexedAccess` is on in `tsconfig.base.json`, for every workspace, since 2026-12-16
+  ([brief 28](../briefs/done/28-indexed-reads-are-checked-in-core.md), [brief 29](../briefs/done/29-indexed-reads-are-checked-in-the-api-and-the-cli.md), [brief 30](../briefs/done/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md), awaiting `node cli.ts newspapper server`),
+  and `no-unnecessary-type-assertion` is an error again. Follow-up count, measured 2026-11-11:
   `exactOptionalPropertyTypes` would report 23 (`core` 5, `api` 12, `ui` 7). Both checkers run
   `--warn-only`: `check-base-ui` reported 43 (rule 5) until brief 10, which took it to 0 and dropped the flag,
   `check-structure` reported 50 errors (rule 2: 1, rule 3: 7, rule 6: 42) and 6 warnings (rule 11) until
