@@ -1,10 +1,12 @@
 ---
 title: The docs workspace is typechecked only by hand
 created: 2026-12-16
-status: open
+status: promoted
 ---
 
 # The docs workspace is typechecked only by hand
+
+Promoted 2026-12-20 to [Task 34](../briefs/todo/34-the-docs-workspace-joins-the-typecheck.md): the docs typecheck joins the root `typecheck`, the comment goes with a function split, and `tsconfig.base.json` stays its own file (the image copies only that one).
 
 Seen while building [brief 30](../briefs/done/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
 The root `typecheck` script covers `core`, `api`, `cli`, `e2e` and `ui`, but not `docs`, and neither `npm run check`

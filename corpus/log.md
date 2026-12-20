@@ -2134,3 +2134,7 @@ Promoted from the todo of 2026-12-14. typedoc 0.28.20 run on minimatch 11.0.13 a
 
 Seen while building brief 30: nothing in `check` or `gate` runs the docs typecheck, so the flag brief 30 set in
 `docs/tsconfig.json` is checked only by hand. Two small findings ride along in the todo. [todo](todos/the-docs-workspace-is-typechecked-only-by-hand.md)
+
+## [2026-12-20] todo | Task 34 filed: the docs workspace joins the typecheck
+
+Promoted from the todo of 2026-12-16 in the backlog grill of 2026-12-20. `npm run typecheck -w @newspapper/docs-site` exits 0 in about 2 s, so it goes at the end of the root `typecheck` and `check` runs it (rejected: `gate` only). The comment in `resolve.ts` goes by moving the per-declaration pass into its own function. `tsconfig.base.json` stays Newspapper's own file: the image copies only that one, and the vendored base would also bring ES2023 and NodeNext. See [the brief](briefs/todo/34-the-docs-workspace-joins-the-typecheck.md).
