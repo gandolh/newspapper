@@ -18,7 +18,7 @@ UI at `http://localhost:4321/newspapper/`, API at `http://localhost:3001`. Sign-
 
 ```bash
 npm install                      # one-time (+ npx playwright install chromium)
-npm run check                    # before every hand-back: typecheck (core, api with tests, cli, ui), lint, format:check, conventions, tests
+npm run check                    # before every hand-back: typecheck (core, api with tests, cli, ui, docs), lint, format:check, conventions, tests
 npm run check:fast               # typecheck + ESLint on the changed files, no tests; the Stop hook runs it
 npm run build                    # format:check → tsc core → tsc api → tsc ui → vite build
 npm run dev                      # start API (3001) + UI dev server (4321)

@@ -11,8 +11,11 @@ export function resolveTolerant(style: TStyle, theme: Theme): ResolvedStyle {
   try {
     return { css: resolveStyle(style, theme), problems: [] };
   } catch {
-    // fall through to the per-declaration pass
+    return resolvePerDeclaration(style, theme);
   }
+}
+
+function resolvePerDeclaration(style: TStyle, theme: Theme): ResolvedStyle {
   const css: Record<string, string> = {};
   const problems: string[] = [];
   const keys = ["typography", ...Object.keys(style).filter((k) => k !== "typography")];
