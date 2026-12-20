@@ -6,7 +6,7 @@
 
 **Before you start:** run `brief-board guide`.
 
-Filed 2026-12-20 from the todo [the-docs-workspace-is-typechecked-only-by-hand](../../todos/the-docs-workspace-is-typechecked-only-by-hand.md),
+Filed 2026-12-20 from the todo the-docs-workspace-is-typechecked-only-by-hand (todo, since deleted),
 seen while building [Task 30](../done/30-indexed-reads-are-checked-in-the-ui-and-the-flag-moves-to-the-base.md).
 
 ## Context
@@ -72,3 +72,23 @@ All settled. None is open.
 - `npm run gate` exits 0.
 - `bash corpus/lint.sh` is clean.
 - The outcome names no owner step: nothing that ships changes behaviour.
+
+## Outcome (2026-12-20)
+
+Built as decided, from a cloud session on Node 26.15.0 where brief-board was not installed.
+
+- `package.json`: `typecheck` ends with `&& npm run typecheck -w @newspapper/docs-site`; its output shows
+  `@newspapper/docs-site`.
+- `resolve.ts`: the `catch` in `resolveTolerant` returns `resolvePerDeclaration(style, theme)`, which holds the
+  per-declaration pass unchanged. `grep -n "//"` finds nothing; `resolve.test.ts` passes (7).
+- Step 4: `export const plantedIndexedRead: string = ["a"][0];` appended to `docs/src/components/Diagram.tsx` made
+  `npm run typecheck` exit 2 with TS2322 from `@newspapper/docs-site`; the file was restored.
+- Docs: the "Types" bullet in `decisions-tooling.md`, both `typecheck` rows in `commands.md`, the `npm run check` line
+  in `CLAUDE.md`, the Tooling line in `status.md`. The todo this came from is deleted, and its log entry points here.
+
+**Checks:** `npm run gate` exits 0: typecheck, lint, format, conventions, 1159 tests with `CI=1`, the build and the
+corpus lint. The container has Playwright's Chromium 1243, not the 1259 that 1.66.0 wants, and can't download it; a
+scratch `PLAYWRIGHT_BROWSERS_PATH` named 1243 as 1259 for this run only (without it the 75 Chromium tests fail under
+`CI`, as designed). Nothing in the repo changed for it.
+
+**Owner steps:** none. Nothing that ships changes behaviour.

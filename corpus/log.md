@@ -2133,8 +2133,12 @@ Promoted from the todo of 2026-12-14. typedoc 0.28.20 run on minimatch 11.0.13 a
 ## [2026-12-16] todo | The docs workspace is typechecked only by hand
 
 Seen while building brief 30: nothing in `check` or `gate` runs the docs typecheck, so the flag brief 30 set in
-`docs/tsconfig.json` is checked only by hand. Two small findings ride along in the todo. [todo](todos/the-docs-workspace-is-typechecked-only-by-hand.md)
+`docs/tsconfig.json` is checked only by hand. Two small findings ride along in the todo, promoted to [Task 34](briefs/done/34-the-docs-workspace-joins-the-typecheck.md) and deleted when it was built.
 
 ## [2026-12-20] todo | Task 34 filed: the docs workspace joins the typecheck
 
-Promoted from the todo of 2026-12-16 in the backlog grill of 2026-12-20. `npm run typecheck -w @newspapper/docs-site` exits 0 in about 2 s, so it goes at the end of the root `typecheck` and `check` runs it (rejected: `gate` only). The comment in `resolve.ts` goes by moving the per-declaration pass into its own function. `tsconfig.base.json` stays Newspapper's own file: the image copies only that one, and the vendored base would also bring ES2023 and NodeNext. See [the brief](briefs/todo/34-the-docs-workspace-joins-the-typecheck.md).
+Promoted from the todo of 2026-12-16 in the backlog grill of 2026-12-20. `npm run typecheck -w @newspapper/docs-site` exits 0 in about 2 s, so it goes at the end of the root `typecheck` and `check` runs it (rejected: `gate` only). The comment in `resolve.ts` goes by moving the per-declaration pass into its own function. `tsconfig.base.json` stays Newspapper's own file: the image copies only that one, and the vendored base would also bring ES2023 and NodeNext. See [the brief](briefs/done/34-the-docs-workspace-joins-the-typecheck.md).
+
+## [2026-12-20] done | Task 34: the docs workspace joins the typecheck
+
+The root `typecheck` ends with `npm run typecheck -w @newspapper/docs-site`, so `check`, `gate` and a plain `npm run typecheck` reach `docs/tsconfig.json` and its `noUncheckedIndexedAccess`; a planted indexed read in `docs/src/components/Diagram.tsx` failed it with TS2322, then was undone. `resolveTolerant`'s empty `catch` returns `resolvePerDeclaration(style, theme)`, so `resolve.ts` has no comment. `tsconfig.base.json` is unchanged; the "Types" bullet in [decisions-tooling.md](wiki/decisions-tooling.md) says why. `npm run gate` exits 0 (1159 tests), with Chromium 1243 standing in for the 1259 Playwright 1.66 wants (the cloud container couldn't download it). Nothing to deploy. The todo it came from is deleted. See [the brief](briefs/done/34-the-docs-workspace-joins-the-typecheck.md).
