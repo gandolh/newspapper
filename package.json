@@ -25,7 +25,7 @@
     "house-style:sync": "node vendor/house-style/bin/sync.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check . --cache --cache-location node_modules/.cache/prettier-check/.prettier-cache",
-    "typecheck": "tsc -p core --noEmit && tsc -p api --noEmit && tsc -p cli --noEmit && tsc -p e2e --noEmit && npm run typecheck -w @newspapper/ui",
+    "typecheck": "tsc -p core --noEmit && tsc -p api --noEmit && tsc -p cli --noEmit && tsc -p e2e --noEmit && npm run typecheck -w @newspapper/ui && npm run typecheck -w @newspapper/docs-site",
     "check": "node scripts/check.mjs typecheck lint format:check check:conventions test:gate",
     "test:gate": "CI=1 vitest run",
     "check:fast": "npm run typecheck && node scripts/check-fast.mjs",
