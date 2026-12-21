@@ -1,35 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { authMessage, reasonMessage } from "./messages";
+import { accountMessage, loginMessage, sessionReasonMessage, wardSignInMessage } from "./messages";
 
-describe("authMessage", () => {
-  it('says "wrong username or password" at the login form and "current password" in settings', () => {
-    expect(authMessage({ code: "invalid_credentials" })).toBe("Wrong username or password.");
-    expect(authMessage({ code: "invalid_credentials" }, "password")).toBe("That is not your current password.");
+describe("the sign-in words", () => {
+  it("are the shared set: a login code", () => {
+    expect(loginMessage({ code: "invalid_credentials" })).toBe("Wrong username or password.");
   });
 
-  it("puts the lockout wait in the sentence", () => {
-    expect(authMessage({ code: "too_many_attempts", retryAfterSeconds: 42 })).toBe(
-      "Too many attempts. Try again in 42 seconds.",
-    );
-    expect(authMessage({ code: "too_many_attempts", retryAfterSeconds: 1 })).toMatch(/1 second\./);
-    expect(authMessage({ code: "too_many_attempts" })).toMatch(/a minute/);
+  it("carry the app's name in an account code", () => {
+    expect(accountMessage({ code: "no_local_password" })).toMatch(/newspapper password first/);
   });
 
-  it("gives access_denied the operator wording, and the Ward-down code its password advice", () => {
-    expect(authMessage({ code: "access_denied" })).toBe("Ward did not let you in here. Ask the operator for access.");
-    expect(authMessage({ code: "ward_unavailable" })).toMatch(/Sign in with your password/);
+  it("read a sign-in cancelled at Ward as cancelled", () => {
+    expect(wardSignInMessage({ code: "cancelled" })).toBe("Sign-in cancelled.");
   });
 
-  it("falls back to a generic line for a code it does not know", () => {
-    expect(authMessage({ code: "something_new" })).toBe("That did not work and the server gave no reason. Try again.");
-  });
-});
-
-describe("reasonMessage", () => {
-  it("words the two reasons a Ward session is refused, and ignores the rest", () => {
-    expect(reasonMessage("ward_session_ended")).toBe("Your Ward session ended. Sign in again.");
-    expect(reasonMessage("ward_unavailable")).toMatch(/unreachable/);
-    expect(reasonMessage("session_check_failed")).toBeUndefined();
-    expect(reasonMessage(null)).toBeUndefined();
+  it("say nothing for a session reason that needs no words", () => {
+    expect(sessionReasonMessage("session_check_failed")).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import {
   createAccounts,
   createSqliteStore,
   createWardClient,
+  sameOrigin,
   seedUsers,
   wardAuth,
   type Accounts,
@@ -31,6 +32,8 @@ export interface AuthOptions {
   trustedProxies: string[];
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 const registerAuth: FastifyPluginAsync<AuthOptions> = async (
   fastify,
   { accounts, wardClient, paths, publicOrigin, trustedProxies },
@@ -51,6 +54,13 @@ const registerAuth: FastifyPluginAsync<AuthOptions> = async (
         afterSignInPath: paths.afterSignInPath,
       },
     }),
+  });
+
+  fastify.addHook("onRequest", async (request, reply) => {
+    if (SAFE_METHODS.has(request.method) || request.url.startsWith(AUTH_ROUTE_PREFIX)) return;
+    if (sameOrigin(request, publicOrigin)) return;
+    request.log.warn({ method: request.method, url: request.url }, "refused a write from another origin");
+    return reply.status(403).send({ error: "newspapper only accepts changes from its own pages." });
   });
 };
 

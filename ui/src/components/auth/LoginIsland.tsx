@@ -1,33 +1,33 @@
 import { useState } from "react";
 import { Button, Card, Icon, Input } from "../ui";
-import { useLogin, useSession, useWardSignIn } from "@/lib/auth";
+import { useLogin, useSession, useSignInForm, useWardSignIn } from "@/lib/auth";
 import { nextFromSearch, withBase } from "@/lib/base";
 import { Redirect } from "@/router";
-import { authMessage, reasonMessage } from "./messages";
+import { loginMessage, sessionReasonMessage, wardSignInMessage } from "./messages";
 
 export function LoginIsland() {
   const session = useSession();
   const { login, pending, error } = useLogin();
   const ward = useWardSignIn();
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const { username, password, setUsername, setPassword, missing, usernameRef, passwordRef, submit } = useSignInForm({
+    pending,
+    login: (name, secret) => {
+      ward.reset();
+      return login(name, secret);
+    },
+  });
   const [next] = useState(() => nextFromSearch(window.location.search));
   const [reason] = useState(() => new URLSearchParams(window.location.search).get("reason"));
 
   if (session.status === "signed_in") return <Redirect to={next} />;
 
-  const notice = reasonMessage(session.status === "signed_out" ? session.reason : undefined) ?? reasonMessage(reason);
+  const notice =
+    sessionReasonMessage(session.status === "signed_out" ? session.reason : undefined) ??
+    sessionReasonMessage(reason ?? undefined);
   const wardEnabled = session.status === "signed_out" && session.ward.enabled;
 
-  const shownError = error || ward.error;
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    ward.reset();
-    const ok = await login(username, password);
-    if (!ok) setPassword("");
-  }
+  const shownMessage = error ? loginMessage(error) : ward.error ? wardSignInMessage(ward.error) : undefined;
 
   return (
     <div className="w-[calc(var(--spacing-unit)*14)] max-w-full">
@@ -37,16 +37,16 @@ export function LoginIsland() {
       <p className="mb-card text-body leading-body font-medium text-graphite-soft">Sign in to continue.</p>
 
       <Card padding="md">
-        <form className="flex flex-col gap-snug" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="flex flex-col gap-snug" onSubmit={submit}>
           {notice && !error && !ward.error && (
             <p className="font-chrome text-hint leading-hint font-medium text-graphite-soft">{notice}</p>
           )}
-          {shownError && (
+          {shownMessage && (
             <p
               className="flex items-start gap-half font-chrome text-hint leading-hint font-medium text-grease"
               role="alert"
             >
-              <Icon name="alert" /> {authMessage(shownError)}
+              <Icon name="alert" /> {shownMessage}
             </p>
           )}
           {session.status === "error" && (
@@ -65,7 +65,10 @@ export function LoginIsland() {
             autoComplete="username"
             autoFocus
             required
+            ref={usernameRef}
             value={username}
+            aria-invalid={missing === "username" || undefined}
+            {...(missing === "username" ? { error: "Enter your username." } : {})}
             onChange={(e) => setUsername(e.target.value)}
           />
 
@@ -76,7 +79,10 @@ export function LoginIsland() {
             type="password"
             autoComplete="current-password"
             required
+            ref={passwordRef}
             value={password}
+            aria-invalid={missing === "password" || undefined}
+            {...(missing === "password" ? { error: "Enter your password." } : {})}
             onChange={(e) => setPassword(e.target.value)}
           />
 

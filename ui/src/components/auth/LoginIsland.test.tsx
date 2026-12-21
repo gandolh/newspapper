@@ -8,7 +8,8 @@ const wardSignIn = vi.fn();
 const login = vi.fn(async () => true);
 const signIn = vi.fn(async () => true);
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", async () => ({
+  useSignInForm: (await import("../../../vendor/ward/ward-auth-react.js")).useSignInForm,
   useSession: () => session(),
   useLogin: () => ({ login, pending: false, error: null, reset: () => undefined }),
   useWardSignIn: () => wardSignIn(),
@@ -73,7 +74,9 @@ describe("LoginIsland", () => {
       reset: () => undefined,
     });
     await mount();
-    expect(text()).toContain("Ward did not let you in here. Ask the operator for access.");
+    expect(text()).toContain(
+      "Ward didn't let you in to newspapper. Sign in with your password, or ask the owner to allow newspapper for your account in Ward.",
+    );
     expect(text()).not.toContain("access_denied");
   });
 
@@ -89,7 +92,9 @@ describe("LoginIsland", () => {
       ward: { enabled: true },
     });
     await mount();
-    expect(text()).toContain("Ward is unreachable. Sign in with your password.");
+    expect(text()).toContain(
+      "Ward is unreachable right now, so your Ward sign-in has paused. Sign in with your password.",
+    );
   });
 
   it("does not show the form to a signed-in browser: it moves on to next", async () => {

@@ -9,6 +9,7 @@ export {
   useLogout,
   useRenameUser,
   useSession,
+  useSignInForm,
   useSetLocalPassword,
   useWardLink,
   useWardSignIn,

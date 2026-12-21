@@ -143,7 +143,7 @@ describe("AccountSection", () => {
     linkState.mockReturnValue({ error: { code: "invalid_credentials" } });
     await mount();
     const input = field("ward-current-password");
-    expect(container.textContent).toContain("That is not your current password.");
+    expect(container.textContent).toContain("That isn't your current password.");
     expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-err`);
     linkState.mockReturnValue({ error: { code: "too_many_attempts", retryAfterSeconds: 42 } });
     await act(async () =>
@@ -153,7 +153,7 @@ describe("AccountSection", () => {
         </ToastProvider>,
       ),
     );
-    expect(container.textContent).toContain("Try again in 42 seconds.");
+    expect(container.textContent).toContain("Wait 42 seconds, then try again.");
   });
 
   it("renames the user, and shows a refused name beside the field", async () => {

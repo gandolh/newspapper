@@ -12,7 +12,7 @@ import {
 } from "@/lib/auth";
 import { withBase } from "@/lib/base";
 import { Redirect } from "@/router";
-import { authMessage } from "../auth/messages";
+import { accountMessage, loginMessage } from "../auth/messages";
 import { SETTINGS } from "./settingsLooks";
 
 export function AccountSection() {
@@ -34,7 +34,7 @@ export function AccountSection() {
       <Card>
         <h2 className={SETTINGS.sectionTitle}>Account</h2>
         <p className={SETTINGS.problem} role="alert">
-          <Icon name="alert" /> {authMessage(session.error)}
+          <Icon name="alert" /> {loginMessage(session.error)}
         </p>
       </Card>
     );
@@ -71,7 +71,7 @@ function SignOutRow({ viaWard }: { viaWard: boolean }) {
     <>
       {out.error && (
         <p className={SETTINGS.problem} role="alert">
-          <Icon name="alert" /> {authMessage(out.error, "ward")}
+          <Icon name="alert" /> {accountMessage(out.error)}
         </p>
       )}
       <div className={SETTINGS.actions}>
@@ -111,7 +111,7 @@ function ChangePasswordCard() {
         <p className={SETTINGS.sectionHint}>Changing it signs out every other session of yours on this app.</p>
         {error && (
           <p className={SETTINGS.problem} role="alert">
-            <Icon name="alert" /> {authMessage(error, "password")}
+            <Icon name="alert" /> {accountMessage(error)}
           </p>
         )}
         <div className={SETTINGS.fields}>
@@ -173,7 +173,7 @@ function SetPasswordCard() {
         )}
         {local.error && (
           <p className={SETTINGS.problem} role="alert">
-            <Icon name="alert" /> {authMessage(local.error, "password")}
+            <Icon name="alert" /> {accountMessage(local.error)}
           </p>
         )}
         <div className={SETTINGS.fields}>
@@ -239,7 +239,7 @@ function ChangeUsernameCard({ current }: { current: string }) {
             autoCapitalize="none"
             spellCheck={false}
             value={name}
-            error={error ? authMessage(error, "username") : undefined}
+            error={error ? accountMessage(error) : undefined}
             onChange={(e) => {
               setName(e.target.value);
               reset();
@@ -299,7 +299,7 @@ function WardCard({ linked, hasPassword }: { linked: boolean; hasPassword: boole
               type="password"
               autoComplete="current-password"
               value={password}
-              error={error ? authMessage(error, "ward") : undefined}
+              error={error ? accountMessage(error) : undefined}
               onChange={(e) => {
                 setPassword(e.target.value);
                 link.reset();
@@ -310,7 +310,7 @@ function WardCard({ linked, hasPassword }: { linked: boolean; hasPassword: boole
         )}
         {!asksPassword && error && (
           <p className={SETTINGS.problem} role="alert">
-            <Icon name="alert" /> {authMessage(error, "ward")}
+            <Icon name="alert" /> {accountMessage(error)}
           </p>
         )}
         <div className={SETTINGS.actions}>

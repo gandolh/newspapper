@@ -124,6 +124,44 @@ describe("local sign-in", () => {
   });
 });
 
+describe("the origin check on writes", () => {
+  beforeEach(async () => {
+    await boot();
+  });
+
+  const write = (cookies: Record<string, string>, headers: Record<string, string>) =>
+    app.inject({ method: "POST", url: "/api/posts", cookies, headers, payload: {} });
+
+  it("refuses a write that names another origin or another site, and says so in the API's error shape", async () => {
+    const { cookies } = await signInCookie();
+    const foreign: Record<string, string>[] = [{ origin: "https://example.org" }, { "sec-fetch-site": "cross-site" }];
+    for (const headers of foreign) {
+      const res = await write(cookies, headers);
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual({ error: "newspapper only accepts changes from its own pages." });
+    }
+  });
+
+  it("lets a write through from its own origin and from a caller that sends neither header", async () => {
+    const { cookies } = await signInCookie();
+    const own: Record<string, string>[] = [{ origin: "http://localhost:4321", "sec-fetch-site": "same-origin" }, {}];
+    for (const headers of own) {
+      expect((await write(cookies, headers)).statusCode, JSON.stringify(headers)).not.toBe(403);
+    }
+  });
+
+  it("does not touch a read from another origin", async () => {
+    const { cookies } = await signInCookie();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/posts",
+      cookies,
+      headers: { origin: "https://example.org" },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
 describe("renaming", () => {
   beforeEach(async () => {
     await boot();

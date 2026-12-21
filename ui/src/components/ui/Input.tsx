@@ -1,9 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { Input as BaseInput } from "@base-ui/react/input";
 import { cn } from "../../lib/cn";
 import { FIELD_CONTROL, FIELD_ERROR, FIELD_ERROR_BORDER, FIELD_HINT, FIELD_LABEL } from "./fieldLooks";
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends ComponentPropsWithRef<"input"> {
   label?: string;
   hint?: string;
   error?: string;
