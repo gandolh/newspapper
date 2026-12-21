@@ -2142,3 +2142,7 @@ Promoted from the todo of 2026-12-16 in the backlog grill of 2026-12-20. `npm ru
 ## [2026-12-20] done | Task 34: the docs workspace joins the typecheck
 
 The root `typecheck` ends with `npm run typecheck -w @newspapper/docs-site`, so `check`, `gate` and a plain `npm run typecheck` reach `docs/tsconfig.json` and its `noUncheckedIndexedAccess`; a planted indexed read in `docs/src/components/Diagram.tsx` failed it with TS2322, then was undone. `resolveTolerant`'s empty `catch` returns `resolvePerDeclaration(style, theme)`, so `resolve.ts` has no comment. `tsconfig.base.json` is unchanged; the "Types" bullet in [decisions-tooling.md](wiki/decisions-tooling.md) says why. `npm run gate` exits 0 (1159 tests), with Chromium 1243 standing in for the 1259 Playwright 1.66 wants (the cloud container couldn't download it). Nothing to deploy. The todo it came from is deleted. See [the brief](briefs/done/34-the-docs-workspace-joins-the-typecheck.md).
+
+## [2026-12-21] done | Task 35: the sign-in words, the form and the origin check come from ward-auth 1.3.0
+
+Vendored 1.3.0 into the API and the UI. `messages.ts` is the shared set under the name newspapper; the sign-in page uses `useSignInForm` with two new hints for an empty field; the API refuses a cross-origin write with a 403 in its own words. Deploy: `node cli.ts newspapper all`. See [the brief](briefs/done/35-the-sign-in-words-the-sign-in-form-and-the-origin-check-come-from-ward-1-3-0.md).

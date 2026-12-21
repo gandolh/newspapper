@@ -1,6 +1,6 @@
 ---
-summary: Since 2026-10-13 newspapper has local accounts again and a "Sign in with Ward" button, on the shared ward-auth library vendored at 0.2.0. Why routePrefix is /api/auth, why the session cookie's Path is the app base, why /uploads stays guarded, what was dropped (the hand-written Ward client, the 503, the dev /ward proxy) and the data caveat (nothing to migrate). Ends with the superseded 2026-08-27 single-account call.
-updated: 2026-12-03
+summary: Since 2026-10-13 newspapper has local accounts again and a "Sign in with Ward" button, on the shared ward-auth library vendored at 1.3.0. Why routePrefix is /api/auth, why the session cookie's Path is the app base, why /uploads stays guarded, what was dropped (the hand-written Ward client, the 503, the dev /ward proxy) and the data caveat (nothing to migrate). Ends with the superseded 2026-08-27 single-account call.
+updated: 2026-12-21
 ---
 
 # Decisions — accounts and Ward sign-in
@@ -90,6 +90,10 @@ section 7 says, with a test.
 ## 2026-11-19: ward-auth 1.1.0, and a username can change
 
 The library is vendored at 1.1.0 (it was 0.3.1). Linking and unlinking Ward ask for the local password again, next to each button in Settings. The rename route stays on (the owner, 2026-11-19) and Settings has a Username card. Nothing in the app is keyed by the name: posts, sources and uploads carry no owner, and `GET /api/me` reports the subject beside the name; only the seed script matches by name, so a seed run with the old name after a rename creates a second account. A new or changed name that reads like an existing one (`AIice` against `alice`) answers `username_taken`.
+
+## 2026-12-21: ward-auth 1.3.0, the shared words, the form hook and the origin check
+
+The library is vendored at 1.3.0 in `api/vendor/ward/` and `ui/vendor/ward/`. The sign-in words come from `authMessages("newspapper")` (the owner's one set for every app; `ui/src/components/auth/messages.ts` re-exports four of its functions), a sign-in cancelled at Ward reads "Sign-in cancelled.", and the sign-in page takes its state and submit from `useSignInForm` (the name is trimmed, an empty field is marked and focused). The API refuses a write that isn't GET, HEAD or OPTIONS, outside `/api/auth`, when `sameOrigin` says no, with a 403 `{ error: "newspapper only accepts changes from its own pages." }`; a caller that sends neither `Origin` nor `Sec-Fetch-Site` passes.
 
 ## ~~Access is behind a single account~~ (2026-08-27)
 

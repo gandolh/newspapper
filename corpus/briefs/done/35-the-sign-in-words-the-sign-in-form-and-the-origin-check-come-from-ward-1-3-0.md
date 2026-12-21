@@ -104,3 +104,9 @@ All settled. None is open.
 
 - 2026-12-21, owner: one set of sign-in words for every app, with the app's name in them; a sign-in cancelled
   at Ward reads "Sign-in cancelled.". The form hook and the origin check are task 15's technical calls.
+
+## Outcome
+
+Built 2026-12-21. ward-auth 1.3.0 is vendored in `api/vendor/ward/` and `ui/vendor/ward/`. `messages.ts` is `authMessages("newspapper")` destructured; `authMessage`, `reasonMessage` and `AuthContext` are gone. `LoginIsland.tsx` takes its state from `useSignInForm` (hints "Enter your username." and "Enter your password." through `Input`'s `error` prop, with `aria-invalid`), `AccountSection.tsx` calls `accountMessage` and `loginMessage`. `api/src/plugins/auth/index.ts` has the `onRequest` origin check; three new tests in `auth.test.ts` cover a foreign `Origin` and `Sec-Fetch-Site` refused with 403, own origin and no headers passing, and a GET untouched.
+
+Beyond the brief: `ui/src/lib/auth.ts` re-exports `useSignInForm`; `Input.tsx` now extends `ComponentPropsWithRef<"input">` so the hook's refs reach the input (nothing else in it changed); `LoginIsland.test.tsx`'s `@/lib/auth` mock gains the real `useSignInForm`. Test sentences changed in `LoginIsland.test.tsx` (access_denied, Ward unreachable) and `AccountSection.test.tsx` (not your current password, wait 42 seconds). `e2e/` holds none of the changed sentences. `npm run check` exits 0 (the first run hit a load timeout in `base-urls.test.ts`, which passed on the rerun). API and UI builds exit 0. Image build and health check are the controller's step.
