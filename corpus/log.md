@@ -2146,3 +2146,7 @@ The root `typecheck` ends with `npm run typecheck -w @newspapper/docs-site`, so 
 ## [2026-12-21] done | Task 35: the sign-in words, the form and the origin check come from ward-auth 1.3.0
 
 Vendored 1.3.0 into the API and the UI. `messages.ts` is the shared set under the name newspapper; the sign-in page uses `useSignInForm` with two new hints for an empty field; the API refuses a cross-origin write with a 403 in its own words. Deploy: `node cli.ts newspapper all`. See [the brief](briefs/done/35-the-sign-in-words-the-sign-in-form-and-the-origin-check-come-from-ward-1-3-0.md).
+
+## [2026-12-21] done | Task 36: house-style 1.10.0, the vendored check and fast check
+
+Synced house-style 1.10.0; `check` and `check:fast` call `vendor/house-style/bin/check.mjs` and `check-fast.mjs`, and the repo's two own copies are gone. The gate's steps are unchanged. See [the brief](briefs/done/36-house-style-1-10-0-the-vendored-check-and-fast-check.md).

@@ -1,6 +1,6 @@
 ---
 summary: Every npm script — what each one actually covers, in what order, and what it does not cover — plus ports, production mode, and the Playwright install step.
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Running the app
@@ -15,7 +15,7 @@ HTTP API.
 | `npm install` | One-time dependency install, from the repo root |
 | `npm run dev` | API (3001) + UI dev server (4321) in parallel, via `concurrently --kill-others-on-fail` |
 | `npm run check` | `typecheck` (core, api and cli with their tests, then ui and docs) → `lint` → `format:check` → `check:conventions` (knip, dependency-cruiser, the house Base UI and structure checkers, both strict) → `CI=1 vitest run`. Run before every hand-back |
-| `npm run check:fast` | `typecheck`, then ESLint on the files changed against `HEAD` and the untracked ones (`scripts/check-fast.mjs`). No tests. About 11 to 15 s warm |
+| `npm run check:fast` | `typecheck`, then ESLint on the files changed against `HEAD` and the untracked ones (`vendor/house-style/bin/check-fast.mjs`). No tests. About 11 to 15 s warm |
 | `npm run typecheck` | `tsc -p core --noEmit`, `tsc -p api --noEmit`, `tsc -p cli --noEmit`, `tsc -p e2e --noEmit`, then `tsc --noEmit` in `ui`, then `tsc` in `docs` (since 2026-12-20; about 2 s); incremental, buildinfo under `node_modules/.tmp/` |
 | `npm run build` | `format:check` → `tsc` in `core` → `tsc` in `api` → `tsc --noEmit` in `ui` → `vite build`. The `core` and `api` steps typecheck and, since 2026-11-04, also emit `dist/` |
 | `npm test` | `vitest run` over `core/**`, `api/**`, `ui/**` **and** `cli/**` `*.test.ts` |

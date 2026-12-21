@@ -68,3 +68,7 @@ All settled. None is open.
 ## Owner decisions
 
 - 2026-12-21, owner: write all the briefs. A brief per repo replaces the plan to let the next sweep carry the switch.
+
+## Outcome
+
+Built 2026-12-21. `vendor/house-style/` is 1.10.0 (synced with `npm run house-style:sync -- house-style-v1.10.0`). `check` is `node vendor/house-style/bin/check.mjs typecheck lint format:check check:conventions test:gate`, `check:fast` is `npm run typecheck && node vendor/house-style/bin/check-fast.mjs`; `scripts/check.mjs` and `scripts/check-fast.mjs` are deleted. Knip's `entry` keeps `scripts/*.mjs` because `scripts/contrast.mjs` is still there. The one reference outside the corpus, in the commands page of the wiki, names the vendored script. `npm run check` exits 0 and prints the runner's line per step (the first run hit a load timeout in `base-urls.test.ts`, which passed on the rerun). `npm run check:fast` with a line added to `ui/src/lib/cn.ts` exits 0; the change is undone.
