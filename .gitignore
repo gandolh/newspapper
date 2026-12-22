@@ -2,6 +2,9 @@ node_modules/
 .env
 data/*
 !data/sources.json
+*.db
+*.db-shm
+*.db-wal
 output/
 /uploads/
 /drafts/

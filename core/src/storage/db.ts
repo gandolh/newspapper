@@ -333,5 +333,5 @@ export function migrate(db: DB): void {
   if (version <= 4) runMigrationStep(db, 5, migrateV4ToV5);
   if (version <= 5) runMigrationStep(db, 6, migrateV5ToV6);
 
-  seedSourcesFromJson(db);
+  if (version <= 2) seedSourcesFromJson(db);
 }

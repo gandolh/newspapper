@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -29,6 +30,18 @@ function indexNames(db: ReturnType<typeof getDb>): string[] {
   return (db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all() as Array<{ name: string }>).map(
     (r) => r.name,
   );
+}
+
+const FIRST_SOURCES = ["bbc", "context", "factual", "g4media", "hotnews", "politica-la-minut"];
+
+function useAsDefaultDb(name: string): string {
+  const path = join(tmpDir, name);
+  vi.stubEnv("NEWSPAPPER_DB_PATH", path);
+  return path;
+}
+
+function sourceIds(db: ReturnType<typeof getDb>): string[] {
+  return (db.prepare("SELECT id FROM sources ORDER BY id").all() as Array<{ id: string }>).map((r) => r.id);
 }
 
 describe("getDb — fresh install", () => {
@@ -173,6 +186,14 @@ describe("getDb — fresh install", () => {
     db.close();
   });
 
+  it("gives a new default DB the first sources", () => {
+    useAsDefaultDb("default.db");
+    const db = getDb();
+    const ids = sourceIds(db);
+    db.close();
+    expect(ids).toEqual(FIRST_SOURCES);
+  });
+
   it("does not seed sources from data/sources.json into a non-default DB", () => {
     const db = getDb(join(tmpDir, "fresh.db"));
     const row = db.prepare("SELECT COUNT(*) AS n FROM sources").get() as { n: number };
@@ -200,6 +221,21 @@ describe("migrate — idempotence", () => {
     expect(ver).toBe(6);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.title).toBe("Kept");
+  });
+});
+
+describe("migrate — a deleted first source", () => {
+  it("stays deleted when a version 5 DB takes its next step", () => {
+    useAsDefaultDb("default.db");
+    const before = getDb();
+    before.prepare("DELETE FROM sources WHERE id = 'bbc'").run();
+    before.pragma("user_version = 5");
+    before.close();
+
+    const db = getDb();
+    const ids = sourceIds(db);
+    db.close();
+    expect(ids).toEqual(["context", "factual", "g4media", "hotnews", "politica-la-minut"]);
   });
 });
 
@@ -490,6 +526,15 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     for (const t of ["keywords", "post_keywords", "renders", "sources", "uploads"]) {
       expect(tables).toContain(t);
     }
+  });
+
+  it("gives a default DB from before the sources table the first sources", () => {
+    const dbPath = useAsDefaultDb("v2.db");
+    buildV2Db(dbPath);
+    const db = getDb();
+    const ids = sourceIds(db);
+    db.close();
+    expect(ids).toEqual(FIRST_SOURCES);
   });
 
   it("is safe to open twice", () => {

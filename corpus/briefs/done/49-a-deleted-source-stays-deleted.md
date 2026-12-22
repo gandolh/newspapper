@@ -60,3 +60,15 @@ All settled. None is open.
 - The three tests pass, and the second one fails on today's code.
 - `git ls-files` lists no database file, and a new one anywhere in the repo isn't offered to git.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper server`, the owner's.
+
+## Outcome, 2026-12-22
+
+Built in the commit ending in "(brief 49)". `migrate` reads `data/sources.json` only for a database at version 2 or
+lower, a new one included. Three tests on the default path, and the deleted-source one failed before the fix. The three
+files in `api/data/` are out of git and stay on disk; `.gitignore` covers `*.db`, `*.db-shm` and `*.db-wal`. The wiki's
+two sentences are in [data-reader.md](../../wiki/data-reader.md) and [migrations.md](../../wiki/migrations.md).
+
+A database older than version 3 that dies between its last step and the reading of the list comes up with no sources,
+since the next boot sees it as current. A new database already behaved this way.
+
+Checks: `npm run check` exits 0, 1171 tests passed and 7 expected to fail. Awaits `node cli.ts newspapper server`.

@@ -1,6 +1,6 @@
 ---
 summary: The schema's version history (v1 CLI era through the current version) and how migrate() walks it, one transaction per step so a crash rolls back instead of bricking the database.
-updated: 2026-10-13
+updated: 2026-12-22
 ---
 
 # Migrations
@@ -37,6 +37,9 @@ with no markup to derive it from, and v2 articles were transient scrape output.
 Both tables are dropped and recreated, so **every v2 post row and every v2
 article row is deleted**. `settings` survives untouched. A v1 database walks
 v1 → v2 → v3 in one boot and loses its posts the same way.
+
+The first sources in `data/sources.json` are inserted only into a new database
+or one older than version 3, so a later step never brings back a deleted one.
 
 **v5 → v6 guards each `ADD COLUMN`.** A v1 or v2 database reaches it through
 v2 → v3, which builds its tables from the current schema and so already has

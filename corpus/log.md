@@ -2185,7 +2185,7 @@ brief. Nothing was built.
 - [Task 48](briefs/todo/48-a-post-that-did-not-open-is-not-a-new-post.md), A post that didn't open is not a new post:
   when a post can't be loaded, the editor says so and offers to try again, and no longer opens a new post in its
   place.
-- [Task 49](briefs/todo/49-a-deleted-source-stays-deleted.md), A deleted source stays deleted: the list of first
+- [Task 49](briefs/done/49-a-deleted-source-stays-deleted.md), A deleted source stays deleted: the list of first
   sources is read only by a database that never had a sources table.
 - [Task 50](briefs/todo/50-the-lists-show-everything-you-kept.md), The lists show everything you kept: Posts, the
   library and the image picker load more, a note survives in a big library, and their search knows "ș" from "Ș".
@@ -2204,3 +2204,7 @@ Tasks 38, 39 and 41 were extended the same day: "Sign out" saves first, titles l
 in one pass, and the markup editor's two layers change size together.
 
 Task 49 also takes three empty database files out of `api/data/`. They had been in git since 2026-06-10.
+
+## [2026-12-22] done | Task 49: a deleted source stays deleted
+
+The first sources in `data/sources.json` are inserted only into a new database or one older than version 3, so a deploy with a new step no longer puts back the ones you deleted. Those an earlier step brought back stay until you delete them. Three empty database files left git, and `.gitignore` covers database files. Awaits `node cli.ts newspapper server`. See [the brief](briefs/done/49-a-deleted-source-stays-deleted.md).

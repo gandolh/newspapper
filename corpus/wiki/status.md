@@ -31,6 +31,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
   `/builder` and the AI surface are gone; three slide themes form one family
   ([design-systems.md](./design-systems.md)).
 - **Saving, rendering and publishing have a checked model** (2026-12-22, [brief 37](../briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md)): the `verify-publish` skill. The code breaks six rules, each replayed; the fixes are briefs 42 to 47, open. The main flows are charts in [user-flows.md](../../docs/user-flows.md).
+- **A deleted source stays deleted** (2026-12-22, [brief 49](../briefs/done/49-a-deleted-source-stays-deleted.md), awaiting `node cli.ts newspapper server`): the first sources are inserted only into a new database or one older than version 3.
 - **The chrome** (2026-08-31, finished 2026-09-01). The Mechanical: a paste-up
   board with a two-course tray under 640px ([chrome.md](./chrome.md)). Since
   2026-10-19 the galley's wax is one run laid under the text, so it no longer

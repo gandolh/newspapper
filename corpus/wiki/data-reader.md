@@ -1,6 +1,6 @@
 ---
 summary: The reading side's SQLite tables — sources (with the Reader's category, conditional-GET validators and last refresh outcome), saved articles (with the note), and feed_items, the Reader's stored entries — plus how an item is keyed, dated, capped and purged. The posts side and the rest of the schema are in data.md.
-updated: 2026-10-09
+updated: 2026-12-22
 ---
 
 # Data — sources, articles and feed items
@@ -24,8 +24,9 @@ tables are in [api-reader.md](./api-reader.md).
 | `last_error` | TEXT | why the last refresh failed; NULL once one succeeds (v6) |
 
 Sources moved out of `data/sources.json` and into the DB in v3. The migration
-seeds this table from that file once, for the default installation DB only;
-nothing reads the JSON afterwards. The validators never leave the server.
+seeds this table from that file only when the database is new or older than
+version 3, and only for the default installation DB, so a first source you
+delete stays deleted. The validators never leave the server.
 
 ## `articles`
 
