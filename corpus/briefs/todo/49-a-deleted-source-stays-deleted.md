@@ -23,6 +23,10 @@ Seen on 2026-12-22 with made-up data: all six sources deleted, the database set 
 again, and all six were there and enabled. No test covers the reading of the list: with it switched off, every test
 still passes.
 
+Three old database files are also in git, `api/data/newspapper.db` with its `-shm` and `-wal`, since 2026-06-10. Nothing
+uses them: the database is `data/newspapper.db` at the root (`core/src/util/paths.ts:37`). They were read on 2026-12-22.
+Their tables have no rows, and nothing in them is private.
+
 ## Decisions
 
 All settled. None is open.
@@ -31,10 +35,13 @@ All settled. None is open.
   a database from before it has no list of its own.
 - **Nothing is deleted for the owner.** Sources that an earlier step brought back stay until the owner deletes them.
 - **`data/sources.json` and its place in the image stay as they are.**
+- **The three files in `api/data/` leave git,** and `.gitignore` gets `*.db`, `*.db-shm` and `*.db-wal`. The history stays
+  as it is.
 
 ## Files you OWN
 
 - `core/src/storage/db.ts`, only `migrate`, and `core/src/storage/db.test.ts`
+- `api/data/`, `.gitignore`
 - `corpus/wiki/data-reader.md` and `corpus/wiki/migrations.md`, one sentence each
 
 ## Files you must NOT touch
@@ -46,8 +53,10 @@ All settled. None is open.
 1. Write three tests on the default path: a new database gets the list, a version 5 database with one source deleted
    doesn't get it back, a version 2 database gets the list.
 2. Move the call.
+3. Take the three files out with `git rm`, and add the ignore lines.
 
 ## Acceptance
 
 - The three tests pass, and the second one fails on today's code.
+- `git ls-files` lists no database file, and a new one anywhere in the repo isn't offered to git.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper server`, the owner's.

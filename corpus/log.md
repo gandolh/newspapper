@@ -2202,3 +2202,5 @@ brief. Nothing was built.
 
 Tasks 38, 39 and 41 were extended the same day: "Sign out" saves first, titles lose their codes too and the text is read
 in one pass, and the markup editor's two layers change size together.
+
+Task 49 also takes three empty database files out of `api/data/`. They had been in git since 2026-06-10.
