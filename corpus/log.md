@@ -2175,7 +2175,7 @@ From a dependency audit. `vite` 6.4.5 to 6.4.6 (GHSA-p4f5-76q4-ffq7, critical, t
 
 ## [2026-12-22] done | Task 37: a checked model of saving, rendering and publishing, and charts of the main flows
 
-The `verify-publish` skill holds two TLA+ models of the save queue, the render route and `publishPost`. The code breaks six rules: the five suspicions, and a save refused with a 401 that takes the page and its text along. Each is replayed on the real code as a test that is expected to fail, and the fixes are Tasks 42 to 47, all open: [42](briefs/todo/42-publish-refuses-slides-with-an-older-text.md) first. `check:conventions` now fails when the modelled code changes. [The main flows](../docs/user-flows.md) are three charts. house-style is 1.11.0. No product code changed. See [the brief](briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
+The `verify-publish` skill holds two TLA+ models of the save queue, the render route and `publishPost`. The code breaks six rules: the five suspicions, and a save refused with a 401 that takes the page and its text along. Each is replayed on the real code as a test that is expected to fail, and the fixes are Tasks 42 to 47, all open: [42](briefs/done/42-publish-refuses-slides-with-an-older-text.md) first. `check:conventions` now fails when the modelled code changes. [The main flows](../docs/user-flows.md) are three charts. house-style is 1.11.0. No product code changed. See [the brief](briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
 
 ## [2026-12-22] todo | Tasks 48 to 55 filed: a deeper improvements sweep
 
@@ -2208,3 +2208,7 @@ Task 49 also takes three empty database files out of `api/data/`. They had been 
 ## [2026-12-22] done | Task 49: a deleted source stays deleted
 
 The first sources in `data/sources.json` are inserted only into a new database or one older than version 3, so a deploy with a new step no longer puts back the ones you deleted. Those an earlier step brought back stay until you delete them. Three empty database files left git, and `.gitignore` covers database files. Awaits `node cli.ts newspapper server`. See [the brief](briefs/done/49-a-deleted-source-stays-deleted.md).
+
+## [2026-12-22] done | Task 42: Publish refuses slides with an older text
+
+A render remembers the text it was made from (`renders.source_hash`, schema 7). When the post was edited since, its card says "Edited since the render" and Publish is off, and the server refuses it with a 409, also when the edit is saved while the slides are made smaller. A render from before this step counts as older. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/42-publish-refuses-slides-with-an-older-text.md).

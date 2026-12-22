@@ -61,7 +61,7 @@ Press Render in the editor, or on the post's card at `/posts`. Headless Chromium
 
 ## 5. Publish and export
 
-Publish marks the post published and runs a JPEG optimisation pass over the render. The pass runs once only, so the images cannot degrade from repeated re-encoding. Export ZIP downloads the whole run, ready to upload.
+Publish marks the post published and runs a JPEG optimisation pass over the render. If you change the text after rendering, the card says "Edited since the render" and Publish stays off until you render again. The pass runs once only, so the images cannot degrade from repeated re-encoding. Export ZIP downloads the whole run, ready to upload.
 
 Pick a theme per post in the editor, or set the default in `/settings`. Three ship, `warm-industrial-1`, `-2` and `-3`: one design in three primary colours.
 

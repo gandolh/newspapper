@@ -6,7 +6,7 @@ import {
   latestRenders,
   outputRoot as outputRootDir,
   THUMB_FILE,
-  type RenderRecord,
+  type LatestRender,
 } from "@newspapper/core";
 import { db } from "../../lib/db.js";
 import { renderQuerySchema, renderSummaryListSchema } from "./schemas.js";
@@ -20,6 +20,7 @@ interface RenderSummary {
   postId: number;
   slideCount: number;
   optimized: boolean;
+  current: boolean;
   createdAt: string;
   files: string[];
   thumb: string | null;
@@ -42,13 +43,14 @@ function thumbFile(outputDir: string): string | null {
   return existsSync(join(dir, THUMB_FILE)) ? `/output/${basename(dir)}/${THUMB_FILE}` : null;
 }
 
-function toSummary(render: RenderRecord): RenderSummary {
+function toSummary(render: LatestRender): RenderSummary {
   const files = slideFiles(render.outputDir);
   return {
     id: render.id,
     postId: render.postId,
     slideCount: render.slideCount,
     optimized: render.optimized,
+    current: render.current,
     createdAt: render.createdAt,
     files,
     thumb: thumbFile(render.outputDir) ?? files[0] ?? null,

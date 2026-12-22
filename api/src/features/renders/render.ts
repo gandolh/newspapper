@@ -4,6 +4,7 @@ import {
   findPost,
   latestRender,
   recordRender,
+  sourceHash,
   loadTheme,
   parseOrThrow,
   compileDocument,
@@ -95,6 +96,7 @@ export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (f
         postId: post.id,
         outputDir: result.dir,
         slideCount: total,
+        sourceHash: sourceHash(post),
       });
 
       const files = result.files.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);

@@ -32,6 +32,7 @@ interface RenderSummary {
   postId: number;
   slideCount: number;
   optimized: boolean;
+  current: boolean;
   createdAt: string;
   files: string[];
   thumb: string | null;
@@ -317,6 +318,7 @@ function PostsPage() {
               const render = renders.get(post.id);
               const thumb = render?.thumb ?? null;
               const rendered = (render?.files.length ?? 0) > 0;
+              const edited = rendered && render?.current === false;
               const isRendering = renderingId === post.id;
               const busy = busyId === post.id;
 
@@ -369,6 +371,11 @@ function PostsPage() {
                             <Mark className="[&>svg]:size-[14px]">
                               <Icon name="box" dashed size={14} />
                               Not rendered
+                            </Mark>
+                          )}
+                          {edited && (
+                            <Mark tone="ink" icon="alert" className="[&>svg]:size-[14px]">
+                              Edited since the render
                             </Mark>
                           )}
                         </div>
@@ -439,7 +446,7 @@ function PostsPage() {
                       ) : (
                         <Button
                           variant="secondary"
-                          disabled={!rendered}
+                          disabled={!rendered || edited}
                           loading={busy}
                           onClick={() => setConfirmPublish(post)}
                         >

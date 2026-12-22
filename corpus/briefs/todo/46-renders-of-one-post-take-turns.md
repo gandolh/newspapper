@@ -1,6 +1,6 @@
 # Task 46: Renders of one post take turns
 
-**Depends on:** none. After [task 42](42-publish-refuses-slides-with-an-older-text.md) the harm is smaller.
+**Depends on:** none. After [task 42](../done/42-publish-refuses-slides-with-an-older-text.md) the harm is smaller.
 
 **Builder:** Sonnet.
 

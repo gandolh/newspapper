@@ -15,7 +15,7 @@ function defaultSourcesPath(): string {
   return sourcesSeedPath();
 }
 
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 7;
 
 export function getDb(dbPath?: string): DB {
   const p = resolve(dbPath ?? defaultDbPath());
@@ -87,7 +87,8 @@ const SCHEMA_CURRENT = `
     output_dir  TEXT NOT NULL,
     slide_count INTEGER NOT NULL DEFAULT 0,
     optimized   INTEGER NOT NULL DEFAULT 0,
-    created_at  TEXT NOT NULL
+    created_at  TEXT NOT NULL,
+    source_hash TEXT
   );
 
   CREATE INDEX IF NOT EXISTS idx_renders_post_id ON renders(post_id);
@@ -282,6 +283,12 @@ function migrateV5ToV6(db: DB): void {
   db.exec(SCHEMA_CURRENT);
 }
 
+function migrateV6ToV7(db: DB): void {
+  if (!columnNames(db, "renders").includes("source_hash")) {
+    db.exec(`ALTER TABLE renders ADD COLUMN source_hash TEXT`);
+  }
+}
+
 /**
  * Run one migration step as a unit: its schema work and the `user_version` bump
  * commit together or not at all.
@@ -332,6 +339,7 @@ export function migrate(db: DB): void {
   if (version <= 3) runMigrationStep(db, 4, migrateV3ToV4, { foreignKeysOff: true });
   if (version <= 4) runMigrationStep(db, 5, migrateV4ToV5);
   if (version <= 5) runMigrationStep(db, 6, migrateV5ToV6);
+  if (version <= 6) runMigrationStep(db, 7, migrateV6ToV7);
 
   if (version <= 2) seedSourcesFromJson(db);
 }

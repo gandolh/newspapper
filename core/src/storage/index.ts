@@ -41,6 +41,7 @@ export {
 } from "./keywords.js";
 
 export {
+  sourceHash,
   recordRender,
   latestRender,
   latestRenders,
@@ -49,7 +50,7 @@ export {
   markRenderOptimized,
   removeRender,
 } from "./renders.js";
-export type { NewRender } from "./renders.js";
+export type { LatestRender, NewRender } from "./renders.js";
 
 export { createUpload, findUpload, listUploads, setUploadNormalizedPath, removeUpload } from "./uploads.js";
 export type { NewUpload } from "./uploads.js";

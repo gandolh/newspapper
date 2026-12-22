@@ -1,13 +1,13 @@
 ---
-summary: On-disk and in-DB shapes — the v6 SQLite schema for authored posts (posts, keywords, renders, uploads, settings), the TNode compile target, and the output/YYYY-MM-DD-N convention. Sources, saved articles and the Reader's feed_items are in data-reader.md; the .wzd document is in markup.md.
-updated: 2026-10-13
+summary: On-disk and in-DB shapes — the v7 SQLite schema for authored posts (posts, keywords, renders, uploads, settings), the TNode compile target, and the output/YYYY-MM-DD-N convention. Sources, saved articles and the Reader's feed_items are in data-reader.md; the .wzd document is in markup.md.
+updated: 2026-12-22
 ---
 
 # Data
 
 ## SQLite — `data/newspapper.db`
 
-Schema version: **6**. Auto-created and migrated on boot. The path is resolved
+Schema version: **7**. Auto-created and migrated on boot. The path is resolved
 from `core/src/storage/db.ts` via `import.meta.url`, never from the CWD.
 Foreign keys are enforced (`PRAGMA foreign_keys = ON`).
 
@@ -72,6 +72,7 @@ rows in one transaction.
 | `slide_count` | INTEGER NOT NULL DEFAULT 0 | |
 | `optimized` | INTEGER NOT NULL DEFAULT 0 | set by the publish-time pass |
 | `created_at` | TEXT ISO-8601 | |
+| `source_hash` | TEXT \| NULL | SHA-256 of the theme's name, a new line and the markup, as the render route read them. NULL for a render from before v7, which counts as older |
 
 One row per render run; a post's export and thumbnail read the newest.
 

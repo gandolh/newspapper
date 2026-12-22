@@ -15,10 +15,11 @@ CONSTANTS
               \*   "side by side"  each starts at once (the code today)
               \*   "in turn"       one starts when the one before it has ended
   Stale,      \* when Publish refuses a render of an older text:
-              \*   "never"          (the code today)
+              \*   "never"
               \*   "by date"        the post was saved after the render was recorded
               \*   "at the start"   the render's text is not the post's, looked at once, first
               \*   "at the end"     looked at first, and again in the step that marks the post published
+              \*                    (the code today)
   Encoding    \* how publishPost makes the slides smaller:
               \*   "one by one"       encode a slide, write it, take the next (the code today)
               \*   "one at a time"    the same, and a second publish of that render waits
@@ -76,13 +77,13 @@ RefusedAtStart(r) ==
   \/ Stale \in {"at the start", "at the end"} /\ text # render[r].text
 RefusedAtEnd(r) == Stale = "at the end" /\ text # render[r].text
 
-(* core/src/publish/index.ts, the last line of publishPost: setPostStatus. *)
+(* core/src/publish/index.ts, the last lines of publishPost: findPost, refuseAnOlderText and setPostStatus. *)
 SetPostStatus(p, r) ==
   /\ publish' = [publish EXCEPT ![p].stage = IF RefusedAtEnd(r) THEN "refused" ELSE "done"]
   /\ published' = IF RefusedAtEnd(r) THEN published ELSE [slides |-> render[r].text, text |-> text]
 
-(* core/src/publish/index.ts, publishPost up to its first await: findPost, latestRender and the optimized flag, *)
-(* then optimizeSlideFile reads the first slide.                                                                *)
+(* core/src/publish/index.ts, publishPost up to its first await: findPost, latestRender, refuseAnOlderText and the *)
+(* optimized flag, then optimizeSlideFile reads the first slide.                                                    *)
 PublishPost(p) ==
   /\ publish[p].stage = "idle"
   /\ rows # <<>>
@@ -134,8 +135,7 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
-(* The published slides show the text the post had when it was published. The Posts page says nothing when *)
-(* they don't, so the rule's second half, "or the page said so", never applies to the code of today.      *)
+(* The published slides show the text the post had when it was published. *)
 PublishedSlidesShowTheText == published.slides = published.text
 
 (* The newest render is the render of the newest text that was rendered. *)

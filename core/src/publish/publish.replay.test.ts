@@ -7,7 +7,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import sharp from "sharp";
 import { getDb, type DB } from "../storage/db.js";
 import { createPost, findPost, updatePost } from "../storage/posts.js";
-import { recordRender } from "../storage/renders.js";
+import { recordRender, sourceHash } from "../storage/renders.js";
 import type { Post } from "../types.js";
 import { publishPost } from "./index.js";
 
@@ -40,7 +40,7 @@ function render(post: Post): void {
   writeFileSync(slide(1), jpeg);
   writeFileSync(slide(2), jpeg);
   writeFileSync(join(dir, "slides.json"), JSON.stringify({ title: post.title }));
-  recordRender(db, { postId: post.id, outputDir: dir, slideCount: 2 });
+  recordRender(db, { postId: post.id, outputDir: dir, slideCount: 2, sourceHash: sourceHash(post) });
 }
 
 describe("a post is edited after its render, then published", () => {
@@ -59,7 +59,7 @@ describe("a post is edited after its render, then published", () => {
     published = { status, text: title, slides };
   });
 
-  it.fails("slides with an older text are not published", () => {
+  it("slides with an older text are not published", () => {
     expect(published.status).toBe("draft");
   });
 });

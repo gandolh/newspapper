@@ -61,3 +61,20 @@ All settled. None is open.
 - A card whose post was edited after its render says so, and Publish is off until the next render.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper all`.
+
+## Outcome, 2026-12-22
+
+Built in the commit ending in "(brief 42)". `renders` has a `source_hash` (schema 7) and `sourceHash()` in
+`core/src/storage/renders.ts` makes it. `publishPost` throws `StaleRenderError` when the hash isn't the post's, at the
+start and again right before the status is set, and the route answers 409 with its sentence. `latestRender` and
+`latestRenders` return `current`, which `GET /api/renders` passes on to the card.
+
+- A render that is refused at the second look keeps its smaller slides and its `optimized` flag, so rendering the old
+  text again isn't needed when the edit is undone: the hash matches again and Publish goes through.
+- A post that is deleted while its slides are made smaller now answers 404. It answered 200 with the deleted post before.
+- Every render from before this step counts as older, so a published post's card also says "Edited since the render" until
+  its next render.
+
+The replay failed without the fix and passes with it. In `verify-publish`, `Stale` is "at the end" in the three `today`
+configs, and `Publishing.old-text.cfg` keeps the broken path. The flows in `docs/user-flows.md` lost their two red states.
+A database written by the version 6 code, with 25 posts and 13 renders, opened with every row as it was.

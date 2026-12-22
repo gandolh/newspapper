@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createPost, recordRender } from "@newspapper/core";
+import { createPost, recordRender, sourceHash, updatePost } from "@newspapper/core";
 
 import { buildTestApp } from "../../testing/buildTestApp.js";
 import { db, resetDb } from "../../lib/db.js";
@@ -93,6 +93,23 @@ describe("GET /api/renders", () => {
   it("400 when postId is not an integer", async () => {
     const res = await inject({ method: "GET", url: "/api/renders?postId=abc" });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("GET /api/renders after an edit", () => {
+  it("says that the newest render has an older text, in the list and for one post", async () => {
+    const markup = "<head><title>T</title></head><body><Slide /></body>";
+    const post = createPost(db(), { title: "T", markup });
+    recordRender(db(), { postId: post.id, outputDir: dirs[0]!, slideCount: 1, sourceHash: sourceHash(post) });
+    const currentOf = async () => {
+      const one = await inject({ method: "GET", url: `/api/renders?postId=${post.id}` });
+      const list = await inject({ method: "GET", url: "/api/renders" });
+      type Rows = Array<{ postId: number; current: boolean }>;
+      return [one.json<Rows>()[0]!.current, list.json<Rows>().find((r) => r.postId === post.id)!.current];
+    };
+    expect(await currentOf()).toEqual([true, true]);
+    updatePost(db(), post.id, { title: "T", markup: `${markup}\n` });
+    expect(await currentOf()).toEqual([false, false]);
   });
 });
 

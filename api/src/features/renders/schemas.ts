@@ -6,6 +6,7 @@ export const renderSummaryListSchema = z.array(
     postId: z.number(),
     slideCount: z.number(),
     optimized: z.boolean(),
+    current: z.boolean(),
     createdAt: z.string(),
     files: z.array(z.string()),
     thumb: z.string().nullable(),

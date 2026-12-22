@@ -103,6 +103,7 @@ export interface RenderRecord {
   outputDir: string;
   slideCount: number;
   optimized: boolean;
+  sourceHash: string | null;
   createdAt: string;
 }
 

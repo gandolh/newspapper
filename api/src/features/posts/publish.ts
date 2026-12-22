@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { OutputDirMissingError, publishPost } from "@newspapper/core/publish";
+import { OutputDirMissingError, publishPost, StaleRenderError } from "@newspapper/core/publish";
 import { db } from "../../lib/db.js";
 import { errorSchema } from "../../lib/schemas.js";
 import { postParamsSchema, publishResultSchema } from "./schemas.js";
@@ -17,6 +17,9 @@ export const publishRoutes: FastifyPluginAsyncZod = async (fastify) => {
     } catch (err) {
       if (err instanceof OutputDirMissingError) {
         return reply.status(404).send({ error: err.message });
+      }
+      if (err instanceof StaleRenderError) {
+        return reply.status(409).send({ error: err.message });
       }
       // global handler, which keeps its message out of the response.
       const message = (err as Error).message;

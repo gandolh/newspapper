@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { findPost, latestRender, markRenderOptimized, setPostStatus } from "../storage/index.js";
+import { findPost, latestRender, markRenderOptimized, setPostStatus, sourceHash } from "../storage/index.js";
 import type { DB } from "../storage/index.js";
 import type { Post, RenderRecord } from "../types.js";
 import { optimizeOutputDir, PUBLISH_JPEG_QUALITY } from "./optimize.js";
@@ -18,11 +18,32 @@ export class OutputDirMissingError extends Error {
   }
 }
 
+export class StaleRenderError extends Error {
+  constructor() {
+    super("The text changed after the last render. Render it again, then publish.");
+    this.name = "StaleRenderError";
+  }
+}
+
 export interface PublishResult {
   post: Post;
   render: RenderRecord;
   /** Slides re-encoded by this call. 0 means the render was already optimized. */
   reencoded: number;
+}
+
+function existingPost(db: DB, postId: number): Post {
+  const post = findPost(db, postId);
+  if (!post) {
+    throw new Error(`Post ${postId} not found`);
+  }
+  return post;
+}
+
+function refuseAnOlderText(render: RenderRecord, post: Post): void {
+  if (render.sourceHash !== sourceHash(post)) {
+    throw new StaleRenderError();
+  }
 }
 
 /**
@@ -32,10 +53,7 @@ export interface PublishResult {
  * repeat publish never degrades the image further.
  */
 export async function publishPost(db: DB, postId: number): Promise<PublishResult> {
-  const post = findPost(db, postId);
-  if (!post) {
-    throw new Error(`Post ${postId} not found`);
-  }
+  const post = existingPost(db, postId);
 
   const render = latestRender(db, postId);
   if (!render) {
@@ -46,13 +64,17 @@ export async function publishPost(db: DB, postId: number): Promise<PublishResult
     throw new OutputDirMissingError();
   }
 
+  refuseAnOlderText(render, post);
+
   let reencoded = 0;
-  let finalRender = render;
+  let finalRender: RenderRecord = render;
   if (!render.optimized) {
     reencoded = await optimizeOutputDir(render.outputDir, PUBLISH_JPEG_QUALITY);
     finalRender = markRenderOptimized(db, render.id) ?? render;
   }
 
-  const publishedPost = setPostStatus(db, postId, "published") ?? post;
+  const publishing = existingPost(db, postId);
+  refuseAnOlderText(render, publishing);
+  const publishedPost = setPostStatus(db, postId, "published") ?? publishing;
   return { post: publishedPost, render: finalRender, reencoded };
 }

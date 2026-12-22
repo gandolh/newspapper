@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import type { DB } from "./db.js";
-import type { RenderRecord } from "../types.js";
+import type { Post, RenderRecord } from "../types.js";
 
 interface RenderDbRow {
   id: number;
@@ -8,6 +9,20 @@ interface RenderDbRow {
   slide_count: number;
   optimized: number;
   created_at: string;
+  source_hash: string | null;
+}
+
+interface LatestRenderDbRow extends RenderDbRow {
+  theme: string;
+  markup: string;
+}
+
+export interface LatestRender extends RenderRecord {
+  current: boolean;
+}
+
+export function sourceHash({ theme, markup }: Pick<Post, "theme" | "markup">): string {
+  return createHash("sha256").update(`${theme}\n${markup}`).digest("hex");
 }
 
 function rowToRender(r: RenderDbRow): RenderRecord {
@@ -17,8 +32,13 @@ function rowToRender(r: RenderDbRow): RenderRecord {
     outputDir: r.output_dir,
     slideCount: r.slide_count,
     optimized: r.optimized !== 0,
+    sourceHash: r.source_hash,
     createdAt: r.created_at,
   };
+}
+
+function rowToLatestRender(r: LatestRenderDbRow): LatestRender {
+  return { ...rowToRender(r), current: r.source_hash === sourceHash(r) };
 }
 
 export interface NewRender {
@@ -26,6 +46,7 @@ export interface NewRender {
   outputDir: string;
   slideCount?: number;
   optimized?: boolean;
+  sourceHash?: string;
 }
 
 export function recordRender(db: DB, input: NewRender): RenderRecord {
@@ -36,21 +57,26 @@ export function recordRender(db: DB, input: NewRender): RenderRecord {
     slide_count: input.slideCount ?? 0,
     optimized: input.optimized ? 1 : 0,
     created_at: now,
+    source_hash: input.sourceHash ?? null,
   };
   const r = db
     .prepare(
-      `INSERT INTO renders (post_id, output_dir, slide_count, optimized, created_at)
-       VALUES (@post_id, @output_dir, @slide_count, @optimized, @created_at)`,
+      `INSERT INTO renders (post_id, output_dir, slide_count, optimized, created_at, source_hash)
+       VALUES (@post_id, @output_dir, @slide_count, @optimized, @created_at, @source_hash)`,
     )
     .run(row);
   return rowToRender({ ...row, id: Number(r.lastInsertRowid) });
 }
 
 /** The render a post's export and thumbnail should read from. */
-export function latestRender(db: DB, postId: number): RenderRecord | undefined {
-  const row = db.prepare("SELECT * FROM renders WHERE post_id = ? ORDER BY id DESC LIMIT 1").get(postId) as
-    RenderDbRow | undefined;
-  return row ? rowToRender(row) : undefined;
+export function latestRender(db: DB, postId: number): LatestRender | undefined {
+  const row = db
+    .prepare(
+      `SELECT r.*, p.theme, p.markup FROM renders r JOIN posts p ON p.id = r.post_id
+       WHERE r.post_id = ? ORDER BY r.id DESC LIMIT 1`,
+    )
+    .get(postId) as LatestRenderDbRow | undefined;
+  return row ? rowToLatestRender(row) : undefined;
 }
 
 /**
@@ -58,15 +84,15 @@ export function latestRender(db: DB, postId: number): RenderRecord | undefined {
  * used to list up to 500 posts (with their markup and per-post keyword lookups)
  * only to ask `latestRender` once per post: ~2N statements.
  */
-export function latestRenders(db: DB): RenderRecord[] {
+export function latestRenders(db: DB): LatestRender[] {
   const rows = db
     .prepare(
-      `SELECT r.* FROM renders r
+      `SELECT r.*, p.theme, p.markup FROM renders r JOIN posts p ON p.id = r.post_id
        WHERE r.id = (SELECT MAX(r2.id) FROM renders r2 WHERE r2.post_id = r.post_id)
        ORDER BY r.post_id`,
     )
-    .all() as RenderDbRow[];
-  return rows.map(rowToRender);
+    .all() as LatestRenderDbRow[];
+  return rows.map(rowToLatestRender);
 }
 
 export function listRenders(db: DB, postId: number): RenderRecord[] {

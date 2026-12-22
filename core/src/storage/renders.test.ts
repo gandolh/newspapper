@@ -3,8 +3,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getDb, type DB } from "./db.js";
-import { createPost } from "./posts.js";
-import { recordRender, latestRender, listRenders, findRender, markRenderOptimized, removeRender } from "./renders.js";
+import { createPost, setPostStatus, updatePost } from "./posts.js";
+import {
+  recordRender,
+  latestRender,
+  latestRenders,
+  listRenders,
+  findRender,
+  markRenderOptimized,
+  removeRender,
+  sourceHash,
+} from "./renders.js";
 
 let tmpDir: string;
 let db: DB;
@@ -56,5 +65,46 @@ describe("renders", () => {
     expect(removeRender(db, r.id)!.id).toBe(r.id);
     expect(findRender(db, r.id)).toBeUndefined();
     expect(latestRender(db, post.id)).toBeUndefined();
+  });
+});
+
+describe("the text a render was made from", () => {
+  const markup = "<head><title>T</title></head><body></body>";
+  const currentOf = (postId: number) => [
+    latestRender(db, postId)!.current,
+    latestRenders(db).find((r) => r.postId === postId)!.current,
+  ];
+
+  it("is the SHA-256 of the theme's name, a new line and the markup", () => {
+    expect(sourceHash({ theme: "warm-industrial-2", markup })).toBe(
+      "97822fd17e9204a4cf605374550b5afd7f118c10bf0e18a64b18fc6bc6e0c00e",
+    );
+  });
+
+  it("is current until the markup or the theme changes, and again when they change back", () => {
+    const post = createPost(db, { title: "T", markup });
+    recordRender(db, { postId: post.id, outputDir: "/output/x", sourceHash: sourceHash(post) });
+    expect(currentOf(post.id)).toEqual([true, true]);
+
+    updatePost(db, post.id, { title: "T", markup: `${markup}\n` });
+    expect(currentOf(post.id)).toEqual([false, false]);
+    updatePost(db, post.id, { title: "T", markup, theme: "warm-industrial-2" });
+    expect(currentOf(post.id)).toEqual([false, false]);
+    updatePost(db, post.id, { title: "T", markup });
+    expect(currentOf(post.id)).toEqual([true, true]);
+  });
+
+  it("stays current when the post is published and unpublished", () => {
+    const post = createPost(db, { title: "T", markup });
+    recordRender(db, { postId: post.id, outputDir: "/output/x", sourceHash: sourceHash(post) });
+    setPostStatus(db, post.id, "published");
+    setPostStatus(db, post.id, "draft");
+    expect(currentOf(post.id)).toEqual([true, true]);
+  });
+
+  it("is unknown for a render without a hash, which counts as older", () => {
+    const post = createPost(db, { title: "T", markup });
+    recordRender(db, { postId: post.id, outputDir: "/output/x" });
+    expect(currentOf(post.id)).toEqual([false, false]);
   });
 });

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recordRender } from "@newspapper/core";
+import { recordRender, sourceHash } from "@newspapper/core";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { db as appDb } from "../../lib/db.js";
@@ -207,6 +207,26 @@ describe("POST /api/posts/:id/publish", () => {
   });
 });
 
+describe("publishing a post that was edited after its render", () => {
+  it("answers 409 and says to render again, and the post stays a draft", async () => {
+    const created = await inject({ method: "POST", url: "/api/posts", payload: { markup: "<body />" } });
+    const post = created.json<{ id: number; theme: string; markup: string }>();
+    const dir = mkdtempSync(join(tmpdir(), "np-publish-older-"));
+    try {
+      recordRender(appDb(), { postId: post.id, outputDir: dir, slideCount: 1, sourceHash: sourceHash(post) });
+      await inject({ method: "PUT", url: `/api/posts/${post.id}`, payload: { markup: "<body>edited</body>" } });
+      const res = await inject({ method: "POST", url: `/api/posts/${post.id}/publish` });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({ error: "The text changed after the last render. Render it again, then publish." });
+      const after = await inject({ method: "GET", url: `/api/posts/${post.id}` });
+      expect(after.json()).toMatchObject({ status: "draft", publishedAt: null });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await inject({ method: "DELETE", url: `/api/posts/${post.id}` });
+    }
+  });
+});
+
 describe("a malformed post body", () => {
   it("answers 400 with the error body on create and on update", async () => {
     const created = await inject({ method: "POST", url: "/api/posts", payload: { markup: "<body />" } });
@@ -228,13 +248,14 @@ describe("a malformed post body", () => {
 describe("the publish reply", () => {
   it("leaves the render's server path out", async () => {
     const created = await inject({ method: "POST", url: "/api/posts", payload: { markup: "<body />" } });
-    const { id } = created.json<{ id: number }>();
+    const post = created.json<{ id: number; theme: string; markup: string }>();
+    const { id } = post;
     const dir = mkdtempSync(join(tmpdir(), "np-publish-"));
     try {
       await sharp({ create: { width: 8, height: 8, channels: 3, background: "#808080" } })
         .jpeg()
         .toFile(join(dir, "slide-01.jpg"));
-      recordRender(appDb(), { postId: id, outputDir: dir, slideCount: 1 });
+      recordRender(appDb(), { postId: id, outputDir: dir, slideCount: 1, sourceHash: sourceHash(post) });
       const res = await inject({ method: "POST", url: `/api/posts/${id}/publish` });
       expect(res.statusCode).toBe(200);
       const body = res.json<{ render: Record<string, unknown>; reencoded: number }>();

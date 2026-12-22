@@ -19,12 +19,14 @@ on the real code.
 
 ## What it found
 
-The code of 2026-12-22 breaks all six. Each path was replayed on the real code and has a brief.
+The code of 2026-12-22 broke all six. Each path was replayed on the real code and has a brief; a finding in the past
+tense is fixed.
 
-- **`PublishedSlidesShowTheText`.** Render, save an edit, publish: `publishPost` takes the newest render whatever its
-  text is, and the Posts page says nothing. [Task 42](../../../corpus/briefs/todo/42-publish-refuses-slides-with-an-older-text.md).
-  Comparing dates misses an edit saved while the render ran (`Publishing.by-date.cfg`). Looking only at the start misses
-  one saved while the slides are made smaller (`Publishing.at-the-start.cfg`).
+- **`PublishedSlidesShowTheText`.** Render, save an edit, publish: `publishPost` took the newest render whatever its
+  text was, and the Posts page said nothing (`Publishing.old-text.cfg`). Fixed by
+  [task 42](../../../corpus/briefs/done/42-publish-refuses-slides-with-an-older-text.md): a render remembers its text, and
+  Publish looks twice. Comparing dates would have missed an edit saved while the render ran (`Publishing.by-date.cfg`),
+  and looking only at the start one saved while the slides are made smaller (`Publishing.at-the-start.cfg`).
 - **`AFailedSaveIsSaid`.** The session ends, and the next save's 401 opens the sign-in page in place of the editor, with
   the text gone. [Task 43](../../../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md). After
   every other failure the bar does say "Save failed", then "Unsaved" or "Saving…".

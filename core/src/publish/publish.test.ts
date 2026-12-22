@@ -3,11 +3,12 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import sharp from "sharp";
 import { getDb, type DB } from "../storage/db.js";
-import { createPost, findPost } from "../storage/posts.js";
-import { recordRender, latestRender } from "../storage/renders.js";
-import { publishPost } from "./index.js";
+import { createPost, findPost, updatePost } from "../storage/posts.js";
+import { recordRender, latestRender, sourceHash } from "../storage/renders.js";
+import { publishPost, StaleRenderError } from "./index.js";
 
 let tmpDir: string;
 let outputDir: string;
@@ -52,7 +53,7 @@ describe("publishPost", () => {
 
   it("re-encodes the slides, flags the render optimized, and publishes the post", async () => {
     const post = newPost();
-    recordRender(db, { postId: post.id, outputDir, slideCount: 2 });
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
 
     const before1 = readFileSync(join(outputDir, "slide-01.jpg"));
     const before2 = readFileSync(join(outputDir, "slide-02.jpg"));
@@ -72,7 +73,7 @@ describe("publishPost", () => {
 
   it("is idempotent: publishing twice never re-encodes and leaves the files byte-identical", async () => {
     const post = newPost();
-    recordRender(db, { postId: post.id, outputDir, slideCount: 2 });
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
 
     const first = await publishPost(db, post.id);
     expect(first.reencoded).toBe(2);
@@ -89,16 +90,58 @@ describe("publishPost", () => {
 
   it("re-optimizes a fresh render even after the post was already published once", async () => {
     const post = newPost();
-    recordRender(db, { postId: post.id, outputDir, slideCount: 2 });
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
     await publishPost(db, post.id);
 
     const reRenderDir = join(tmpDir, "2026-06-11-1");
     await import("node:fs").then(({ mkdirSync }) => mkdirSync(reRenderDir, { recursive: true }));
     writeFileSync(join(reRenderDir, "slide-01.jpg"), await noisyJpeg(200, 200, 100));
-    recordRender(db, { postId: post.id, outputDir: reRenderDir, slideCount: 1 });
+    recordRender(db, { postId: post.id, outputDir: reRenderDir, slideCount: 1, sourceHash: sourceHash(post) });
 
     const result = await publishPost(db, post.id);
     expect(result.reencoded).toBe(1);
     expect(result.render.outputDir).toBe(reRenderDir);
+  });
+
+  it("refuses a render of an older text and leaves its slides as they were", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    updatePost(db, post.id, { title: "Post", markup: "<head></head><body>edited</body>" });
+    const before = readFileSync(join(outputDir, "slide-01.jpg"));
+
+    await expect(publishPost(db, post.id)).rejects.toThrow(StaleRenderError);
+
+    expect(findPost(db, post.id)).toMatchObject({ status: "draft", publishedAt: null });
+    expect(readFileSync(join(outputDir, "slide-01.jpg")).equals(before)).toBe(true);
+  });
+
+  it("refuses a render that has another theme", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    updatePost(db, post.id, { title: "Post", markup: post.markup, theme: "warm-industrial-3" });
+
+    await expect(publishPost(db, post.id)).rejects.toThrow(StaleRenderError);
+    expect(findPost(db, post.id)!.status).toBe("draft");
+  });
+
+  it("refuses a render from before renders remembered their text", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2 });
+
+    await expect(publishPost(db, post.id)).rejects.toThrow(StaleRenderError);
+    expect(findPost(db, post.id)!.status).toBe("draft");
+  });
+
+  it("refuses when an edit is saved while the slides are made smaller", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    const before = readFileSync(join(outputDir, "slide-01.jpg"));
+
+    const publishing = publishPost(db, post.id);
+    while (readFileSync(join(outputDir, "slide-01.jpg")).equals(before)) await nextTurn();
+    updatePost(db, post.id, { title: "Post", markup: "<head></head><body>edited</body>" });
+    await expect(publishing).rejects.toThrow(StaleRenderError);
+
+    expect(findPost(db, post.id)).toMatchObject({ status: "draft", publishedAt: null });
   });
 });

@@ -17,9 +17,7 @@ stateDiagram-v2
   s5: Rendered
   s6: Rendered, but edited since
   s7: Published
-  s8: Published with the old text
   s9: ZIP with the slides
-  s10: ZIP with the old text
   [*] --> s0
   s0 --> s1: you type
   s1 --> s2: the save fails
@@ -34,17 +32,11 @@ stateDiagram-v2
   s5 --> s6: you type, and it saves
   s5 --> s7: you press Publish on Posts and confirm
   s6 --> s4: you press Render
-  s6 --> s8: you press Publish on Posts and confirm
   s7 --> s9: you press Export ZIP
-  s8 --> s10: you press Export ZIP
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s8 breaks
-  class s10 breaks
 ```
 
-The two red states are a mistake in the app. The card on Posts shows the number of slides and a date, and doesn't say
-that the text was edited since, so the old text can go out.
-[Task 42](../corpus/briefs/todo/42-publish-refuses-slides-with-an-older-text.md) closes that path.
+While the post is rendered but edited since, its card on Posts says "Edited since the render" and Publish is off, so the
+old text can't go out as published.
 
 Left out: Unpublish and editing a published post, a save that fails after the first render, a save refused because you
 were signed out ([task 43](../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md)), exporting
