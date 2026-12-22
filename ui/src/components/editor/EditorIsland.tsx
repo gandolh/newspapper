@@ -263,14 +263,16 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     addToastRef.current = addToast;
   }, [themeName, addToast]);
   const saveQueue = useRef<SaveQueue | null>(null);
+  const saidRef = useRef<string | null>(null);
   useEffect(() => {
-    saveQueue.current = createSaveQueue({
+    const queue = createSaveQueue({
       read: () => ({ markup: sourceRef.current, theme: themeRef.current }),
       create: (body, key) =>
         api<Post>("/api/posts", { method: "POST", json: { ...body, key }, skipAuthRedirect: true }),
       update: (id, body) => api<Post>(`/api/posts/${id}`, { method: "PUT", json: body, skipAuthRedirect: true }),
       onStart: () => setSaveState("saving"),
       onSaved: (body, id, created) => {
+        saidRef.current = null;
         if (created) {
           setPostId(id);
           const url = new URL(window.location.href);
@@ -287,9 +289,23 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           return;
         }
         setSaveState("error");
-        addToastRef.current(err instanceof ApiError ? err.message : "Could not save this post.", "error");
+        const message = err instanceof ApiError ? err.message : "Could not save this post.";
+        if (message !== saidRef.current) addToastRef.current(message, "error");
+        saidRef.current = message;
       },
     });
+    saveQueue.current = queue;
+    const onOnline = (): void => queue.retryNow();
+    const onVisibility = (): void => {
+      if (document.visibilityState === "visible") queue.retryNow();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+      queue.close();
+    };
   }, []);
   const save = useCallback(() => saveQueue.current?.save() ?? Promise.resolve(), []);
 
@@ -326,6 +342,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   useEffect(() => {
     if (!dirty || loading) return;
+    saveQueue.current?.cancelRetry();
     const timer = setTimeout(() => void save(), AUTOSAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [dirty, loading, source, themeName, save]);

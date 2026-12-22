@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../lib/api";
 import { createSaveQueue, type SaveBody } from "./saveQueue";
 
 function fakeServer() {
@@ -153,5 +154,96 @@ describe("createSaveQueue", () => {
     expect(queue.saving).toBe(false);
     await queue.save();
     expect(calls).toBe(2);
+  });
+});
+
+describe("a save that failed", () => {
+  beforeEach(() => vi.useFakeTimers({ now: 0 }));
+  afterEach(() => vi.useRealTimers());
+
+  function failing(...failures: unknown[]) {
+    const sentAt: number[] = [];
+    const queue = createSaveQueue(
+      {
+        read: () => ({ markup: "x", theme: "t" }),
+        create: async () => ({ id: 1 }),
+        update: async () => {
+          sentAt.push(Date.now() / 1000);
+          const failure = failures.length > 1 ? failures.shift() : failures[0];
+          if (failure) throw failure;
+        },
+        onStart: () => undefined,
+        onSaved: () => undefined,
+        onError: () => undefined,
+      },
+      1,
+    );
+    return { queue, sentAt };
+  }
+
+  const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+  const offline = new TypeError("Failed to fetch");
+
+  it("is tried again after 5 seconds, then after twice as long each time, up to a minute", async () => {
+    const { queue, sentAt } = failing(offline);
+    await queue.save();
+    await wait(200);
+    expect(sentAt).toEqual([0, 5, 15, 35, 75, 135, 195]);
+  });
+
+  it.each([400, 404])("is not tried again when the server refuses the text with %i", async (status) => {
+    const { queue, sentAt } = failing(new ApiError(status, "no"));
+    await queue.save();
+    await wait(600);
+    expect(sentAt).toEqual([0]);
+  });
+
+  it.each([401, 500])("is tried again after a %i", async (status) => {
+    const { queue, sentAt } = failing(new ApiError(status, "no"), null);
+    await queue.save();
+    await wait(600);
+    expect(sentAt).toEqual([0, 5]);
+  });
+
+  it("starts from 5 seconds again after a good save", async () => {
+    const { queue, sentAt } = failing(offline, offline, null, offline, null);
+    await queue.save();
+    await wait(20);
+    await queue.save();
+    await wait(600);
+    expect(sentAt).toEqual([0, 5, 15, 20, 25]);
+  });
+
+  it("is not tried again once the plan is cancelled, and the next plan starts from 5 seconds", async () => {
+    const { queue, sentAt } = failing(offline, offline, offline, null);
+    await queue.save();
+    await wait(7);
+    queue.cancelRetry();
+    await wait(600);
+    expect(sentAt).toEqual([0, 5]);
+    await queue.save();
+    await wait(600);
+    expect(sentAt).toEqual([0, 5, 607, 612]);
+  });
+
+  it("is sent at once on retryNow, which sends nothing when no retry is planned", async () => {
+    const { queue, sentAt } = failing(offline, null);
+    queue.retryNow();
+    await queue.save();
+    await wait(2);
+    queue.retryNow();
+    await wait(600);
+    queue.retryNow();
+    await wait(0);
+    expect(sentAt).toEqual([0, 2]);
+  });
+
+  it("is not tried again after the queue is closed, even one that was on its way", async () => {
+    const { queue, sentAt } = failing(offline);
+    const saved = queue.save();
+    queue.close();
+    await saved;
+    await wait(600);
+    expect(sentAt).toEqual([0]);
   });
 });

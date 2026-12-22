@@ -15,7 +15,7 @@ CONSTANTS
                 \*   "makes another"  each POST makes a post
                 \*   "finds it"       the page names the post, and a repeat gets the post that is there
                 \*   "stores it"      the same, and the repeat's text is stored in it (the code today)
-  Retries,      \* TRUE: a failed save is tried again by itself. FALSE: nothing does that (the code today)
+  Retries,      \* TRUE: a failed save is tried again by itself (the code today). FALSE: nothing does that
   SignedOut     \* what a save does when the session has ended:
                 \*   "leaves"  the page becomes the sign-in page
                 \*   "stays"   the editor stays and says that the save failed (the code today)
@@ -154,7 +154,8 @@ OnSaved(t) ==
           /\ label' = [label EXCEPT ![t] = IF current THEN "Saved" ELSE "Unsaved"]
   /\ UNCHANGED <<typed, failures, session, posts, page, text, stored>>
 
-(* saveQueue.ts, the catch: again is dropped, and onError in EditorIsland.tsx says "Save failed". *)
+(* saveQueue.ts, the catch: again is dropped, onError in EditorIsland.tsx says "Save failed", and planRetry *)
+(* starts a timer. The waits between tries, and the 400 and 404 that are not tried again, are left out.     *)
 OnError(t) ==
   /\ failures' = failures + 1
   /\ request' = [request EXCEPT ![t] = NoRequest]

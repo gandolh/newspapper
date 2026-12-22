@@ -24,6 +24,7 @@ stateDiagram-v2
   s1 --> s3: it saves by itself
   s2 --> s1: you type
   s2 --> s3: you press Save
+  s2 --> s3: it tries again by itself and the save works
   s3 --> s1: you type
   s3 --> s4: you press Render
   s4 --> s3: the render fails

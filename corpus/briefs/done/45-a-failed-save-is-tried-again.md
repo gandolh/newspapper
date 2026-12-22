@@ -54,3 +54,21 @@ All settled. None is open.
 - With the server down for a minute, the text is stored within a minute of its return and nobody touched the page.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper all`.
+
+## Outcome (2026-12-22)
+
+Built in the queue. A failed save is planned again after 5, 10, 20, 40, then every 60 seconds; `online` and a tab that
+becomes visible send a planned one at once. A good save, a new edit and leaving the editor end the plan. A 400 or a 404
+is not tried again; a 401 is, so the text goes through soon after signing in. The message shows once: a toast appears
+again only after a good save or when the reason changes.
+
+A retry starts only after the request before it has failed, so aborting that request would do nothing: a request that
+still reaches the server after the page gave up on it can't be recalled from the page. A retry sends the text on the
+screen, so it differs from the lost one only after an edit.
+
+The replay failed without the change and passes with it. In `verify-publish`, `Retries` is TRUE in the three `today`
+configs, and `Saving.no-retry.cfg` keeps the broken path. "Back within a minute" is checked with fake timers, not
+against a server taken down.
+
+`npm run check`: typecheck, lint, format:check and check:conventions pass. `test:gate` ran 1215 passed and one test of
+`ui/src/components/base-urls.test.ts` over its 5-second limit, on a loaded machine; that file passes on its own.

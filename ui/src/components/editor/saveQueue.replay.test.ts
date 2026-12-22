@@ -133,8 +133,60 @@ describe("a save fails while the server is down", () => {
     stored = server.posts.get(1);
   });
 
-  it.fails("the text is saved once the server is back, with no other edit", () => {
+  it("the text is saved once the server is back, with no other edit", () => {
     expect(stored).toBe(wzd("two"));
+  });
+});
+
+describe("a failed save is tried again by itself", () => {
+  const toasts = () => document.body.textContent.split("Could not save this post.").length - 1;
+
+  async function failOnce() {
+    const server = fakeServer([wzd("one")]);
+    await openEditor("/?post=1");
+    server.answer = "server is down";
+    await type(wzd("two"));
+    await wait(AUTOSAVE_MS);
+    return server;
+  }
+
+  it("says that the save failed once, not at each try", async () => {
+    const server = await failOnce();
+    const said = toasts();
+    expect(said).toBeGreaterThan(0);
+    await wait(16_000);
+    expect(server.saves).toBe(3);
+    expect(toasts()).toBeLessThanOrEqual(said);
+    expect(container.textContent).toContain("Save failed");
+  });
+
+  it.each([
+    ["the browser is online again", () => window.dispatchEvent(new Event("online"))],
+    ["the page is looked at again", () => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("tries at once when %s", async (_name, happen) => {
+    const server = await failOnce();
+    server.answer = "arrives";
+    await act(async () => void happen());
+    await wait(0);
+    expect(server.posts.get(1)).toBe(wzd("two"));
+    expect(container.textContent).toContain("Saved");
+  });
+
+  it("leaves a new edit to its own timer", async () => {
+    const server = await failOnce();
+    await wait(4_500);
+    await type(wzd("three"));
+    await wait(600);
+    expect(server.saves).toBe(1);
+    await wait(AUTOSAVE_MS);
+    expect(server.saves).toBe(2);
+  });
+
+  it("stops once the editor is left", async () => {
+    const server = await failOnce();
+    await act(async () => root.unmount());
+    await wait(TEN_MINUTES_MS);
+    expect(server.saves).toBe(1);
   });
 });
 

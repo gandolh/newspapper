@@ -2220,3 +2220,5 @@ The editor names a new post with a UUID before it sends it (`posts.client_key`, 
 ## [2026-12-22] maintenance | after the review of 42 and 44: the status route only takes "draft", so only Publish publishes (it checks the slides); the save queue makes its key at a first save, so a post that exists opens without crypto.randomUUID
 
 ## [2026-12-22] done | brief 43: a save refused by a closed session stays in the editor and says "Signed out, not saved", with a link to sign in in a new tab
+
+## [2026-12-22] done | brief 45: a failed save is tried again after 5 s, doubling up to a minute, and at once when the browser is online or the tab is looked at; a refused text is not

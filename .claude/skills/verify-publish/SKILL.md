@@ -35,9 +35,9 @@ tense is fixed.
   (`Saving.without-key.cfg`). Fixed by [task 44](../../../corpus/briefs/done/44-a-post-that-was-written-once-exists-once.md):
   the page names the post, and a repeat stores its text in the post that is there. A server that knew the repeat but
   didn't store its text would have made the editor say "Saved" for a text nobody has (`Saving.key-finds.cfg`).
-- **`AFailedSaveIsTriedAgain`.** After a failed save nothing happens until the next edit.
-  [Task 45](../../../corpus/briefs/todo/45-a-failed-save-is-tried-again.md), after task 44: trying again by itself makes
-  a second post with nobody typing (`Saving.retry-first.cfg`).
+- **`AFailedSaveIsTriedAgain`.** After a failed save nothing happened until the next edit (`Saving.no-retry.cfg`).
+  Fixed by [task 45](../../../corpus/briefs/done/45-a-failed-save-is-tried-again.md): the queue tries again, after task 44,
+  without which trying again by itself makes a second post with nobody typing (`Saving.retry-first.cfg`).
 - **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ends after the next render, and its row
   gets the higher id. [Task 46](../../../corpus/briefs/todo/46-renders-of-one-post-take-turns.md).
 - **`ASlideIsMadeSmallerOnce`.** A second Publish starts while the first is between two slides, or a publish stops
