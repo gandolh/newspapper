@@ -2150,3 +2150,7 @@ Vendored 1.3.0 into the API and the UI. `messages.ts` is the shared set under th
 ## [2026-12-21] done | Task 36: house-style 1.10.0, the vendored check and fast check
 
 Synced house-style 1.10.0; `check` and `check:fast` call `vendor/house-style/bin/check.mjs` and `check-fast.mjs`, and the repo's two own copies are gone. The gate's steps are unchanged. See [the brief](briefs/done/36-house-style-1-10-0-the-vendored-check-and-fast-check.md).
+
+## [2026-12-22] todo | Task 37 filed: a checked model of saving, rendering and publishing a post, and charts of the main flows
+
+My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: save, render, publish. The reading left five suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
