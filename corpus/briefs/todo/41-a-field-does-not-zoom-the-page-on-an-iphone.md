@@ -17,6 +17,9 @@ each time.
 `ui/src/components/ui/fieldLooks.ts:4` gives every field `text-body`, which is 14 px (`ui/src/styles/index.css:177`).
 Orangery, Almanac and Shelfmark already have a 16 px size for fields on a phone (`--text-input-phone`).
 
+The markup editor (`ui/src/components/editor/SourcePane.tsx`) is a text field with a coloured copy of the text behind
+it. Both have to change size together, or the letters and the colours come apart.
+
 ## Decisions
 
 All settled. None is open.
@@ -27,7 +30,7 @@ All settled. None is open.
 
 ## Files you OWN
 
-- `ui/src/components/ui/fieldLooks.ts`, `ui/src/styles/index.css`
+- `ui/src/components/ui/fieldLooks.ts`, `ui/src/styles/index.css`, `ui/src/components/editor/SourcePane.tsx`
 
 ## Files you must NOT touch
 
@@ -41,4 +44,5 @@ All settled. None is open.
 ## Acceptance
 
 - At 390 px wide every field computes to 16 px, and at 1280 px to 14 px. No field gets taller than its box.
+- In the markup editor the colours lie under their letters in both sizes, on the first and on the hundredth line.
 - `npm run check` exits 0. Deploy step: the UI, the owner's.

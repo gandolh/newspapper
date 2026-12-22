@@ -18,11 +18,14 @@ press Posts within 900 ms, and the last words are gone. After "Save failed" the 
 last good save, with no question. A post that was never saved disappears whole. Nothing in `ui/src` listens for the
 page closing. Gazette's editor has such a guard.
 
+"Sign out" in the header is one more way out. It ends the session first, so a save after it is refused.
+
 ## Decisions
 
 All settled. None is open.
 
 - **Leaving the page inside the app saves first,** through the same queue, and goes on when the save has succeeded.
+- **"Sign out" saves first too,** and ends the session only after that.
 - **If that save fails, a dialog asks:** "Stay" or "Leave without saving".
 - **Closing the tab** uses the browser's own question, only while something is unsaved. When the page is hidden, a
   save starts as well, because a phone may never come back to it.
@@ -31,7 +34,7 @@ All settled. None is open.
 
 ## Files you OWN
 
-- `ui/src/components/editor/EditorIsland.tsx`, the router's guard, a dialog, and their tests
+- `ui/src/components/editor/EditorIsland.tsx`, the router's guard, the header's "Sign out", a dialog, and their tests
 
 ## Files you must NOT touch
 
@@ -39,11 +42,13 @@ All settled. None is open.
 
 ## What to do
 
-1. Test four ways out: a link at once after typing, a link after a failed save, a closed tab, a hidden page.
+1. Test five ways out: a link at once after typing, a link after a failed save, "Sign out", a closed tab, a hidden
+   page.
 2. Add the guard.
 
 ## Acceptance
 
-- In the first and last case the server has the text. In the second the dialog asks, and "Stay" keeps the text.
+- After a link, after "Sign out" and after a hidden page the server has the text. After a failed save the dialog asks,
+  and "Stay" keeps the text.
 - With nothing unsaved no question ever shows.
 - `npm run check` exits 0. Deploy step: the UI, the owner's.

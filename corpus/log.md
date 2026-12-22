@@ -2176,3 +2176,29 @@ From a dependency audit. `vite` 6.4.5 to 6.4.6 (GHSA-p4f5-76q4-ffq7, critical, t
 ## [2026-12-22] done | Task 37: a checked model of saving, rendering and publishing, and charts of the main flows
 
 The `verify-publish` skill holds two TLA+ models of the save queue, the render route and `publishPost`. The code breaks six rules: the five suspicions, and a save refused with a 401 that takes the page and its text along. Each is replayed on the real code as a test that is expected to fail, and the fixes are Tasks 42 to 47, all open: [42](briefs/todo/42-publish-refuses-slides-with-an-older-text.md) first. `check:conventions` now fails when the modelled code changes. [The main flows](../docs/user-flows.md) are three charts. house-style is 1.11.0. No product code changed. See [the brief](briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
+
+## [2026-12-22] todo | Tasks 48 to 55 filed: a deeper improvements sweep
+
+An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
+brief. Nothing was built.
+
+- [Task 48](briefs/todo/48-a-post-that-did-not-open-is-not-a-new-post.md), A post that didn't open is not a new post:
+  when a post can't be loaded, the editor says so and offers to try again, and no longer opens a new post in its
+  place.
+- [Task 49](briefs/todo/49-a-deleted-source-stays-deleted.md), A deleted source stays deleted: the list of first
+  sources is read only by a database that never had a sources table.
+- [Task 50](briefs/todo/50-the-lists-show-everything-you-kept.md), The lists show everything you kept: Posts, the
+  library and the image picker load more, a note survives in a big library, and their search knows "ș" from "Ș".
+- [Task 51](briefs/todo/51-a-slide-says-when-its-text-does-not-fit.md), A slide says when its text doesn't fit: a long
+  word wraps on a slide, and the preview marks a slide whose text runs off the bottom.
+- [Task 52](briefs/todo/52-a-render-takes-any-date-and-says-why-it-failed.md), A render takes any date and says why it
+  failed: a date like 22/12/2026 renders, and a failed render or search shows a sentence.
+- [Task 53](briefs/todo/53-a-render-needs-all-of-its-pictures.md), A render needs all of its pictures: a slide whose
+  picture isn't uploaded stops the render with its name, and a web address as a picture is an error in the editor.
+- [Task 54](briefs/todo/54-a-new-feed-is-added-once-and-read-at-once.md), A new feed is added once and read at once: a
+  feed that is already there is named, ids keep their letters, and a new feed's items show as soon as it is added.
+- [Task 55](briefs/todo/55-an-old-item-does-not-come-back-unread.md), An old item doesn't come back unread: the Reader
+  keeps an item for as long as its feed lists it, so a purged item is no longer stored again as new.
+
+Tasks 38, 39 and 41 were extended the same day: "Sign out" saves first, titles lose their codes too and the text is read
+in one pass, and the markup editor's two layers change size together.

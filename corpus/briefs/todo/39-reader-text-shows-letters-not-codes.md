@@ -19,17 +19,24 @@ letter.
 character, and `&amp;lt;` is decoded twice. The text is stored that way (`core/src/storage/feed-items.ts:85`). Run in
 Node on 2026-12-22.
 
+Titles don't pass through `stripHtml` at all. A title in CDATA keeps `&#8211;`, an Atom title of type `html` shows its
+`<b>`, and one of type `xhtml` is stored empty (`parseFeed` in `core/src/scrape/rss.ts`).
+
 ## Decisions
 
 All settled. None is open.
 
 - **Use the `entities` package** after the tags are removed. The feed parser already installs it, so `core` names it
   as its own dependency at that version.
-- **Stored articles are repaired once**, by a migration that computes the text again from the stored HTML.
+- **Titles become plain text the same way:** tags out, codes decoded once. An `xhtml` title gives its text.
+- **`stripHtml` goes over the text once.** Its cost grows with the length and not with the square of it, because it runs
+  for every item at each refresh. A small loop that finds tags and comments does that. The patterns it has now don't.
+- **Stored items are repaired once**, by a migration that computes the text of `feed_items` again from the stored HTML.
+  The library's `articles` keep no HTML, so there the codes in the title and the text are decoded once.
 
 ## Files you OWN
 
-- `core/src/scrape/body.ts`, `core/src/scrape/body.test.ts`, `core/package.json`, one migration
+- `core/src/scrape/body.ts` and `rss.ts`, their tests, `core/package.json`, one migration
 
 ## Files you must NOT touch
 
@@ -37,11 +44,12 @@ All settled. None is open.
 
 ## What to do
 
-1. Add the five cases above to the test.
+1. Add the five cases above and the three titles to the tests, and a text of 256 KB with nothing but `<`.
 2. Replace the list of codes, then write the migration.
 
 ## Acceptance
 
-- The cases read "…", "în", "și", the emoji and `&lt;`. A stored article with `&icirc;` is found by "în" after the
-  migration.
+- The cases read "…", "în", "și", the emoji and `&lt;`. The titles read "Guvern –", "Bold" and the plain text of the
+  third. A stored item with `&icirc;` is found by "în" after the migration.
+- The text of 256 KB takes less than 50 ms.
 - `npm run check` exits 0. Deploy step: `all`, the owner's.
