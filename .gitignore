@@ -29,6 +29,7 @@ build/
 # Design tooling sidecar
 .impeccable/
 
-# Local-only skills (voice guide)
-.claude/skills/
+# Local-only skills (voice guide). The verify skills belong to the repo.
+.claude/skills/*
+!.claude/skills/verify-*/
 *.tsbuildinfo

@@ -5,6 +5,7 @@ Start with the [main README](../README.md). This folder does two jobs. It holds 
 | File | What it covers |
 |---|---|
 | [making-a-post.md](making-a-post.md) | One post from the editor to a ZIP: writing `.wzd`, images, the Reader, render, publish, export |
+| [user-flows.md](user-flows.md) | The three main flows as charts, failures included: writing and publishing a post, from an article to a post, bringing in a `.wzd` file |
 | [images/](images/shots.md) | Screenshots and GIFs used in the README, and how each was made |
 
 ## The docs site

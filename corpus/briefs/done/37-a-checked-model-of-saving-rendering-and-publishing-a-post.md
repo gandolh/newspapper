@@ -128,3 +128,40 @@ leaves out, and the commit it was read from.
 - Before: merge my-personal-skills' branch, push the tag `house-style-v1.11.0`, update the plugin to 0.98.0.
 - Before: Java 11 or later on the machine that builds this (`java -version`). TLC downloads itself.
 - After: read what broke, if anything did, and say which fix goes first.
+
+## Outcome
+
+Built 2026-12-22, in the commit whose subject ends in "(brief 37)". The house-style 1.11.0 sync is a commit of its own;
+it found nothing new, so no product code changed.
+
+**All five suspicions are real,** and TLC found a sixth break nobody had suspected. Each path was replayed on the real
+code and has a brief with a fix the model has passed.
+
+| Suspicion | Answer | Brief |
+|---|---|---|
+| 1. Publish takes the newest render whatever the text is | Yes: render, edit, publish | 42 |
+| 2. An older render that ends last is the newest | Yes | 46 |
+| 3. Two publishes encode the slides twice | Yes, for the slides the first one has already written. A publish that stops half-way and is done again does it too, with one click at a time | 47 |
+| 4. A lost answer to the first save makes a second post | Yes | 44 |
+| 5. After a failed save nothing tries again | Yes. The bar does say "Save failed", so rule 5 holds on this path | 45 |
+| New: a save refused with a 401 | The sign-in page replaces the editor, and the text typed since the last good save is gone. This is what breaks rule 5 | 43 |
+
+- **Four half fixes failed in the model** and stay as configs: comparing dates, looking at the text only at the start,
+  one publish at a time, and a server that knows a repeated first save but doesn't store its text. Trying again by
+  itself (45) makes a second post while 44 isn't in, so 44 comes first.
+- **Task 38 asked whether the browser's storage should keep a copy.** No: task 45 has the reason.
+- **A third replay file,** `api/src/features/renders/render.replay.test.ts`, is not in "Files you OWN". The order that
+  breaks rule 2 is the render route's, which core can't replay. Only `renderSlides` is faked there. The editor's replay
+  mounts the real editor over a fake server, so it covers `EditorIsland.tsx` and `api.ts` too.
+- **Rule 5 is read as** "the text is still in the editor, and the bar never says Saved": after an edit the bar goes from
+  "Save failed" to "Unsaved", then "Saving…".
+- **Two tabs on one post:** the last save wins, and an older tab can replace newer text. No rule here forbids it, so
+  the model has the two tabs and no finding.
+- Each replay was also run against throwaway fixes in a scratch copy: all seven expected failures turned red, as they
+  should on the day a fix lands.
+
+Checks: `npm run check` exits 0 with 1168 tests passed and 7 expected to fail (1161 before). Two earlier runs failed only
+on 5-second timeouts in `base-urls.test.ts` and `uploads-route.test.ts` while the machine was busy; the run that passed
+had six test workers. `check-models.mjs run` gives the recorded result for all 13 configs in 39 seconds, one changed line
+in `optimize.ts` made `check-models.mjs` fail, and the three charts were drawn with Mermaid 11.17.2 in Chromium. How they
+look on GitHub shows after the push.

@@ -1,6 +1,6 @@
 ---
 summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, renders, publish, export, themes, settings, uploads. Sources, articles, Search and the Reader are in api-reader.md.
-updated: 2026-11-11
+updated: 2026-12-22
 ---
 
 # HTTP API
@@ -127,9 +127,16 @@ code — the response has already begun.
 `render` is `{ id, postId, slideCount, optimized, createdAt }`: its `outputDir`, a
 server path, left the reply on 2026-11-11, as `GET /api/renders` never sent it.
 Marks the post published and runs the JPEG optimization pass over its latest
-render **the first time only** — the render's `optimized` flag guards the
-re-encode, so publishing twice never degrades the image. In the UI it is a
+render, unless the render's `optimized` flag says it had one. In the UI it is a
 deliberate action behind a confirm; it never happens automatically.
+
+**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): the render is
+taken whatever the post's text is by then, so an edit after the render is not in the slides and nothing says so
+([brief 42](../briefs/todo/42-publish-refuses-slides-with-an-older-text.md)). Of two renders at once the last to end is
+the latest, also when its text is older ([brief 46](../briefs/todo/46-renders-of-one-post-take-turns.md)). Two
+publishes at once, or one that stops half-way, encode a slide twice
+([brief 47](../briefs/todo/47-a-slide-is-made-smaller-once.md)). `POST /api/posts` makes a post each time, also when
+the first answer was lost ([brief 44](../briefs/todo/44-a-post-that-was-written-once-exists-once.md)).
 
 ## Export
 

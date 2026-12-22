@@ -1,6 +1,6 @@
 ---
 summary: How the three npm workspaces and the local generate CLI fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (single-flight, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
-updated: 2026-12-03
+updated: 2026-12-22
 ---
 
 # Architecture
@@ -144,8 +144,8 @@ POST /api/posts/:id/render (SSE)
   → recordRender() → a row in `renders`, dir output/YYYY-MM-DD-N/
 
 POST /api/posts/:id/publish
-  → status = published, and the JPEG optimize pass runs once (guarded by
-    the render's `optimized` flag)
+  → status = published, and the JPEG optimize pass runs unless the render's
+    `optimized` flag is set; where that is not enough: api.md, "Publish"
 
 GET /api/posts/:id/export.zip
   → zipRun(outputDir) → fflate ZIP of the latest render

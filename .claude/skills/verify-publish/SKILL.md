@@ -1,0 +1,87 @@
+---
+name: verify-publish
+description: Model-checks saving, rendering and publishing a post, so that no text is lost and the published slides show the text the post has. Use before and after a change to the editor's save queue, the render route, publishPost, or the posts and renders tables, and when check-models.mjs says verify-publish failed.
+---
+
+# Verify saving, rendering and publishing
+
+Two small TLA+ models of the code, checked by TLC in every order the steps can happen, and a replay of each broken path
+on the real code.
+
+| Model | Rule | The harm when it breaks |
+|---|---|---|
+| `Publishing.tla` | `PublishedSlidesShowTheText`: the published slides show the text the post had when it was published | You post slides with an old text |
+| `Publishing.tla` | `TheNewestRenderHasTheNewestText`: the newest render is the one of the newest text that was rendered | Publish and Export ZIP use an old render |
+| `Publishing.tla` | `ASlideIsMadeSmallerOnce`: a slide is made smaller at most once | The slide gets softer each time |
+| `Saving.tla` | `APostExistsOnce`: a post that was written once exists once | Two posts, and you write on in the wrong one |
+| `Saving.tla` | `AFailedSaveIsSaid`: after a failed save the editor says so until the text is saved | You leave, and the text is gone |
+| `Saving.tla` | `AFailedSaveIsTriedAgain`: a failed save is planned again with nobody typing | The text stays in one tab for hours |
+
+## What it found
+
+The code of 2026-12-22 breaks all six. Each path was replayed on the real code and has a brief.
+
+- **`PublishedSlidesShowTheText`.** Render, save an edit, publish: `publishPost` takes the newest render whatever its
+  text is, and the Posts page says nothing. [Task 42](../../../corpus/briefs/todo/42-publish-refuses-slides-with-an-older-text.md).
+  Comparing dates misses an edit saved while the render ran (`Publishing.by-date.cfg`). Looking only at the start misses
+  one saved while the slides are made smaller (`Publishing.at-the-start.cfg`).
+- **`AFailedSaveIsSaid`.** The session ends, and the next save's 401 opens the sign-in page in place of the editor, with
+  the text gone. [Task 43](../../../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md). After
+  every other failure the bar does say "Save failed", then "Unsaved" or "Saving…".
+- **`APostExistsOnce`.** The first save is stored and its answer is lost, so the next save makes a second post.
+  [Task 44](../../../corpus/briefs/todo/44-a-post-that-was-written-once-exists-once.md). A server that knows the repeat
+  but doesn't store its text makes the editor say "Saved" for a text nobody has (`Saving.key-finds.cfg`).
+- **`AFailedSaveIsTriedAgain`.** After a failed save nothing happens until the next edit.
+  [Task 45](../../../corpus/briefs/todo/45-a-failed-save-is-tried-again.md), after task 44: trying again by itself makes
+  a second post with nobody typing (`Saving.retry-first.cfg`).
+- **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ends after the next render, and its row
+  gets the higher id. [Task 46](../../../corpus/briefs/todo/46-renders-of-one-post-take-turns.md).
+- **`ASlideIsMadeSmallerOnce`.** A second Publish starts while the first is between two slides, or a publish stops
+  half-way and is done again. [Task 47](../../../corpus/briefs/todo/47-a-slide-is-made-smaller-once.md). Letting one
+  publish run at a time leaves the second path open (`Publishing.one-at-a-time.cfg`).
+
+`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all six fixes. Each fix was also checked alone.
+
+## Run it
+
+```sh
+node vendor/house-style/bin/check-models.mjs run verify-publish
+npx vitest run replay
+```
+
+The first needs Java 11 or later and takes under a minute. The second runs `core/src/publish/publish.replay.test.ts`,
+`api/src/features/renders/render.replay.test.ts` and `ui/src/components/editor/saveQueue.replay.test.ts`. In each, a
+plain test does the steps and an `it.fails` test names the rule. An `it.fails` that turns red means the bug is gone.
+
+## When you change the code
+
+1. Change the model in the same way. The comment over each action names its function. One action is the code between
+   two `await`s, one SQL transaction, or one request on its way.
+2. Run both commands. Read a broken rule's path with `/statechart`, then find each of its steps in the code. If a step
+   can't happen there, the model is wrong; if every step can, it is a bug, and a replay shows it.
+3. `node vendor/house-style/bin/check-models.mjs sync verify-publish` records the files' contents, once every run gives
+   its recorded result. Run it only after steps 1 and 2.
+
+## When a finding is fixed
+
+1. Remove `.fails` from its replay.
+2. Set the fixed value in every `today` config of that model, because each of them describes the code as it is. In
+   `model.json` the config of the fixed rule becomes `holds`.
+3. Move "(the code today)" in the model's comment to the new value.
+4. Keep one config with the old value that still breaks the rule: copy the `today` config first, under a name such as
+   `Publishing.old-text.cfg`.
+5. Move the finding's line above to the past tense, repoint its link to `done/`, and `sync`.
+
+## What it covers, and what it doesn't
+
+- `Saving`: a tab that writes a new post and a second one that opens it, three edits, two failed requests, a session
+  that ends and starts again at any moment. Four edits and three failures were tried once and changed nothing.
+- `Publishing`: one post with three texts, two renders, two publishes, two slides, a publish that stops at any slide.
+  Four texts, three renders and three slides were tried once and changed nothing.
+- **Two tabs on one post are in the model, and "the last save wins" is not a rule here.** An older tab can replace what
+  a newer one saved, and neither says so.
+- A request whose answer is lost has reached the server before the page hears of the failure, or never does. A request
+  that arrives after the next one is left out.
+- Left out: leaving the editor before the autosave
+  ([task 38](../../../corpus/briefs/todo/38-leaving-the-editor-saves-what-you-typed.md)), deleting a post that is open or
+  being published, Unpublish, a render that fails (it adds no row), Import .wzd, and Export ZIP while a publish runs.

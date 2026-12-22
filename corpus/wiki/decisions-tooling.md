@@ -1,6 +1,6 @@
 ---
-summary: The locked calls about the repo itself — workspaces and ESM (and why the Docusaurus docs workspace is the one non-ESM package), exact dependency pinning, the enforced formatter and the linter that once enabled no rules, typechecking the UI, no GitHub-hosted CI, and the API running built JavaScript under plain node (2026-11-04, revising "runs from source under tsx").
-updated: 2026-12-20
+summary: The locked calls about the repo itself — workspaces and ESM (and why the Docusaurus docs workspace is the one non-ESM package), checked models for code whose steps overlap, exact dependency pinning, the enforced formatter and the linter that once enabled no rules, typechecking the UI, no GitHub-hosted CI, and the API running built JavaScript under plain node (2026-11-04, revising "runs from source under tsx").
+updated: 2026-12-22
 ---
 
 # Decisions — tooling
@@ -178,6 +178,13 @@ everyone, which the dead-config cleanup (2026-08-31) had already turned down:
 tsx, vitest and the UI's Vite build would read stale output or need `core` built
 first. **Node's own type stripping**, which is not built JavaScript and does not
 map the source's `.js` import specifiers to `.ts` files.
+
+## Code whose steps overlap has a checked model
+_2026-12-22_ (brief 37) — Saving, rendering and publishing are TLA+ models in `.claude/skills/verify-publish/`, which
+the repo now keeps while it ignores every other skill. TLC stays out of `npm run check`, because it needs Java;
+`check-models.mjs` is in it, and fails when the modelled code changes. A finding is a test that is expected to fail and
+a brief of its own, never a change made along with the model. Rejected: more tests alone. They run the steps in one
+order, and all six bugs need another one or a failure at one exact moment.
 
 ## Base UI by the conventions (2026-11-11, brief 09)
 

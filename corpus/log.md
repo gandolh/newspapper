@@ -2153,7 +2153,7 @@ Synced house-style 1.10.0; `check` and `check:fast` call `vendor/house-style/bin
 
 ## [2026-12-22] todo | Task 37 filed: a checked model of saving, rendering and publishing a post, and charts of the main flows
 
-My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: save, render, publish. The reading left five suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
+My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: save, render, publish. The reading left five suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
 
 ## [2026-12-22] todo | Tasks 38 to 41 filed: an improvements sweep
 
@@ -2172,3 +2172,7 @@ before it became a brief. Nothing was built.
 ## [2026-12-22] done | Dependencies: Vite, parse5 and semver moved past their faults
 
 From a dependency audit. `vite` 6.4.5 to 6.4.6 (GHSA-p4f5-76q4-ffq7, critical, the dev server). `parse5` 7.3.0 to 8.1.1 (GHSA-wp8c-jm64-5g84, docs build and tests), with a root override because `cheerio` and others still ask for 7; its `entities` goes from 6.0.1 to 9.0.0, and the override goes once they ask for 8. `semver` 6.3.1 to 6.3.2 (GHSA-rfgr-cjwv-66j6). `npm run check` passes (1161 tests), and the web and docs builds. No deploy of its own: it ships with the next one.
+
+## [2026-12-22] done | Task 37: a checked model of saving, rendering and publishing, and charts of the main flows
+
+The `verify-publish` skill holds two TLA+ models of the save queue, the render route and `publishPost`. The code breaks six rules: the five suspicions, and a save refused with a 401 that takes the page and its text along. Each is replayed on the real code as a test that is expected to fail, and the fixes are Tasks 42 to 47, all open: [42](briefs/todo/42-publish-refuses-slides-with-an-older-text.md) first. `check:conventions` now fails when the modelled code changes. [The main flows](../docs/user-flows.md) are three charts. house-style is 1.11.0. No product code changed. See [the brief](briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).

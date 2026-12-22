@@ -1,6 +1,6 @@
 ---
 summary: Every npm script — what each one actually covers, in what order, and what it does not cover — plus ports, production mode, and the Playwright install step.
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Running the app
@@ -14,7 +14,7 @@ HTTP API.
 |--------|-------------|
 | `npm install` | One-time dependency install, from the repo root |
 | `npm run dev` | API (3001) + UI dev server (4321) in parallel, via `concurrently --kill-others-on-fail` |
-| `npm run check` | `typecheck` (core, api and cli with their tests, then ui and docs) → `lint` → `format:check` → `check:conventions` (knip, dependency-cruiser, the house Base UI and structure checkers, both strict) → `CI=1 vitest run`. Run before every hand-back |
+| `npm run check` | `typecheck` (core, api and cli with their tests, then ui and docs) → `lint` → `format:check` → `check:conventions` (knip, dependency-cruiser, the house Base UI and structure checkers, both strict, and `check-models.mjs`) → `CI=1 vitest run`. Run before every hand-back |
 | `npm run check:fast` | `typecheck`, then ESLint on the files changed against `HEAD` and the untracked ones (`vendor/house-style/bin/check-fast.mjs`). No tests. About 11 to 15 s warm |
 | `npm run typecheck` | `tsc -p core --noEmit`, `tsc -p api --noEmit`, `tsc -p cli --noEmit`, `tsc -p e2e --noEmit`, then `tsc --noEmit` in `ui`, then `tsc` in `docs` (since 2026-12-20; about 2 s); incremental, buildinfo under `node_modules/.tmp/` |
 | `npm run build` | `format:check` → `tsc` in `core` → `tsc` in `api` → `tsc --noEmit` in `ui` → `vite build`. The `core` and `api` steps typecheck and, since 2026-11-04, also emit `dist/` |
@@ -29,6 +29,8 @@ HTTP API.
 | `npm run seed --workspace=api` | Create the local account named by `SEED_USERNAME` / `SEED_PASSWORD` (and `SEED_ROLE`, default `editor`) if it does not exist. Never resets one that does. Set them in the shell, not a file. |
 
 Single test file: `npx vitest run core/src/path/to/file.test.ts`.
+
+**The checked models** (since 2026-12-22) are in `.claude/skills/verify-publish/`. `check-models.mjs`, without Java, fails when a file they cover has changed since someone confirmed them, and names the skill to follow. `node vendor/house-style/bin/check-models.mjs run` runs TLC on every config (Java 11 or later, under a minute; it downloads TLC once), and `sync verify-publish` records the files after you have read the change. `npx vitest run replay` replays the open findings: an `it.fails` that turns red means its bug is gone.
 
 **The browser specs** (`e2e/`, since 2026-11-13; Playwright 1.66.0 since 2026-12-14) are not in `npm run check`: `npx playwright test -c e2e/playwright.config.ts` starts the Vite dev server on `E2E_PORT` (4781) and runs `floor.spec.ts` (focus ring on every Tab stop, no running motion under reduced motion, no sideways overflow at 390 and 360, the Light / Dark / System switch) on every screen. They need no API and no account: `e2e/fixtures.ts` stubs `/api/*` with made-up Sample City data and aborts the Reader's refresh and live search. At most two workers; `E2E_CHROMIUM` names another browser. `SHOTS_DIR=<folder> npx playwright test -c e2e/playwright.config.ts shots` writes a PNG per screen, theme and width. `node scripts/contrast.mjs` measures 30 colour pairs over the built tokens in both themes and exits 1 on a failure.
 

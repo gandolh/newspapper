@@ -16,9 +16,8 @@ MAX_BODY_LINES=200
 # these is stale by definition. Add a root here when you retire a directory.
 # `docs/` was on this list (→ corpus/, 2026-08-27) until 2026-10-02: the
 # docs-site workspace (Starlight then, Docusaurus since 2026-10-19) re-created it
-# on 2026-09-07.
+# on 2026-09-07. `.claude/skills` left it on 2026-12-22: the verify skills live there.
 ABANDONED_ROOTS=(
-  ".claude/skills" # project-local skill copies removed 2026-08-27
   "plans/"         # v2/v3 build plans + reference, deleted 2026-08-31
   "infra/"         # Ollama-only compose file, deleted 2026-08-31
   "corpus/CLAUDE.md"  # merged into the root CLAUDE.md 2026-08-31

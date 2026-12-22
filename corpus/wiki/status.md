@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-07) of Newspapper, per area — the Wizard rebuild (2026-08-27 to 09-01), the 2026-09-27 improvements sweep (fixed 2026-10-02/03), local accounts with Ward as a second way in (2026-10-13), the Reader (2026-10-09, schema v6), the docs site on Docusaurus and the wax fix (2026-10-19), the API on built JavaScript under node (2026-11-04), the galley painting its own text selection (2026-11-05), feed fetches connecting only to the address they checked and text selections in non-photo blue (2026-11-06), the README's editing GIF retaken (2026-11-07), the API in the house code structure (2026-11-11); what is deployed (the accounts) and what may not be (the Reader), the owner's next steps, the green-because-nothing-ran thread, and the known strays. The Contact sheet redesign (brief 12, built 2026-11-13: a paper band, one working slide over a contact strip, a phone bottom bar, 12px sentence-case labels, the grid under the stage only) awaits a deploy.
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # Status — 2026-11-06
@@ -30,6 +30,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
   compiled to 1080² JPEG slides, with no model anywhere. The template system,
   `/builder` and the AI surface are gone; three slide themes form one family
   ([design-systems.md](./design-systems.md)).
+- **Saving, rendering and publishing have a checked model** (2026-12-22, [brief 37](../briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md)): the `verify-publish` skill. The code breaks six rules, each replayed; the fixes are briefs 42 to 47, open. The main flows are charts in [user-flows.md](../../docs/user-flows.md).
 - **The chrome** (2026-08-31, finished 2026-09-01). The Mechanical: a paste-up
   board with a two-course tray under 640px ([chrome.md](./chrome.md)). Since
   2026-10-19 the galley's wax is one run laid under the text, so it no longer
