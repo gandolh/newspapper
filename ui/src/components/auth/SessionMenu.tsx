@@ -1,5 +1,5 @@
 import { cn } from "../../lib/cn";
-import { Link } from "@/router";
+import { leavePage, Link } from "@/router";
 import { useLogout, useSession } from "@/lib/auth";
 import { withBase } from "@/lib/base";
 
@@ -24,7 +24,9 @@ export function SessionMenu() {
   }
 
   async function signOut() {
-    if (await logout()) window.location.assign(withBase("/login"));
+    const ended = await logout();
+    if (ended) window.location.assign(withBase("/login"));
+    return ended;
   }
 
   return (
@@ -39,7 +41,7 @@ export function SessionMenu() {
         type="button"
         className={cn(LINK, "disabled:cursor-default disabled:text-graphite-soft")}
         disabled={pending}
-        onClick={() => void signOut()}
+        onClick={() => leavePage(signOut)}
       >
         Sign out
       </button>

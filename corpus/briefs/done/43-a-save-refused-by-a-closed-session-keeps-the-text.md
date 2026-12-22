@@ -1,6 +1,6 @@
 # Task 43: A save refused by a closed session keeps the text
 
-**Depends on:** none. Build it before or together with [task 38](../todo/38-leaving-the-editor-saves-what-you-typed.md), whose
+**Depends on:** none. Build it before or together with [task 38](38-leaving-the-editor-saves-what-you-typed.md), whose
 "leave this page?" question would otherwise show on this path.
 
 **Builder:** Sonnet.

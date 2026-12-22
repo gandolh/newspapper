@@ -1,6 +1,6 @@
 ---
 summary: What each workspace depends on and why that package was chosen over the alternatives.
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 # Dependencies
@@ -41,7 +41,7 @@ Per-workspace. Versions are locked in `package-lock.json`.
 |---------|-----|
 | `vite` | Build tool and dev server (dev deps, with `@vitejs/plugin-react`). Replaced Astro in the move to Vite + React (2026-08-31) — every page was `client:load` behind auth, so nothing Astro offered was in use; [why](./decisions-engineering.md#the-ui-is-a-vite--react-spa-astro-was-removed). |
 | `vendor/ward/` (not an npm package) | The same library's React bundle: the unstyled hooks behind the login page, the tray's session cell and Settings. The copy also holds the server bundle, which the UI never imports; both copies must stay the same version. |
-| `react`, `react-dom` | The whole UI. Routing is ~95 hand-rolled lines in `ui/src/router.tsx` over `useSyncExternalStore`; **no router dependency** — see the decision above. |
+| `react`, `react-dom` | The whole UI. Routing is ~110 hand-rolled lines in `ui/src/router.tsx` over `useSyncExternalStore`; **no router dependency** — see the decision above. |
 | `@base-ui/react` | Pinned exactly at 1.9.0 (`ui`). Headless, accessible primitives behind the shared `components/ui/` library (Button, Input, Select, Toggle/Switch, Modal/Dialog, AlertDialog, Toast, RadioGroup/ToggleGroup, Tabs). Styling-agnostic — styled with Tailwind utilities over the app's own `@theme` tokens. |
 | `@newspapper/core` | Types, plus the browser-safe `./wizard` subpath — the editor parses, lints and compiles with the same code the renderer uses. No Node APIs. |
 | `@use-gesture/react` | Pointer gestures in the editor: the split-screen divider drag and slide reordering. Replaced a half-built HTML5 drag-and-drop; pointer events give one code path for mouse, touch and pen, and drag-and-drop cannot express a resize handle at all. |

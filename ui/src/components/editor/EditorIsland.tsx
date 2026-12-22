@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { format, isFormatted, getComponentSpec, lintSource, parse } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
 import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
+import { guardLeaving, navigate } from "@/router";
 import { api, ApiError, loginUrl, sse } from "@/lib/api";
 import type { Post, Settings } from "@/lib/types";
 import { SourcePane } from "./SourcePane.js";
@@ -33,7 +34,9 @@ import {
 } from "./paths.js";
 import { starterDocument } from "./starter.js";
 import { withBase } from "@/lib/base";
-import { createSaveQueue, type SaveQueue } from "./saveQueue";
+import { createLeaving, type LeaveQuestion, type Leaving } from "./leaving";
+import { LeaveDialog } from "./LeaveDialog";
+import { createSaveQueue, type SaveBody, type SaveQueue } from "./saveQueue";
 import { ErrorBoundary } from "../ErrorBoundary";
 
 export function previewCompileOptions(): { uploadBaseUrl: string } {
@@ -43,6 +46,7 @@ export function previewCompileOptions(): { uploadBaseUrl: string } {
 const PREVIEW_DEBOUNCE_MS = 200;
 const AUTOSAVE_DEBOUNCE_MS = 900;
 const PHONE_PX = 860;
+const KEEPALIVE_LIMIT_BYTES = 64 * 1024;
 
 export interface EditorIslandProps {
   postId?: number | null;
@@ -72,6 +76,21 @@ function postIdFromUrl(): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+function sendPost(path: string, method: "POST" | "PUT", body: SaveBody & { key?: string }): Promise<Post> {
+  const bytes = new TextEncoder().encode(JSON.stringify(body)).length;
+  return api<Post>(path, {
+    method,
+    json: body,
+    skipAuthRedirect: true,
+    keepalive: bytes <= KEEPALIVE_LIMIT_BYTES,
+  });
+}
+
+function finishField(): void {
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.matches("input, textarea, [contenteditable]")) field.blur();
+}
+
 function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslandProps) {
   const { addToast } = useToast();
 
@@ -84,6 +103,8 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [loading, setLoading] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("clean");
+  const [leaveQuestion, setLeaveQuestion] = useState<LeaveQuestion | null>(null);
+  const unsaved = useRef(false);
 
   const [themes, setThemes] = useState<ThemeRecord[]>([]);
   const [themeName, setThemeName] = useState(initialTheme ?? "");
@@ -131,25 +152,35 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     return () => clearTimeout(timer);
   }, [source, broken]);
 
-  const write = useCallback((next: string, nextSelection?: WzdPath | null) => {
-    if (next !== sourceRef.current) {
-      sourceRef.current = next;
-      setSource(next);
-      setDirty(true);
-      setSaveState("dirty");
-    }
-    if (nextSelection !== undefined) {
-      setSelectedPath(nextSelection);
-      setRevealToken((token) => token + 1);
-    }
-  }, []);
+  const saveQueue = useRef<SaveQueue | null>(null);
+  const save = useCallback(() => saveQueue.current?.save() ?? Promise.resolve(), []);
 
-  const onSourceChange = useCallback((next: string) => {
-    sourceRef.current = next;
-    setSource(next);
+  const markUnsaved = useCallback(() => {
+    unsaved.current = true;
     setDirty(true);
     setSaveState("dirty");
-  }, []);
+    if (document.visibilityState === "hidden") void save();
+  }, [save]);
+
+  const onSourceChange = useCallback(
+    (next: string) => {
+      sourceRef.current = next;
+      setSource(next);
+      markUnsaved();
+    },
+    [markUnsaved],
+  );
+
+  const write = useCallback(
+    (next: string, nextSelection?: WzdPath | null) => {
+      if (next !== sourceRef.current) onSourceChange(next);
+      if (nextSelection !== undefined) {
+        setSelectedPath(nextSelection);
+        setRevealToken((token) => token + 1);
+      }
+    },
+    [onSourceChange],
+  );
 
   const onCursor = useCallback(
     (offset: number) => {
@@ -262,29 +293,34 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     themeRef.current = themeName;
     addToastRef.current = addToast;
   }, [themeName, addToast]);
-  const saveQueue = useRef<SaveQueue | null>(null);
+  const leavingRef = useRef<Leaving | null>(null);
   const saidRef = useRef<string | null>(null);
   useEffect(() => {
+    let open = true;
     const queue = createSaveQueue({
       read: () => ({ markup: sourceRef.current, theme: themeRef.current }),
-      create: (body, key) =>
-        api<Post>("/api/posts", { method: "POST", json: { ...body, key }, skipAuthRedirect: true }),
-      update: (id, body) => api<Post>(`/api/posts/${id}`, { method: "PUT", json: body, skipAuthRedirect: true }),
+      create: (body, key) => sendPost("/api/posts", "POST", { ...body, key }),
+      update: (id, body) => sendPost(`/api/posts/${id}`, "PUT", body),
       onStart: () => setSaveState("saving"),
       onSaved: (body, id, created) => {
+        if (!open) return;
         saidRef.current = null;
         if (created) {
           setPostId(id);
-          const url = new URL(window.location.href);
-          url.searchParams.set("post", String(id));
-          window.history.replaceState({}, "", url);
+          navigate(`/?post=${id}`, { replace: true });
         }
         const current = body.markup === sourceRef.current && body.theme === themeRef.current;
-        if (current) setDirty(false);
+        if (current) {
+          unsaved.current = false;
+          setDirty(false);
+        }
         setSaveState(current ? "saved" : "dirty");
+        leaving.saved();
       },
       onError: (err) => {
-        if (err instanceof ApiError && err.status === 401) {
+        const signedOut = err instanceof ApiError && err.status === 401;
+        leaving.failed(signedOut ? "signed-out" : "failed");
+        if (signedOut) {
           setSaveState("signed-out");
           return;
         }
@@ -294,20 +330,39 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         saidRef.current = message;
       },
     });
+    const leaving = createLeaving({
+      unsaved: () => unsaved.current,
+      save: () => void queue.save(),
+      ask: setLeaveQuestion,
+    });
     saveQueue.current = queue;
+    leavingRef.current = leaving;
+    const unguard = guardLeaving((go) => {
+      finishField();
+      leaving.leave(go);
+    });
     const onOnline = (): void => queue.retryNow();
     const onVisibility = (): void => {
       if (document.visibilityState === "visible") queue.retryNow();
+      else if (unsaved.current) void queue.save();
+    };
+    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+      if (!unsaved.current) finishField();
+      if (unsaved.current && !leaving.givenUp) event.preventDefault();
     };
     window.addEventListener("online", onOnline);
+    window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      open = false;
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("visibilitychange", onVisibility);
+      unguard();
+      leaving.stay();
       queue.close();
     };
   }, []);
-  const save = useCallback(() => saveQueue.current?.save() ?? Promise.resolve(), []);
 
   useEffect(() => {
     if (initialMarkup !== undefined) return;
@@ -324,6 +379,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setPostId(post.id);
         saveQueue.current?.setId(post.id);
         if (post.theme) setThemeName(post.theme);
+        unsaved.current = false;
         setDirty(false);
         setSaveState("clean");
       } catch (err) {
@@ -480,8 +536,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
             placeholder="Theme"
             onValueChange={(value) => {
               setThemeName(value);
-              setDirty(true);
-              setSaveState("dirty");
+              markUnsaved();
             }}
             className="min-w-[190px]"
             wrapperClassName="phone:min-w-0 phone:flex-[1_1_150px]"
@@ -606,6 +661,12 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           pendingImage.current = null;
           if (path) write(setProp(sourceRef.current, path, "src", ref));
         }}
+      />
+
+      <LeaveDialog
+        question={leaveQuestion}
+        onStay={() => leavingRef.current?.stay()}
+        onLeave={() => void leavingRef.current?.leaveAnyway()}
       />
     </div>
   );

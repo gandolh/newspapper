@@ -2,6 +2,8 @@
   "covers": [
     "ui/src/components/editor/saveQueue.ts",
     "ui/src/components/editor/EditorIsland.tsx",
+    "ui/src/components/editor/leaving.ts",
+    "ui/src/router.tsx",
     "ui/src/components/posts/PostsIsland.tsx",
     "ui/src/lib/api.ts",
     "api/src/features/renders/render.ts",
@@ -17,6 +19,8 @@
     "Saving.leaves-the-editor.cfg": "AFailedSaveIsSaid",
     "Saving.today-retry.cfg": "holds",
     "Saving.no-retry.cfg": "AFailedSaveIsTriedAgain",
+    "Saving.today-left.cfg": "holds",
+    "Saving.leaves-unsaved.cfg": "ALeftTextIsStored",
     "Saving.key-finds.cfg": "AFailedSaveIsSaid",
     "Saving.retry-first.cfg": "APostExistsOnce",
     "Saving.fixed.cfg": "holds",
@@ -31,8 +35,10 @@
   },
   "confirmed": {
     "code": {
-      "ui/src/components/editor/saveQueue.ts": "c2eece993657e06befdd84b80847d0051f76034e",
-      "ui/src/components/editor/EditorIsland.tsx": "e1abc8d07245ee52ee69639d6c1b04150dedfdcf",
+      "ui/src/components/editor/saveQueue.ts": "2b2b8802c7457a98b8235cfd3a157c2a1a42445c",
+      "ui/src/components/editor/EditorIsland.tsx": "49439c04905f8f6f57aa142761e2f61d013af23e",
+      "ui/src/components/editor/leaving.ts": "804b89867a54525166a1a0b8bca5fcab68c83176",
+      "ui/src/router.tsx": "ed09c63060e38b3c4b9db3f7ea41c1c279284981",
       "ui/src/components/posts/PostsIsland.tsx": "40ced63799a4238fdb5ddbf7164a7fb0c812d960",
       "ui/src/lib/api.ts": "990b2d929e074c0d606b16d3d0853d85813c7fd0",
       "api/src/features/renders/render.ts": "71f6b669d66c31b112cf6690c2dc49a5dffddbb1",
@@ -41,6 +47,6 @@
       "core/src/publish/index.ts": "7c9831bd2a7fd22839e70e5a8528aa52d645d63f",
       "core/src/publish/optimize.ts": "51d8ec20d09aedaeb80ac8b8d6ba8b6b7a9d8947"
     },
-    "model": "afdd29474a5009628e62999115f8870333bdb7d5dff0863480b324e4f96adf59"
+    "model": "640561080ab39c78eb7e840f9e7ae126eb50ed763d81f8360897f8d3d9aa468a"
   }
 }

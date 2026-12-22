@@ -39,9 +39,11 @@ stateDiagram-v2
 While the post is rendered but edited since, its card on Posts says "Edited since the render" and Publish is off, so the
 old text can't go out as published.
 
-Left out: Unpublish and editing a published post, a save that fails after the first render, exporting
-before publishing, and leaving the editor with something unsaved. Export ZIP only downloads the slides. You post them
-yourself.
+A link, the browser's Back and Sign out save first and then go on. When that save fails, or takes over five seconds, a
+dialog asks: Stay, or Leave without saving. Closing the tab with something unsaved brings up the browser's own question.
+
+Left out: Unpublish and editing a published post, a save that fails after the first render, and exporting before
+publishing. Export ZIP only downloads the slides. You post them yourself.
 
 ## From an article in the Reader to a post
 

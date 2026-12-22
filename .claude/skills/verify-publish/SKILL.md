@@ -16,10 +16,11 @@ on the real code.
 | `Saving.tla` | `APostExistsOnce`: a post that was written once exists once | Two posts, and you write on in the wrong one |
 | `Saving.tla` | `AFailedSaveIsSaid`: after a failed save the editor says so until the text is saved | You leave, and the text is gone |
 | `Saving.tla` | `AFailedSaveIsTriedAgain`: a failed save is planned again with nobody typing | The text stays in one tab for hours |
+| `Saving.tla` | `ALeftTextIsStored`: an editor that was left has its text stored, unless someone chose to leave without saving | The last words you typed are gone |
 
 ## What it found
 
-The code of 2026-12-22 broke all six. Each path was replayed on the real code and has a brief; a finding in the past
+The code of 2026-12-22 broke all seven. Each path was replayed on the real code and has a brief; a finding in the past
 tense is fixed.
 
 - **`PublishedSlidesShowTheText`.** Render, save an edit, publish: `publishPost` took the newest render whatever its
@@ -38,13 +39,17 @@ tense is fixed.
 - **`AFailedSaveIsTriedAgain`.** After a failed save nothing happened until the next edit (`Saving.no-retry.cfg`).
   Fixed by [task 45](../../../corpus/briefs/done/45-a-failed-save-is-tried-again.md): the queue tries again, after task 44,
   without which trying again by itself makes a second post with nobody typing (`Saving.retry-first.cfg`).
+- **`ALeftTextIsStored`.** A link pressed within 900 ms of typing, or after a failed save, closed the editor and dropped
+  the text (`Saving.leaves-unsaved.cfg`). Fixed by
+  [task 38](../../../corpus/briefs/done/38-leaving-the-editor-saves-what-you-typed.md): a link, Back and "Sign out" wait
+  for the save, and a dialog asks when it fails or takes over five seconds. The rule joined the model with that fix.
 - **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ends after the next render, and its row
   gets the higher id. [Task 46](../../../corpus/briefs/todo/46-renders-of-one-post-take-turns.md).
 - **`ASlideIsMadeSmallerOnce`.** A second Publish starts while the first is between two slides, or a publish stops
   half-way and is done again. [Task 47](../../../corpus/briefs/todo/47-a-slide-is-made-smaller-once.md). Letting one
   publish run at a time leaves the second path open (`Publishing.one-at-a-time.cfg`).
 
-`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all six fixes. Each fix was also checked alone.
+`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all seven fixes. Each fix was also checked alone.
 
 ## Run it
 
@@ -56,6 +61,7 @@ npx vitest run replay
 The first needs Java 11 or later and takes under a minute. The second runs `core/src/publish/publish.replay.test.ts`,
 `api/src/features/renders/render.replay.test.ts` and `ui/src/components/editor/saveQueue.replay.test.ts`. In each, a
 plain test does the steps and an `it.fails` test names the rule. An `it.fails` that turns red means the bug is gone.
+Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving.test.tsx`.
 
 ## When you change the code
 
@@ -79,13 +85,13 @@ plain test does the steps and an `it.fails` test names the rule. An `it.fails` t
 ## What it covers, and what it doesn't
 
 - `Saving`: a tab that writes a new post and a second one that opens it, three edits, two failed requests, a session
-  that ends and starts again at any moment. Four edits and three failures were tried once and changed nothing.
+  that ends and starts again at any moment, and each tab hidden or left at any moment. Four edits and three failures were
+  tried once, before leaving was in the model, and changed nothing.
 - `Publishing`: one post with three texts, two renders, two publishes, two slides, a publish that stops at any slide.
   Four texts, three renders and three slides were tried once and changed nothing.
 - **Two tabs on one post are in the model, and "the last save wins" is not a rule here.** An older tab can replace what
   a newer one saved, and neither says so.
 - A request whose answer is lost has reached the server before the page hears of the failure, or never does. A request
   that arrives after the next one is left out.
-- Left out: leaving the editor before the autosave
-  ([task 38](../../../corpus/briefs/todo/38-leaving-the-editor-saves-what-you-typed.md)), deleting a post that is open or
+- Left out: a tab that closes, where the browser asks and nothing waits for the save; deleting a post that is open or
   being published, Unpublish, a render that fails (it adds no row), Import .wzd, and Export ZIP while a publish runs.

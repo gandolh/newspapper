@@ -2160,7 +2160,7 @@ My-personal-skills read this repo for code whose steps can happen in more than o
 Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
 before it became a brief. Nothing was built.
 
-- [Task 38](briefs/todo/38-leaving-the-editor-saves-what-you-typed.md), Leaving the editor saves what you typed: the
+- [Task 38](briefs/done/38-leaving-the-editor-saves-what-you-typed.md), Leaving the editor saves what you typed: the
   last moment of typing, and everything after a failed save, was lost.
 - [Task 39](briefs/todo/39-reader-text-shows-letters-not-codes.md), Reader text shows letters, not codes: "&icirc;n"
   showed as it is, and the keyword filter missed it.
@@ -2222,3 +2222,7 @@ The editor names a new post with a UUID before it sends it (`posts.client_key`, 
 ## [2026-12-22] done | brief 43: a save refused by a closed session stays in the editor and says "Signed out, not saved", with a link to sign in in a new tab
 
 ## [2026-12-22] done | brief 45: a failed save is tried again after 5 s, doubling up to a minute, and at once when the browser is online or the tab is looked at; a refused text is not
+
+## [2026-12-22] done | Task 38: leaving the editor saves what you typed
+
+A link, the browser's Back and "Sign out" wait for the save and then go on. When it fails, or takes over five seconds, a dialog asks: Stay, or Leave without saving. Closing the tab with something unsaved brings up the browser's own question, and a hidden page saves at once. `verify-publish` has a seventh rule, `ALeftTextIsStored`. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/38-leaving-the-editor-saves-what-you-typed.md).

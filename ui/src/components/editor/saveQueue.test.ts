@@ -57,7 +57,7 @@ function harness(initialId: number | null) {
     },
     initialId,
   );
-  return { server, queue, shown, edit: (markup: string) => (current = { markup, theme: "t" }) };
+  return { server, queue, shown, edit: (markup: string, theme = "t") => (current = { markup, theme }) };
 }
 
 describe("createSaveQueue", () => {
@@ -107,6 +107,27 @@ describe("createSaveQueue", () => {
     await Promise.all([a, c]);
     expect(server.db.get(5)?.markup).toBe("v3");
     expect(shown.map((b) => b.markup)).toEqual(["v1", "v3"]);
+  });
+
+  it("a second save of the same text sends nothing more, and a new theme does", async () => {
+    const { server, queue, edit } = harness(5);
+    const saved = queue.save();
+    void queue.save();
+    await flush();
+    server.pending[0]!.resolve();
+    await saved;
+    expect(server.pending).toHaveLength(1);
+
+    edit("v2");
+    const second = queue.save();
+    edit("v2", "u");
+    void queue.save();
+    await flush();
+    server.pending[1]!.resolve();
+    await flush();
+    server.pending[2]!.resolve();
+    await second;
+    expect(server.db.get(5)).toEqual({ markup: "v2", theme: "u" });
   });
 
   it("a new post keeps one key until a save is answered, and another post has another key", async () => {

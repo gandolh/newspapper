@@ -1,6 +1,6 @@
 ---
 summary: The locked engineering calls — workspaces and ESM, pinned dependencies, SQLite, the UI's type copy, scrape requests on node:http rather than fetch (2026-11-06), and where project knowledge lives.
-updated: 2026-11-06
+updated: 2026-12-22
 ---
 
 # Decisions — engineering
@@ -97,13 +97,13 @@ needing replacements. (Worth knowing: the first cut had each page render its own
 what `transition:persist` had prevented. One `<App>` element with only `children`
 swapping fixes it, and the probe is the reason it was noticed.)
 
-**Routing is ~95 hand-rolled lines** in `ui/src/router.tsx`, over
+**Routing is ~110 hand-rolled lines** in `ui/src/router.tsx`, over
 `useSyncExternalStore` on `window.location.pathname`. Rejected: **React Router**
 (data APIs and an `<Outlet/>` tree that six param-less routes do not use) and
 **wouter**. The decisive argument was not bundle size — `PostsIsland`,
 `SessionMenu` and `lib/api.ts` all navigate with `window.location.assign`, and
-the editor writes `?post=` with its own `replaceState`. A router that owns history
-argues with all of that; one that reads `window.location` on demand does not.
+the editor wrote `?post=` with its own `replaceState` (through the router since
+2026-12-22). A router that owns history argues with all of that; one that reads `window.location` on demand does not.
 
 The dev-only proof sheet is a Vite plugin serving a virtual module that resolves
 to `export default null` under `vite build`. It has to be **structural** rather

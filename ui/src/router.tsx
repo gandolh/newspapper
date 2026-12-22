@@ -8,18 +8,25 @@ import {
 } from "react";
 import { stripBase, withBase } from "./lib/base";
 
-const listeners = new Set<() => void>();
+export type Go = () => boolean | Promise<boolean>;
+type LeaveGuard = (go: Go) => void;
 
-function emit(): void {
+const listeners = new Set<() => void>();
+let guard: LeaveGuard | null = null;
+let address = "";
+let letThrough = false;
+
+function arrive(): void {
+  address = window.location.href;
   for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener("popstate", onPopState);
   listeners.add(listener);
-  window.addEventListener("popstate", listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("popstate", listener);
+    if (listeners.size === 0) window.removeEventListener("popstate", onPopState);
   };
 }
 
@@ -31,11 +38,44 @@ export function usePathname(): string {
   return useSyncExternalStore(subscribe, pathnameSnapshot);
 }
 
+export function guardLeaving(next: LeaveGuard): () => void {
+  guard = next;
+  address = window.location.href;
+  return () => {
+    if (guard === next) guard = null;
+  };
+}
+
+export function leavePage(go: Go): void {
+  if (guard) guard(go);
+  else void go();
+}
+
+function onPopState(): void {
+  const samePage = () => stripBase(new URL(address).pathname) === pathnameSnapshot();
+  if (!guard || letThrough || samePage()) {
+    letThrough = false;
+    arrive();
+    return;
+  }
+  window.history.pushState({}, "", address);
+  guard(() => {
+    letThrough = true;
+    window.history.back();
+    return true;
+  });
+}
+
 export function navigate(to: string, options?: { replace?: boolean }): void {
   const url = withBase(to);
-  if (options?.replace) window.history.replaceState({}, "", url);
-  else window.history.pushState({}, "", url);
-  emit();
+  const go = () => {
+    if (options?.replace) window.history.replaceState({}, "", url);
+    else window.history.pushState({}, "", url);
+    arrive();
+    return true;
+  };
+  if (to.split(/[?#]/, 1)[0] === pathnameSnapshot()) go();
+  else leavePage(go);
 }
 
 export function Link({

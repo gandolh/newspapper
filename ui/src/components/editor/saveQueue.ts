@@ -26,6 +26,10 @@ export interface SaveQueue {
   readonly saving: boolean;
 }
 
+function differ(a: SaveBody, b: SaveBody): boolean {
+  return a.markup !== b.markup || a.theme !== b.theme;
+}
+
 function refusesTheText(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 400 || error.status === 404);
 }
@@ -55,9 +59,10 @@ export function createSaveQueue(options: SaveQueueOptions, initialId: number | n
   }
 
   async function run(): Promise<void> {
+    let body: SaveBody;
     do {
       again = false;
-      const body = options.read();
+      body = options.read();
       options.onStart();
       try {
         if (id === null) {
@@ -75,7 +80,7 @@ export function createSaveQueue(options: SaveQueueOptions, initialId: number | n
         options.onError(error);
         if (!closed && !refusesTheText(error)) planRetry();
       }
-    } while (again);
+    } while (again && differ(body, options.read()));
   }
 
   function save(): Promise<void> {

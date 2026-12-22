@@ -1,6 +1,6 @@
 ---
-summary: The UI's styling calls - Tailwind 4 over Base UI (what was rejected, the closed theme, no Preflight, the root size on body, breakpoints, feed HTML as one named block) and the Light / Dark / System switch (kept on the device, light on a first visit, the slide canvas never follows).
-updated: 2026-12-03
+summary: The UI's styling calls - Tailwind 4 over Base UI (what was rejected, the closed theme, no Preflight, the root size on body, breakpoints, feed HTML as one named block) and the Light / Dark / System switch (kept on the device, light on a first visit, the slide canvas never follows), drag in the full-screen layout editor, and how leaving the editor saves first.
+updated: 2026-12-22
 ---
 
 # Decisions - UI styling
@@ -83,3 +83,19 @@ as a package later. Rejected: a palette and drag on both screens (two places to 
 (the inspector already edits them). The palette's own rulings above (collapsed groups of working words, the open state
 remembered) moved with it unchanged. The owner may overrule the controller's calls: no undo, props in the inspector.
 
+## Leaving the editor saves first
+_2026-12-22_ (brief 38). A link, the browser's Back and "Sign out" wait for the save queue and go on once the text is
+stored. `ui/src/components/editor/leaving.ts` holds the click that waits; `guardLeaving` in `ui/src/router.tsx` sends
+every way out to it.
+
+- **A click while a retry waits saves at once,** then goes on or asks. Waiting for the retry could take a minute.
+- **The question comes when the save fails, or after five seconds without an answer.** If a retry gets through while the
+  question is open, the page goes on by itself: the text was the only thing in the way.
+- **Back puts the address straight back** (`pushState` of the editor's own address) and goes back for real once the text
+  is stored, so a save or a reload in between never runs under the next page's address.
+- **Every save up to 64 KB is sent with `keepalive`,** so one that is on its way outlives the page. The browser refuses a
+  longer one, so that goes the normal way: stored when the page is only hidden, maybe lost when the tab closes.
+- **A half-typed field counts.** Back and a closing tab finish the title or inspector field that has the focus first.
+
+Rejected: a copy of the text in the browser's storage ([task 45](../briefs/done/45-a-failed-save-is-tried-again.md) has
+the reason), and a guard on every page, because only the editor holds text that isn't stored.

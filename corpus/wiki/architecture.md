@@ -81,11 +81,11 @@ to lose, and the app is entirely behind auth with no SEO surface.
 `ui/dist/_bundle/` rather than Vite's default `dist/assets/`, because the API
 already serves the repo's own `assets/fonts/` at that prefix.
 
-Routing is hand-rolled in `src/router.tsx` — about 90 lines over
-`useSyncExternalStore` and `history.pushState`. Six routes with no params, no
-nested layouts and no data loaders did not justify React Router, and several
-islands navigate with `window.location.assign` while the editor writes `?post=`
-with its own `replaceState`; a router that owned history would fight both.
+Routing is hand-rolled in `src/router.tsx`, about 110 lines over `useSyncExternalStore`
+and `history.pushState`. Six routes with no params and no data loaders did not justify
+React Router, and several islands navigate with `window.location.assign`. One page at a
+time can guard its way out (`guardLeaving`); links, Back and Sign out then go through it
+([decision](./decisions-ui.md#leaving-the-editor-saves-first)).
 
 The page map is in `src/routes.tsx`:
 
