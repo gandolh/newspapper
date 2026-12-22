@@ -2154,3 +2154,17 @@ Synced house-style 1.10.0; `check` and `check:fast` call `vendor/house-style/bin
 ## [2026-12-22] todo | Task 37 filed: a checked model of saving, rendering and publishing a post, and charts of the main flows
 
 My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: save, render, publish. The reading left five suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md).
+
+## [2026-12-22] todo | Tasks 38 to 41 filed: an improvements sweep
+
+Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
+before it became a brief. Nothing was built.
+
+- [Task 38](briefs/todo/38-leaving-the-editor-saves-what-you-typed.md), Leaving the editor saves what you typed: the
+  last moment of typing, and everything after a failed save, was lost.
+- [Task 39](briefs/todo/39-reader-text-shows-letters-not-codes.md), Reader text shows letters, not codes: "&icirc;n"
+  showed as it is, and the keyword filter missed it.
+- [Task 40](briefs/todo/40-a-failed-load-keeps-the-list-you-see.md), A failed load keeps the list you see: posts
+  looked unrendered, and lists looked empty, when the server didn't answer.
+- [Task 41](briefs/todo/41-a-field-does-not-zoom-the-page-on-an-iphone.md), A field does not zoom the page on an
+  iPhone: fields were 14 px, and Safari zooms in below 16.
