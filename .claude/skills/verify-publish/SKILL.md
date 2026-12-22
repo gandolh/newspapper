@@ -43,8 +43,9 @@ tense is fixed.
   the text (`Saving.leaves-unsaved.cfg`). Fixed by
   [task 38](../../../corpus/briefs/done/38-leaving-the-editor-saves-what-you-typed.md): a link, Back and "Sign out" wait
   for the save, and a dialog asks when it fails or takes over five seconds. The rule joined the model with that fix.
-- **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ends after the next render, and its row
-  gets the higher id. [Task 46](../../../corpus/briefs/todo/46-renders-of-one-post-take-turns.md).
+- **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ended after the next render, and its row
+  got the higher id (`Publishing.by-end.cfg`). Fixed by
+  [task 46](../../../corpus/briefs/done/46-renders-of-one-post-take-turns.md): the renders of one post take turns.
 - **`ASlideIsMadeSmallerOnce`.** A second Publish starts while the first is between two slides, or a publish stops
   half-way and is done again. [Task 47](../../../corpus/briefs/todo/47-a-slide-is-made-smaller-once.md). Letting one
   publish run at a time leaves the second path open (`Publishing.one-at-a-time.cfg`).

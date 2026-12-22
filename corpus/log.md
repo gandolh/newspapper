@@ -2228,3 +2228,5 @@ The editor names a new post with a UUID before it sends it (`posts.client_key`, 
 A link, the browser's Back and "Sign out" wait for the save and then go on. When it fails, or takes over five seconds, a dialog asks: Stay, or Leave without saving. Closing the tab with something unsaved brings up the browser's own question, and a hidden page saves at once. `verify-publish` has a seventh rule, `ALeftTextIsStored`. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/38-leaving-the-editor-saves-what-you-typed.md).
 
 ## [2026-12-22] done | brief 48: a post that didn't open shows why and offers "Try again", and no longer becomes a new post
+
+## [2026-12-22] done | brief 46: renders of one post take turns, so the newest render has the newest text

@@ -36,6 +36,12 @@ every slide to JPEG. Post not found, unknown theme, markup that will not
 compile, and a slideless document all arrive as an `error` event, not a status
 code — the response has already begun.
 
+**Renders of one post take turns** (since 2026-12-22,
+[brief 46](../briefs/done/46-renders-of-one-post-take-turns.md)). A second one waits, sends nothing while it waits, and
+reads the post only once the first has ended, well or not. Two posts still render side by side. The chain is in memory,
+in the route's module. A slide gives up after 20 s of loading, 10 s of fonts or Playwright's 30 s screenshot; a browser
+that stays connected and stops answering has no limit, and holds that post's renders until a restart.
+
 ## Publish
 
 | Method | Path | Response |
@@ -53,9 +59,8 @@ deliberate action behind a confirm; it never happens automatically.
 [`source_hash`](./data.md#renders) with the post twice: before any slide is made smaller, and again in the step that sets
 the status, so an edit saved in between is caught too. A refused render keeps its smaller slides and its `optimized` flag.
 
-**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): of two renders at
-once the last to end is the latest, also when its text is older
-([brief 46](../briefs/todo/46-renders-of-one-post-take-turns.md)). Two publishes at once, or one that stops half-way,
+**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): two publishes at
+once, or one that stops half-way,
 encode a slide twice ([brief 47](../briefs/todo/47-a-slide-is-made-smaller-once.md)).
 
 ## Export

@@ -12,8 +12,8 @@ CONSTANTS
   Publishes,  \* the times someone presses Publish
   Slides,     \* slides in a render
   Order,      \* how the renders of one post run:
-              \*   "side by side"  each starts at once (the code today)
-              \*   "in turn"       one starts when the one before it has ended
+              \*   "side by side"  each starts at once
+              \*   "in turn"       one starts when the one before it has ended (the code today)
   Stale,      \* when Publish refuses a render of an older text:
               \*   "never"
               \*   "by date"        the post was saved after the render was recorded
@@ -55,7 +55,8 @@ UpdatePost ==
   /\ text' = text + 1
   /\ UNCHANGED <<render, rows, optimized, encoded, publish, published>>
 
-(* api/src/features/renders/render.ts, POST /api/posts/:id/render up to its first await: findPost and compile. *)
+(* api/src/features/renders/render.ts, POST /api/posts/:id/render up to its first await: findPost and compile,
+   once inTurn has let the render before it of this post end. *)
 StartRender(r) ==
   /\ render[r].stage = "idle"
   /\ Order = "in turn" => \A other \in Renders : render[other].stage # "rendering"

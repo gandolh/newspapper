@@ -48,3 +48,18 @@ All settled. None is open.
 - The replay passes without `.fails`.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper server`.
+
+## Outcome (2026-12-22)
+
+Built. The render route runs through `inTurn` in `api/src/features/renders/render.ts`: one promise chain for each post
+id, and the entry is dropped when its last render ends. The post is read inside the turn. A test each for a failed
+render letting the next one start, and for two posts rendering side by side. The replay passes without `.fails`, which
+failed first ("May" where "June" was expected). `Order = "in turn"` is in the three `today` configs, the old value is
+kept in `Publishing.by-end.cfg`.
+
+What ends a render that hangs: a slide's load (20 s), its fonts (10 s) and Playwright's default screenshot timeout
+(30 s) each fail it, and the chain goes on. Nothing ends one where a connected browser stops answering `newContext`,
+`newPage` or `close`, or where writing the files never returns. That is left as it is: before this task such a render
+hung by itself, and now it also holds the next renders of the same post until a restart.
+
+A waiting render sends no event until its turn. Awaits `node cli.ts newspapper server`.

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
+import type { FastifyReply } from "fastify";
 import { existsSync } from "node:fs";
 import {
   findPost,
@@ -33,79 +34,95 @@ function formatCaption(head: Record<string, string>): string | undefined {
   return hashtags ? `${caption}\n\n${hashtags}` : caption;
 }
 
+const lastTurnOfPost = new Map<number, Promise<void>>();
+
+function inTurn(postId: number, render: () => Promise<void>): Promise<void> {
+  const turn = (lastTurnOfPost.get(postId) ?? Promise.resolve()).then(render);
+  const ended: Promise<void> = turn
+    .catch(() => undefined)
+    .then(() => {
+      if (lastTurnOfPost.get(postId) === ended) lastTurnOfPost.delete(postId);
+    });
+  lastTurnOfPost.set(postId, ended);
+  return turn;
+}
+
+async function renderPost(reply: FastifyReply, id: number, port: number): Promise<void> {
+  const post = findPost(db(), id);
+  if (!post) {
+    sseError(reply, "Post not found");
+    return;
+  }
+
+  let theme;
+  try {
+    theme = loadTheme(post.theme);
+  } catch (err) {
+    sseError(reply, `Theme not found: ${(err as Error).message}`);
+    return;
+  }
+
+  let head: Record<string, string>;
+  let slides;
+  try {
+    const doc = parseOrThrow(post.markup);
+    head = doc.head;
+    slides = compileDocument(doc, theme);
+  } catch (err) {
+    sseError(reply, `Could not compile this post: ${(err as Error).message}`);
+    return;
+  }
+
+  if (slides.length === 0) {
+    sseError(reply, "This post has no slides.");
+    return;
+  }
+
+  const total = slides.length;
+  const fontBaseUrl = `http://localhost:${port}/assets/fonts`;
+  const uploadBase = uploadsBaseUrl();
+  const htmlList = slides.map((root, i) =>
+    renderTemplate(resolveImageUrls(root, uploadBase), {}, theme, {
+      index: i + 1,
+      total,
+      fontBaseUrl,
+    }),
+  );
+
+  const date = head["date"] || todayLocal();
+  const caption = formatCaption(head);
+
+  try {
+    const result = await renderSlides(htmlList, {
+      date,
+      slidesJson: { title: post.title, theme: post.theme, head },
+      caption,
+      db: db(),
+      onProgress: (done, doneTotal) => {
+        sseWrite(reply, "progress", { done, total: doneTotal });
+      },
+    });
+
+    const render = recordRender(db(), {
+      postId: post.id,
+      outputDir: result.dir,
+      slideCount: total,
+      sourceHash: sourceHash(post),
+    });
+
+    const files = result.files.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);
+
+    const { id: renderId, postId, slideCount, optimized, createdAt } = render;
+    sseDone(reply, { post, render: { id: renderId, postId, slideCount, optimized, createdAt }, files });
+  } catch (err) {
+    sseError(reply, (err as Error).message);
+  }
+}
 export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (fastify, { port }) => {
   fastify.post("/api/posts/:id/render", { schema: { params: renderParamsSchema } }, async (req, reply) => {
     sseHeaders(reply);
-    const { id } = req.params;
-    const post = findPost(db(), Number(id));
-    if (!post) {
-      sseError(reply, "Post not found");
-      return;
-    }
-
-    let theme;
-    try {
-      theme = loadTheme(post.theme);
-    } catch (err) {
-      sseError(reply, `Theme not found: ${(err as Error).message}`);
-      return;
-    }
-
-    let head: Record<string, string>;
-    let slides;
-    try {
-      const doc = parseOrThrow(post.markup);
-      head = doc.head;
-      slides = compileDocument(doc, theme);
-    } catch (err) {
-      sseError(reply, `Could not compile this post: ${(err as Error).message}`);
-      return;
-    }
-
-    if (slides.length === 0) {
-      sseError(reply, "This post has no slides.");
-      return;
-    }
-
-    const total = slides.length;
-    const fontBaseUrl = `http://localhost:${port}/assets/fonts`;
-    const uploadBase = uploadsBaseUrl();
-    const htmlList = slides.map((root, i) =>
-      renderTemplate(resolveImageUrls(root, uploadBase), {}, theme, {
-        index: i + 1,
-        total,
-        fontBaseUrl,
-      }),
-    );
-
-    const date = head["date"] || todayLocal();
-    const caption = formatCaption(head);
-
-    try {
-      const result = await renderSlides(htmlList, {
-        date,
-        slidesJson: { title: post.title, theme: post.theme, head },
-        caption,
-        db: db(),
-        onProgress: (done, doneTotal) => {
-          sseWrite(reply, "progress", { done, total: doneTotal });
-        },
-      });
-
-      const render = recordRender(db(), {
-        postId: post.id,
-        outputDir: result.dir,
-        slideCount: total,
-        sourceHash: sourceHash(post),
-      });
-
-      const files = result.files.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);
-
-      const { id, postId, slideCount, optimized, createdAt } = render;
-      sseDone(reply, { post, render: { id, postId, slideCount, optimized, createdAt }, files });
-    } catch (err) {
-      sseError(reply, (err as Error).message);
-    }
+    const id = Number(req.params.id);
+    await inTurn(id, () => renderPost(reply, id, port));
   });
 
   fastify.get("/api/posts/:id/export.zip", { schema: { params: renderParamsSchema } }, async (req, reply) => {

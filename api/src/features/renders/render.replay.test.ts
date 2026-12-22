@@ -7,13 +7,15 @@ import { buildTestApp } from "../../testing/buildTestApp.js";
 import { db, resetDb } from "../../lib/db.js";
 import { signInCookie } from "../../testing/ward.js";
 
-const chromium = vi.hoisted(() => ({ outputRoot: "", running: [] as (() => void)[] }));
+const chromium = vi.hoisted(() => ({ outputRoot: "", running: [] as ((failure?: Error) => void)[] }));
 
 vi.mock("@newspapper/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@newspapper/core")>()),
   renderSlides: async (_html: string[], options: RenderSlidesOptions) => {
     const dir = mkdtempSync(join(chromium.outputRoot, "run-"));
-    await new Promise<void>((finish) => chromium.running.push(finish));
+    await new Promise<void>((finish, fail) => {
+      chromium.running.push((failure) => (failure ? fail(failure) : finish()));
+    });
     writeFileSync(join(dir, "slides.json"), JSON.stringify(options.slidesJson));
     return { dir, files: [] };
   },
@@ -98,7 +100,41 @@ describe("a render that started first ends last", () => {
     newest = (JSON.parse(readFileSync(join(outputDir, "slides.json"), "utf8")) as { title: string }).title;
   }, 15_000);
 
-  it.fails("the newest render has the newest text", () => {
+  it("the newest render has the newest text", () => {
     expect(newest).toBe("June");
+  });
+});
+
+describe("renders that wait for each other", () => {
+  const start = async (cookies: Record<string, string>, postId: number) => {
+    const running = chromium.running.length;
+    const body = app.inject({ method: "POST", url: `/api/posts/${postId}/render`, cookies }).then((res) => res.body);
+    await vi.waitFor(() => expect(chromium.running).toHaveLength(running + 1), { timeout: 500 }).catch(() => undefined);
+    return { body };
+  };
+
+  it("a render that fails lets the next one start", async () => {
+    const { cookies } = await signInCookie();
+    const post = createPost(db(), { title: "May", markup: markup("May") });
+    const first = await start(cookies, post.id);
+    const second = await start(cookies, post.id);
+    expect(chromium.running).toHaveLength(1);
+    chromium.running.pop()!(new Error("Chromium went away"));
+    expect(await first.body).toContain("Chromium went away");
+    await vi.waitFor(() => expect(chromium.running).toHaveLength(1));
+    chromium.running.pop()!();
+    expect(await second.body).toContain("event: done");
+  });
+
+  it("two different posts render side by side", async () => {
+    const { cookies } = await signInCookie();
+    const may = createPost(db(), { title: "May", markup: markup("May") });
+    const june = createPost(db(), { title: "June", markup: markup("June") });
+    const first = await start(cookies, may.id);
+    const second = await start(cookies, june.id);
+    expect(chromium.running).toHaveLength(2);
+    chromium.running.splice(0).forEach((finish) => finish());
+    expect(await first.body).toContain("event: done");
+    expect(await second.body).toContain("event: done");
   });
 });
