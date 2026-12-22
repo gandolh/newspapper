@@ -59,9 +59,12 @@ deliberate action behind a confirm; it never happens automatically.
 [`source_hash`](./data.md#renders) with the post twice: before any slide is made smaller, and again in the step that sets
 the status, so an edit saved in between is caught too. A refused render keeps its smaller slides and its `optimized` flag.
 
-**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): two publishes at
-once, or one that stops half-way,
-encode a slide twice ([brief 47](../briefs/todo/47-a-slide-is-made-smaller-once.md)).
+**A slide is made smaller once** (since 2026-12-22,
+[brief 47](../briefs/done/47-a-slide-is-made-smaller-once.md)). Every slide is encoded in memory first. Then, in one step
+with no `await`, the render's flag is read again, each slide is written to `<name>.next`, all are renamed over the old
+ones, and the flag is set. A second publish that ran meanwhile writes nothing. A slide that can't be read or written
+leaves them all as they were. A process killed among the renames, or before the flag, can still leave slides that the
+next publish makes smaller again. One killed while writing leaves `.next` files, which the next publish replaces.
 
 ## Export
 

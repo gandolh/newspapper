@@ -156,8 +156,8 @@ output/
 
 JPEG only, no `.png` ([decisions.md](decisions.md#output-is-jpeg-not-png)) —
 draft quality ~92; `writeRun` deletes any stale `.png` it finds in the target
-dir. `POST /api/posts/:id/publish` (`core/src/publish`) re-encodes in place at
-~85 and flags the render `optimized`, guarding a repeat publish from
+dir. `POST /api/posts/:id/publish` (`core/src/publish`) re-encodes at
+~85, renames the result over each slide, and flags the render `optimized`, guarding a repeat publish from
 re-degrading the image.
 
 Each directory is recorded as a row in `renders`.

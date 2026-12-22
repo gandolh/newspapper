@@ -52,3 +52,27 @@ All settled. None is open.
 - When the second slide can't be read, the first is unchanged.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper server`.
+
+## Outcome (2026-12-22)
+
+Built. `optimizeOutputDir` returns the smaller slides, and `writeSlides` writes them all as `<name>.next` and then renames
+them. `publishPost` reads the flag again between the two, with no `await` from there to the flag. `optimizeSlideFile` is
+gone, as nothing called it. All files are written before the first rename, so a full disk changes no slide.
+
+What a stop leaves on the disk:
+
+| Stop | On the disk | The next Publish |
+|---|---|---|
+| while encoding | nothing changed | makes each slide smaller once |
+| while the `.next` files are written | the old slides, some `.next` files (a failed write removes them) | replaces them; once |
+| among the renames | some slides smaller, the rest old with their `.next`, flag not set | the smaller ones a second time |
+| after the renames, before the flag | all slides smaller, flag not set | all a second time |
+
+The last two need a killed process inside a few synchronous calls; the model does not have them. A leftover `.next` file
+goes into Export ZIP until a Publish replaces it.
+
+Both replays failed without `.fails` and pass. In the replay of the second press, the first publish now ends before the
+second starts, so two tests in `publish.test.ts` hold the second look: two publishes started together (it fails without
+it), and a second slide that can't be read. Two older tests there waited for a slide to change before editing or deleting
+the post; they now do it right after Publish starts, while the slides are encoded. `Encoding = "all, then write"` is in
+the three `today` configs, the old value is kept in `Publishing.one-by-one.cfg`. Awaits `node cli.ts newspapper server`.

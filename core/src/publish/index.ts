@@ -1,10 +1,18 @@
 import { existsSync } from "node:fs";
-import { findPost, latestRender, markRenderOptimized, setPostStatus, sourceHash } from "../storage/index.js";
+import {
+  findPost,
+  findRender,
+  latestRender,
+  markRenderOptimized,
+  setPostStatus,
+  sourceHash,
+} from "../storage/index.js";
 import type { DB } from "../storage/index.js";
 import type { Post, RenderRecord } from "../types.js";
-import { optimizeOutputDir, PUBLISH_JPEG_QUALITY } from "./optimize.js";
+import { optimizeOutputDir, PUBLISH_JPEG_QUALITY, writeSlides } from "./optimize.js";
 
-export { optimizeOutputDir, optimizeSlideFile, slideFilesIn, PUBLISH_JPEG_QUALITY } from "./optimize.js";
+export { optimizeOutputDir, slideFilesIn, writeSlides, PUBLISH_JPEG_QUALITY } from "./optimize.js";
+export type { SmallerSlide } from "./optimize.js";
 
 /**
  * The render's output directory is gone (manual cleanup, disk pruning). Its own
@@ -69,8 +77,15 @@ export async function publishPost(db: DB, postId: number): Promise<PublishResult
   let reencoded = 0;
   let finalRender: RenderRecord = render;
   if (!render.optimized) {
-    reencoded = await optimizeOutputDir(render.outputDir, PUBLISH_JPEG_QUALITY);
-    finalRender = markRenderOptimized(db, render.id) ?? render;
+    const smaller = await optimizeOutputDir(render.outputDir, PUBLISH_JPEG_QUALITY);
+    const current = findRender(db, render.id);
+    if (current && !current.optimized) {
+      writeSlides(smaller);
+      reencoded = smaller.length;
+      finalRender = markRenderOptimized(db, render.id) ?? render;
+    } else {
+      finalRender = current ?? render;
+    }
   }
 
   const publishing = existingPost(db, postId);

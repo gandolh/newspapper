@@ -21,10 +21,10 @@ CONSTANTS
               \*   "at the end"     looked at first, and again in the step that marks the post published
               \*                    (the code today)
   Encoding    \* how publishPost makes the slides smaller:
-              \*   "one by one"       encode a slide, write it, take the next (the code today)
+              \*   "one by one"       encode a slide, write it, take the next
               \*   "one at a time"    the same, and a second publish of that render waits
               \*   "all, then write"  encode every slide, then in one step: look at the flag again,
-              \*                      write them all and set it
+              \*                      write them all and set it (the code today)
 
 None == [slides |-> 0, text |-> 0]
 NoWork == [stage |-> "idle", render |-> 0, slide |-> 0, read |-> [s \in 1..Slides |-> 0]]
@@ -84,7 +84,7 @@ SetPostStatus(p, r) ==
   /\ published' = IF RefusedAtEnd(r) THEN published ELSE [slides |-> render[r].text, text |-> text]
 
 (* core/src/publish/index.ts, publishPost up to its first await: findPost, latestRender, refuseAnOlderText and the *)
-(* optimized flag, then optimizeSlideFile reads the first slide.                                                    *)
+(* optimized flag, then optimizeOutputDir reads the first slide.                                                          *)
 PublishPost(p) ==
   /\ publish[p].stage = "idle"
   /\ rows # <<>>
@@ -99,8 +99,9 @@ PublishPost(p) ==
              /\ UNCHANGED published
   /\ UNCHANGED <<text, render, rows, optimized, encoded>>
 
-(* core/src/publish/optimize.ts, optimizeSlideFile after sharp has encoded what was read: writeFileSync, and the *)
-(* next slide is read. After the last one markRenderOptimized and setPostStatus follow with no await between.    *)
+(* core/src/publish/optimize.ts, optimizeOutputDir after sharp has encoded what was read: the next slide is read. *)
+(* After the last one publishPost looks at the flag again (findRender), writeSlides writes them all,               *)
+(* markRenderOptimized and setPostStatus, with no await between. With "one by one" each slide is written at once.  *)
 OptimizeSlideFile(p) ==
   /\ Publishing(p)
   /\ LET r == publish[p].render
@@ -120,7 +121,8 @@ OptimizeSlideFile(p) ==
              /\ UNCHANGED <<optimized, published>>
   /\ UNCHANGED <<text, render, rows>>
 
-(* The process is killed, or a slide can't be read or written: publishPost never reaches its last lines. *)
+(* The process is killed, or a slide can't be read: publishPost never reaches its last lines. A stop inside     *)
+(* writeSlides, or between it and markRenderOptimized, is not in the model.                                      *)
 PublishStops(p) ==
   /\ Publishing(p)
   /\ publish' = [publish EXCEPT ![p].stage = "stopped"]

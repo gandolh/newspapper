@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { optimizeOutputDir, optimizeSlideFile, PUBLISH_JPEG_QUALITY, slideFilesIn } from "./optimize.js";
+import { optimizeOutputDir, PUBLISH_JPEG_QUALITY, slideFilesIn, writeSlides } from "./optimize.js";
 
 const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 
@@ -37,40 +37,46 @@ describe("slideFilesIn", () => {
   });
 });
 
-describe("optimizeSlideFile", () => {
-  it("re-encodes a JPEG in place, preserving dimensions", async () => {
-    const path = join(tmpDir, "slide-01.jpg");
-    const original = await noisyJpeg(400, 400, 100);
-    writeFileSync(path, original);
+describe("optimizeOutputDir and writeSlides", () => {
+  it("encodes every slide at the same size and writes nothing until asked", async () => {
+    const a = join(tmpDir, "slide-01.jpg");
+    const b = join(tmpDir, "slide-02.jpg");
+    writeFileSync(a, await noisyJpeg(400, 400, 100));
+    writeFileSync(b, await noisyJpeg(300, 300, 100));
+    writeFileSync(join(tmpDir, "slides.json"), "{}");
+    const beforeA = readFileSync(a);
+    const beforeB = readFileSync(b);
 
-    await optimizeSlideFile(path, PUBLISH_JPEG_QUALITY);
+    const smaller = await optimizeOutputDir(tmpDir, PUBLISH_JPEG_QUALITY);
 
-    const optimized = readFileSync(path);
-    expect(optimized.subarray(0, 3)).toEqual(JPEG_MAGIC);
-    expect(optimized.length).toBeLessThan(original.length);
+    expect(readFileSync(a).equals(beforeA)).toBe(true);
+    expect(readFileSync(b).equals(beforeB)).toBe(true);
 
-    const meta = await sharp(optimized).metadata();
-    expect(meta.width).toBe(400);
-    expect(meta.height).toBe(400);
+    writeSlides(smaller);
+
+    for (const [path, before, side] of [
+      [a, beforeA, 400],
+      [b, beforeB, 300],
+    ] as const) {
+      const after = readFileSync(path);
+      expect(after.subarray(0, 3)).toEqual(JPEG_MAGIC);
+      expect(after.length).toBeLessThan(before.length);
+      expect(await sharp(after).metadata()).toMatchObject({ width: side, height: side });
+    }
+    expect(readdirSync(tmpDir).sort()).toEqual(["slide-01.jpg", "slide-02.jpg", "slides.json"]);
   });
-});
 
-describe("optimizeOutputDir", () => {
-  it("re-encodes every slide file and reports how many it touched", async () => {
+  it("leaves every slide as it was when one of them can't be written", async () => {
     const a = join(tmpDir, "slide-01.jpg");
     const b = join(tmpDir, "slide-02.jpg");
     writeFileSync(a, await noisyJpeg(300, 300, 100));
     writeFileSync(b, await noisyJpeg(300, 300, 100));
-    writeFileSync(join(tmpDir, "slides.json"), "{}");
-
     const beforeA = readFileSync(a);
-    const beforeB = readFileSync(b);
+    const smaller = await optimizeOutputDir(tmpDir, PUBLISH_JPEG_QUALITY);
+    mkdirSync(`${b}.next`);
 
-    const count = await optimizeOutputDir(tmpDir, PUBLISH_JPEG_QUALITY);
+    expect(() => writeSlides(smaller)).toThrow();
 
-    expect(count).toBe(2);
-    expect(readFileSync(a).equals(beforeA)).toBe(false);
-    expect(readFileSync(b).equals(beforeB)).toBe(false);
-    expect(readFileSync(join(tmpDir, "slides.json"), "utf8")).toBe("{}");
+    expect(readFileSync(a).equals(beforeA)).toBe(true);
   });
 });

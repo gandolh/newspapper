@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setImmediate as nextTurn } from "node:timers/promises";
 import sharp from "sharp";
 import { getDb, type DB } from "../storage/db.js";
 import { createPost, findPost, removePost, updatePost } from "../storage/posts.js";
@@ -88,6 +87,35 @@ describe("publishPost", () => {
     expect(readFileSync(join(outputDir, "slide-02.jpg")).equals(afterFirst2)).toBe(true);
   });
 
+  it("makes each slide smaller once when two publishes run at the same time", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    const smallerOnce = (path: string) => sharp(readFileSync(path)).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+    const expected = [
+      await smallerOnce(join(outputDir, "slide-01.jpg")),
+      await smallerOnce(join(outputDir, "slide-02.jpg")),
+    ];
+
+    const results = await Promise.all([publishPost(db, post.id), publishPost(db, post.id)]);
+
+    expect(results.map((r) => r.reencoded).sort()).toEqual([0, 2]);
+    expect(readFileSync(join(outputDir, "slide-01.jpg")).equals(expected[0]!)).toBe(true);
+    expect(readFileSync(join(outputDir, "slide-02.jpg")).equals(expected[1]!)).toBe(true);
+  });
+
+  it("leaves the first slide as it was when the second can't be read", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    const before = readFileSync(join(outputDir, "slide-01.jpg"));
+    writeFileSync(join(outputDir, "slide-02.jpg"), "not a picture");
+
+    await expect(publishPost(db, post.id)).rejects.toThrow();
+
+    expect(readFileSync(join(outputDir, "slide-01.jpg")).equals(before)).toBe(true);
+    expect(latestRender(db, post.id)!.optimized).toBe(false);
+    expect(findPost(db, post.id)!.status).toBe("draft");
+  });
+
   it("re-optimizes a fresh render even after the post was already published once", async () => {
     const post = newPost();
     recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
@@ -135,10 +163,8 @@ describe("publishPost", () => {
   it("refuses when an edit is saved while the slides are made smaller", async () => {
     const post = newPost();
     recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
-    const before = readFileSync(join(outputDir, "slide-01.jpg"));
 
     const publishing = publishPost(db, post.id);
-    while (readFileSync(join(outputDir, "slide-01.jpg")).equals(before)) await nextTurn();
     updatePost(db, post.id, { title: "Post", markup: "<head></head><body>edited</body>" });
     await expect(publishing).rejects.toThrow(StaleRenderError);
 
@@ -148,10 +174,8 @@ describe("publishPost", () => {
   it("says the post is not found when it is deleted while the slides are made smaller", async () => {
     const post = newPost();
     recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
-    const before = readFileSync(join(outputDir, "slide-01.jpg"));
 
     const publishing = publishPost(db, post.id);
-    while (readFileSync(join(outputDir, "slide-01.jpg")).equals(before)) await nextTurn();
     removePost(db, post.id);
     await expect(publishing).rejects.toThrow(`Post ${post.id} not found`);
   });

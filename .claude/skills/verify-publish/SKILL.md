@@ -46,9 +46,11 @@ tense is fixed.
 - **`TheNewestRenderHasTheNewestText`.** A render that started before an edit ended after the next render, and its row
   got the higher id (`Publishing.by-end.cfg`). Fixed by
   [task 46](../../../corpus/briefs/done/46-renders-of-one-post-take-turns.md): the renders of one post take turns.
-- **`ASlideIsMadeSmallerOnce`.** A second Publish starts while the first is between two slides, or a publish stops
-  half-way and is done again. [Task 47](../../../corpus/briefs/todo/47-a-slide-is-made-smaller-once.md). Letting one
-  publish run at a time leaves the second path open (`Publishing.one-at-a-time.cfg`).
+- **`ASlideIsMadeSmallerOnce`.** A second Publish started while the first was between two slides, or a publish stopped
+  half-way and was done again (`Publishing.one-by-one.cfg`). Fixed by
+  [task 47](../../../corpus/briefs/done/47-a-slide-is-made-smaller-once.md): every slide is encoded, then the flag is read
+  again and they are all written. Letting one publish run at a time left the second path open
+  (`Publishing.one-at-a-time.cfg`).
 
 `Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all seven fixes. Each fix was also checked alone.
 
@@ -61,7 +63,8 @@ npx vitest run replay
 
 The first needs Java 11 or later and takes under a minute. The second runs `core/src/publish/publish.replay.test.ts`,
 `api/src/features/renders/render.replay.test.ts` and `ui/src/components/editor/saveQueue.replay.test.ts`. In each, a
-plain test does the steps and an `it.fails` test names the rule. An `it.fails` that turns red means the bug is gone.
+plain test does the steps and a second one names the rule. A new finding's rule starts as `it.fails`, which turns red
+when the bug is gone.
 Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving.test.tsx`.
 
 ## When you change the code
@@ -95,4 +98,5 @@ Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving
 - A request whose answer is lost has reached the server before the page hears of the failure, or never does. A request
   that arrives after the next one is left out.
 - Left out: a tab that closes, where the browser asks and nothing waits for the save; deleting a post that is open or
-  being published, Unpublish, a render that fails (it adds no row), Import .wzd, and Export ZIP while a publish runs.
+  being published, Unpublish, a render that fails (it adds no row), Import .wzd, Export ZIP while a publish runs, and a
+  process killed while the smaller slides are renamed into place or before the flag is set.

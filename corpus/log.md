@@ -2230,3 +2230,5 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 ## [2026-12-22] done | brief 48: a post that didn't open shows why and offers "Try again", and no longer becomes a new post
 
 ## [2026-12-22] done | brief 46: renders of one post take turns, so the newest render has the newest text
+
+## [2026-12-22] done | brief 47: a publish encodes every slide before it writes any, so a second or half-done publish does not soften a slide again

@@ -81,7 +81,7 @@ describe("Publish is pressed again while the first one runs", () => {
     firstSlide = readFileSync(slide(1));
   });
 
-  it.fails("the first slide is made smaller once", () => {
+  it("the first slide is made smaller once", () => {
     expect(firstSlide.equals(expected)).toBe(true);
   });
 });
@@ -101,7 +101,7 @@ describe("a publish stops at the second slide, and Publish is pressed again", ()
     firstSlide = readFileSync(slide(1));
   });
 
-  it.fails("the first slide is made smaller once", () => {
+  it("the first slide is made smaller once", () => {
     expect(firstSlide.equals(expected)).toBe(true);
   });
 });
