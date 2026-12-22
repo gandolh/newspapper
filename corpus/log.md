@@ -2168,3 +2168,7 @@ before it became a brief. Nothing was built.
   looked unrendered, and lists looked empty, when the server didn't answer.
 - [Task 41](briefs/todo/41-a-field-does-not-zoom-the-page-on-an-iphone.md), A field does not zoom the page on an
   iPhone: fields were 14 px, and Safari zooms in below 16.
+
+## [2026-12-22] done | Dependencies: Vite, parse5 and semver moved past their faults
+
+From a dependency audit. `vite` 6.4.5 to 6.4.6 (GHSA-p4f5-76q4-ffq7, critical, the dev server). `parse5` 7.3.0 to 8.1.1 (GHSA-wp8c-jm64-5g84, docs build and tests), with a root override because `cheerio` and others still ask for 7; its `entities` goes from 6.0.1 to 9.0.0, and the override goes once they ask for 8. `semver` 6.3.1 to 6.3.2 (GHSA-rfgr-cjwv-66j6). `npm run check` passes (1161 tests), and the web and docs builds. No deploy of its own: it ships with the next one.
