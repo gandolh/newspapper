@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { format, isFormatted, getComponentSpec, lintSource, parse } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
 import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
-import { api, ApiError, sse } from "@/lib/api";
+import { api, ApiError, loginUrl, sse } from "@/lib/api";
 import type { Post, Settings } from "@/lib/types";
 import { SourcePane } from "./SourcePane.js";
 import { PreviewPane } from "./PreviewPane.js";
@@ -55,7 +55,7 @@ interface ThemeRecord {
   tokens: Theme | null;
 }
 
-type SaveState = "clean" | "dirty" | "saving" | "saved" | "error";
+type SaveState = "clean" | "dirty" | "saving" | "saved" | "error" | "signed-out";
 
 type Pane = "source" | "preview" | "inspector";
 
@@ -266,8 +266,9 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   useEffect(() => {
     saveQueue.current = createSaveQueue({
       read: () => ({ markup: sourceRef.current, theme: themeRef.current }),
-      create: (body, key) => api<Post>("/api/posts", { method: "POST", json: { ...body, key } }),
-      update: (id, body) => api<Post>(`/api/posts/${id}`, { method: "PUT", json: body }),
+      create: (body, key) =>
+        api<Post>("/api/posts", { method: "POST", json: { ...body, key }, skipAuthRedirect: true }),
+      update: (id, body) => api<Post>(`/api/posts/${id}`, { method: "PUT", json: body, skipAuthRedirect: true }),
       onStart: () => setSaveState("saving"),
       onSaved: (body, id, created) => {
         if (created) {
@@ -281,6 +282,10 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setSaveState(current ? "saved" : "dirty");
       },
       onError: (err) => {
+        if (err instanceof ApiError && err.status === 401) {
+          setSaveState("signed-out");
+          return;
+        }
         setSaveState("error");
         addToastRef.current(err instanceof ApiError ? err.message : "Could not save this post.", "error");
       },
@@ -346,6 +351,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   }, []);
 
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
+  const saveFailed = saveState === "error" || saveState === "signed-out";
 
   const sourcePane = (
     <SourcePane
@@ -417,16 +423,30 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
             >
               {errorCount ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}` : "Compiles"}
             </Mark>
-            <Mark tone={saveState === "error" ? "rubylith" : "dim"} icon={saveState === "error" ? "alert" : "disk"}>
-              {saveState === "saving"
-                ? "Saving…"
-                : saveState === "dirty"
-                  ? "Unsaved"
-                  : saveState === "error"
-                    ? "Save failed"
-                    : postId
-                      ? "Saved"
-                      : "New post"}
+            <Mark tone={saveFailed ? "rubylith" : "dim"} icon={saveFailed ? "alert" : "disk"}>
+              {saveState === "signed-out" ? (
+                <>
+                  Signed out, not saved
+                  <a
+                    href={loginUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-graphite underline decoration-1 underline-offset-[3px] hover:text-graphite-deep phone:flex phone:min-h-[44px] phone:items-center"
+                  >
+                    Sign in
+                  </a>
+                </>
+              ) : saveState === "saving" ? (
+                "Saving…"
+              ) : saveState === "dirty" ? (
+                "Unsaved"
+              ) : saveState === "error" ? (
+                "Save failed"
+              ) : postId ? (
+                "Saved"
+              ) : (
+                "New post"
+              )}
             </Mark>
           </div>
           <PostDetails

@@ -38,8 +38,7 @@ stateDiagram-v2
 While the post is rendered but edited since, its card on Posts says "Edited since the render" and Publish is off, so the
 old text can't go out as published.
 
-Left out: Unpublish and editing a published post, a save that fails after the first render, a save refused because you
-were signed out ([task 43](../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md)), exporting
+Left out: Unpublish and editing a published post, a save that fails after the first render, exporting
 before publishing, and leaving the editor with something unsaved. Export ZIP only downloads the slides. You post them
 yourself.
 

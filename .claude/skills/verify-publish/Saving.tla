@@ -17,8 +17,8 @@ CONSTANTS
                 \*   "stores it"      the same, and the repeat's text is stored in it (the code today)
   Retries,      \* TRUE: a failed save is tried again by itself. FALSE: nothing does that (the code today)
   SignedOut     \* what a save does when the session has ended:
-                \*   "leaves"  the page becomes the sign-in page (the code today)
-                \*   "stays"   the editor stays and says that the save failed
+                \*   "leaves"  the page becomes the sign-in page
+                \*   "stays"   the editor stays and says that the save failed (the code today)
 
 Tabs == {Writer} \cup Readers
 NoRequest == [stage |-> "none", id |-> 0, text |-> 0]
@@ -190,7 +190,8 @@ SignIn ==
   /\ session' = TRUE
   /\ UNCHANGED <<typed, failures, posts, page, text, id, label, dirty, timer, again, request, stored, owed>>
 
-(* ui/src/lib/api.ts, api(): a 401 calls redirectToLogin, and the page with its text is gone. *)
+(* EditorIsland.tsx, create and update pass skipAuthRedirect, so a 401 reaches onError. Before that,     *)
+(* api() in ui/src/lib/api.ts called redirectToLogin, and the page with its text was gone ("leaves").     *)
 SaveIsRefused(t) ==
   /\ failures < MaxFailures
   /\ request[t].stage = "sent"

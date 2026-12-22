@@ -1,6 +1,6 @@
 # Task 43: A save refused by a closed session keeps the text
 
-**Depends on:** none. Build it before or together with [task 38](38-leaving-the-editor-saves-what-you-typed.md), whose
+**Depends on:** none. Build it before or together with [task 38](../todo/38-leaving-the-editor-saves-what-you-typed.md), whose
 "leave this page?" question would otherwise show on this path.
 
 **Builder:** Sonnet.
@@ -49,3 +49,13 @@ All settled. None is open.
 - With the session closed, the text stays on the screen and the bar says why it isn't saved.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper all`.
+
+## Outcome (2026-12-22)
+
+Built as decided. `create` and `update` in `EditorIsland.tsx` pass `skipAuthRedirect`, and a 401 puts "Signed out, not
+saved" in the bar with a "Sign in" link that opens a new tab. No toast goes with it, since the server's word for it is
+"unauthorized" and the bar already says why. Every other request still redirects.
+
+The replay failed without the change and passes with it, and a test stores the text with the next Save after signing
+in. In `verify-publish`, `SignedOut` is "stays" in the three `today` configs, and `Saving.leaves-the-editor.cfg` keeps
+the broken path. The bar was not looked at on a phone.

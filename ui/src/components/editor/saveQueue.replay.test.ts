@@ -81,6 +81,8 @@ async function openEditor(url: string): Promise<void> {
 
 const source = () => container.querySelector<HTMLTextAreaElement>('[aria-label="Wizard markup"]')!;
 
+const button = (name: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === name)!;
+
 async function type(markup: string): Promise<void> {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(source(), markup);
@@ -147,10 +149,30 @@ describe("a save is refused because the session has ended", () => {
     await wait(AUTOSAVE_MS);
     expect(server.saves).toBe(1);
     expect(server.posts.get(1)).toBe(wzd("one"));
-    destinations = leftFor;
+    destinations = [...leftFor];
   });
 
-  it.fails("the editor stays open with the text in it", () => {
+  it("the editor stays open with the text in it", () => {
     expect(destinations).toEqual([]);
+  });
+
+  it("says why, and stores the text with the next save after signing in in another tab", async () => {
+    const server = fakeServer([wzd("one")]);
+    await openEditor("/?post=1");
+    server.answer = "session has ended";
+    await type(wzd("two"));
+    await wait(AUTOSAVE_MS);
+    expect(source().value).toBe(wzd("two"));
+    expect(container.textContent).toContain("Signed out, not saved");
+    const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Sign in")!;
+    expect(link.getAttribute("href")).toMatch(/\/login$/);
+    expect(link.target).toBe("_blank");
+    expect(document.body.textContent).not.toContain("unauthorized");
+
+    server.answer = "arrives";
+    await act(async () => button("Save").click());
+    await wait(0);
+    expect(server.posts.get(1)).toBe(wzd("two"));
+    expect(container.textContent).not.toContain("Signed out");
   });
 });

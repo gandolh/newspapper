@@ -27,9 +27,10 @@ tense is fixed.
   [task 42](../../../corpus/briefs/done/42-publish-refuses-slides-with-an-older-text.md): a render remembers its text, and
   Publish looks twice. Comparing dates would have missed an edit saved while the render ran (`Publishing.by-date.cfg`),
   and looking only at the start one saved while the slides are made smaller (`Publishing.at-the-start.cfg`).
-- **`AFailedSaveIsSaid`.** The session ends, and the next save's 401 opens the sign-in page in place of the editor, with
-  the text gone. [Task 43](../../../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md). After
-  every other failure the bar does say "Save failed", then "Unsaved" or "Saving…".
+- **`AFailedSaveIsSaid`.** The session ended, and the next save's 401 opened the sign-in page in place of the editor,
+  with the text gone (`Saving.leaves-the-editor.cfg`). Fixed by
+  [task 43](../../../corpus/briefs/done/43-a-save-refused-by-a-closed-session-keeps-the-text.md): a save stays in the
+  editor, and the bar says "Signed out, not saved" with a link to sign in in a new tab.
 - **`APostExistsOnce`.** The first save was stored and its answer was lost, so the next save made a second post
   (`Saving.without-key.cfg`). Fixed by [task 44](../../../corpus/briefs/done/44-a-post-that-was-written-once-exists-once.md):
   the page names the post, and a repeat stores its text in the post that is there. A server that knew the repeat but
