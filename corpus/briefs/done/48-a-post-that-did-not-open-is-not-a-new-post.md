@@ -56,3 +56,21 @@ All settled. None is open.
   address.
 - No request writes anything until a post is open.
 - `npm run check` exits 0. Deploy step: the UI, the owner's.
+
+## Outcome (2026-12-22)
+
+Built. A post that fails to load shows "That post didn't open", the reason and "Try again"; a 404 shows "That post no
+longer exists." with "New post" and "Back to your posts". The title, Save, Render and the panes don't show while the
+post is loading or after it failed, so the save queue has nothing to write. The error component is
+`ui/src/components/ui/LoadError.tsx` (`title`, `reason`, `onRetry`), for task 40 to use.
+
+- The reason is what the server answered ("Internal Server Error" for a plain 500), or "The server did not answer." when
+  no answer came.
+- A session that ended (401) goes to the sign-in page as before, with the post's address as `next`; the error is behind
+  it.
+- "Try again" pressed twice asks once: the first press replaces the error with the loading placeholder.
+- "New post" replaces the dead address with `/`, so Back doesn't return to it.
+
+The missing-post test file has the six cases; all failed against the old editor. The error was looked at in Chromium on
+a stubbed API at 390x844 and 1280x800, light and dark. `check-models.mjs sync verify-publish` ran clean: the model has
+no step for a failed load, which opens no editor. Awaits `node cli.ts newspapper deploy`.

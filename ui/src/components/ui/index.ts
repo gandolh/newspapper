@@ -60,3 +60,6 @@ export type { PopoverProps } from "./Popover";
 
 export { FullScreenDialog } from "./FullScreenDialog";
 export type { FullScreenDialogProps } from "./FullScreenDialog";
+
+export { LoadError } from "./LoadError";
+export type { LoadErrorProps } from "./LoadError";

@@ -70,6 +70,8 @@ Two processes:
 - **UI** — the Vite dev server on `http://localhost:4321`, serving the app under
   `/newspapper/` and proxying the API's paths to 3001
 
+A server or seed started in the repo's root loads `.env` by itself; for a throwaway one, start it from another folder with `NEWSPAPPER_BASE=/` and its data paths in that folder.
+
 Open `http://localhost:4321/newspapper/`. Signing in goes through Ward, the
 estate's identity service; locally its container in
 `wzd_auth/infrastructure/local`. See

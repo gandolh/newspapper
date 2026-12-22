@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { format, isFormatted, getComponentSpec, lintSource, parse } from "@newspapper/core/wizard";
 import type { Theme } from "@newspapper/core/templates";
-import { Button, DocBar, EditableTitle, Mark, Select, Skeleton, Tabs, ToastProvider, useToast } from "../ui";
+import {
+  Button,
+  DocBar,
+  EditableTitle,
+  EmptyState,
+  LoadError,
+  Mark,
+  Select,
+  Skeleton,
+  Tabs,
+  ToastProvider,
+  useToast,
+} from "../ui";
 import { guardLeaving, navigate } from "@/router";
 import { api, ApiError, loginUrl, sse } from "@/lib/api";
 import type { Post, Settings } from "@/lib/types";
@@ -61,6 +73,8 @@ interface ThemeRecord {
 
 type SaveState = "clean" | "dirty" | "saving" | "saved" | "error" | "signed-out";
 
+type LoadFailure = { gone: true } | { gone: false; reason: string };
+
 type Pane = "source" | "preview" | "inspector";
 
 const PANE_TABS: readonly { value: Pane; label: string }[] = [
@@ -99,8 +113,11 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [selectedPath, setSelectedPath] = useState<WzdPath | null>(null);
   const [revealToken, setRevealToken] = useState(0);
 
-  const [postId, setPostId] = useState<number | null>(propPostId ?? null);
-  const [loading, setLoading] = useState(false);
+  const [postId, setPostId] = useState<number | null>(null);
+  const [openId] = useState(() => (initialMarkup === undefined ? (propPostId ?? postIdFromUrl()) : null));
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(openId !== null);
+  const [failure, setFailure] = useState<LoadFailure | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("clean");
   const [leaveQuestion, setLeaveQuestion] = useState<LeaveQuestion | null>(null);
@@ -365,14 +382,10 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   }, []);
 
   useEffect(() => {
-    if (initialMarkup !== undefined) return;
-    const id = propPostId ?? postIdFromUrl();
-    if (!id) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
+    if (openId === null) return;
     void (async () => {
       try {
-        const post = await api<Post>(`/api/posts/${id}`);
+        const post = await api<Post>(`/api/posts/${openId}`);
         sourceRef.current = post.markup;
         setSource(post.markup);
         setPreviewSource(post.markup);
@@ -383,18 +396,16 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setDirty(false);
         setSaveState("clean");
       } catch (err) {
-        const message =
+        setFailure(
           err instanceof ApiError && err.status === 404
-            ? "That post no longer exists."
-            : err instanceof ApiError
-              ? err.message
-              : "Could not open that post.";
-        addToastRef.current(message, "error");
+            ? { gone: true }
+            : { gone: false, reason: err instanceof ApiError ? err.message : "The server did not answer." },
+        );
       } finally {
         setLoading(false);
       }
     })();
-  }, [propPostId, initialMarkup]);
+  }, [openId, attempt]);
 
   useEffect(() => {
     if (!dirty || loading) return;
@@ -423,6 +434,17 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     return () => window.removeEventListener("resize", update);
   }, []);
 
+  const retryLoad = (): void => {
+    setFailure(null);
+    setLoading(true);
+    setAttempt((count) => count + 1);
+  };
+  const startNewPost = (): void => {
+    setFailure(null);
+    navigate("/", { replace: true });
+  };
+
+  const ready = !loading && failure === null;
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
   const saveFailed = saveState === "error" || saveState === "signed-out";
 
@@ -478,90 +500,92 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <DocBar>
-        <EditableTitle
-          className="flex-[1_1_380px] phone:flex-none"
-          label="Post title"
-          value={doc.head["title"] ?? ""}
-          fallback="Untitled post"
-          disabled={broken}
-          onCommit={(next) => write(setHeadField(sourceRef.current, "title", next))}
-        />
-        <div className="flex flex-wrap items-end gap-card phone:items-center phone:gap-tight">
-          <div className="flex h-[38px] items-center gap-[14px] self-end font-chrome text-body leading-body font-semibold text-graphite-soft phone:h-(--target) phone:gap-snug phone:self-auto">
-            <Mark
-              tone={errorCount ? "rubylith" : "ink"}
-              icon={errorCount ? "alert" : "check"}
-              className="text-graphite-soft [&>svg]:text-process-blue"
-            >
-              {errorCount ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}` : "Compiles"}
-            </Mark>
-            <Mark tone={saveFailed ? "rubylith" : "dim"} icon={saveFailed ? "alert" : "disk"}>
-              {saveState === "signed-out" ? (
-                <>
-                  Signed out, not saved
-                  <a
-                    href={loginUrl()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-graphite underline decoration-1 underline-offset-[3px] hover:text-graphite-deep phone:flex phone:min-h-[44px] phone:items-center"
-                  >
-                    Sign in
-                  </a>
-                </>
-              ) : saveState === "saving" ? (
-                "Saving…"
-              ) : saveState === "dirty" ? (
-                "Unsaved"
-              ) : saveState === "error" ? (
-                "Save failed"
-              ) : postId ? (
-                "Saved"
-              ) : (
-                "New post"
-              )}
-            </Mark>
+      {ready && (
+        <DocBar>
+          <EditableTitle
+            className="flex-[1_1_380px] phone:flex-none"
+            label="Post title"
+            value={doc.head["title"] ?? ""}
+            fallback="Untitled post"
+            disabled={broken}
+            onCommit={(next) => write(setHeadField(sourceRef.current, "title", next))}
+          />
+          <div className="flex flex-wrap items-end gap-card phone:items-center phone:gap-tight">
+            <div className="flex h-[38px] items-center gap-[14px] self-end font-chrome text-body leading-body font-semibold text-graphite-soft phone:h-(--target) phone:gap-snug phone:self-auto">
+              <Mark
+                tone={errorCount ? "rubylith" : "ink"}
+                icon={errorCount ? "alert" : "check"}
+                className="text-graphite-soft [&>svg]:text-process-blue"
+              >
+                {errorCount ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}` : "Compiles"}
+              </Mark>
+              <Mark tone={saveFailed ? "rubylith" : "dim"} icon={saveFailed ? "alert" : "disk"}>
+                {saveState === "signed-out" ? (
+                  <>
+                    Signed out, not saved
+                    <a
+                      href={loginUrl()}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-graphite underline decoration-1 underline-offset-[3px] hover:text-graphite-deep phone:flex phone:min-h-[44px] phone:items-center"
+                    >
+                      Sign in
+                    </a>
+                  </>
+                ) : saveState === "saving" ? (
+                  "Saving…"
+                ) : saveState === "dirty" ? (
+                  "Unsaved"
+                ) : saveState === "error" ? (
+                  "Save failed"
+                ) : postId ? (
+                  "Saved"
+                ) : (
+                  "New post"
+                )}
+              </Mark>
+            </div>
+            <PostDetails
+              head={doc.head}
+              disabled={broken}
+              className="phone:hidden"
+              onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
+            />
+            <Select
+              label="Slide theme"
+              labelClassName="phone:sr-only"
+              options={themes.filter((t) => t.tokens).map((t) => ({ value: t.name, label: t.name }))}
+              value={themeName}
+              placeholder="Theme"
+              onValueChange={(value) => {
+                setThemeName(value);
+                markUnsaved();
+              }}
+              className="min-w-[190px]"
+              wrapperClassName="phone:min-w-0 phone:flex-[1_1_150px]"
+            />
           </div>
-          <PostDetails
-            head={doc.head}
-            disabled={broken}
-            className="phone:hidden"
-            onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
-          />
-          <Select
-            label="Slide theme"
-            labelClassName="phone:sr-only"
-            options={themes.filter((t) => t.tokens).map((t) => ({ value: t.name, label: t.name }))}
-            value={themeName}
-            placeholder="Theme"
-            onValueChange={(value) => {
-              setThemeName(value);
-              markUnsaved();
-            }}
-            className="min-w-[190px]"
-            wrapperClassName="phone:min-w-0 phone:flex-[1_1_150px]"
-          />
-        </div>
-        <div className="flex items-center gap-[10px] self-end phone:self-stretch phone:*:flex-1">
-          <PostDetails
-            head={doc.head}
-            disabled={broken}
-            className="hidden phone:inline-flex"
-            onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
-          />
-          <Button
-            variant="secondary"
-            className="disabled:border-solid disabled:border-field-edge disabled:bg-none disabled:text-graphite-soft"
-            onClick={() => void save()}
-            disabled={!dirty || saveState === "saving"}
-          >
-            Save
-          </Button>
-          <Button loading={rendering} disabled={!postId || errorCount > 0 || dirty} onClick={() => void render()}>
-            Render
-          </Button>
-        </div>
-      </DocBar>
+          <div className="flex items-center gap-[10px] self-end phone:self-stretch phone:*:flex-1">
+            <PostDetails
+              head={doc.head}
+              disabled={broken}
+              className="hidden phone:inline-flex"
+              onSetHead={(field, value) => write(setHeadField(sourceRef.current, field, value))}
+            />
+            <Button
+              variant="secondary"
+              className="disabled:border-solid disabled:border-field-edge disabled:bg-none disabled:text-graphite-soft"
+              onClick={() => void save()}
+              disabled={!dirty || saveState === "saving"}
+            >
+              Save
+            </Button>
+            <Button loading={rendering} disabled={!postId || errorCount > 0 || dirty} onClick={() => void render()}>
+              Render
+            </Button>
+          </div>
+        </DocBar>
+      )}
 
       {loading && (
         <div className="p-card">
@@ -569,7 +593,29 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         </div>
       )}
 
-      {!loading && phone && (
+      {failure && (
+        <div className="p-card">
+          {failure.gone ? (
+            <div role="alert">
+              <EmptyState
+                title="That post no longer exists."
+                action={
+                  <div className="flex flex-wrap gap-tight">
+                    <Button onClick={startNewPost}>New post</Button>
+                    <Button variant="secondary" onClick={() => navigate("/posts")}>
+                      Back to your posts
+                    </Button>
+                  </div>
+                }
+              />
+            </div>
+          ) : (
+            <LoadError title="That post didn't open" reason={failure.reason} onRetry={retryLoad} />
+          )}
+        </div>
+      )}
+
+      {ready && phone && (
         <Tabs
           label="Editor pane"
           tabs={PANE_TABS}
@@ -589,7 +635,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         </Tabs>
       )}
 
-      {!loading && !phone && (
+      {ready && !phone && (
         <div
           className="relative grid min-h-0 flex-1 grid-cols-[var(--left,400px)_minmax(0,1fr)_var(--right,300px)] grid-rows-[minmax(0,1fr)] items-stretch gap-column px-gutter py-card max-[1099px]:grid-cols-[var(--left,380px)_minmax(0,1fr)] max-[1099px]:grid-rows-none max-[1099px]:pb-[40px] min-[1400px]:grid-cols-[var(--left,560px)_minmax(0,1fr)_var(--right,300px)]"
           style={

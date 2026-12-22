@@ -2182,7 +2182,7 @@ The `verify-publish` skill holds two TLA+ models of the save queue, the render r
 An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
 brief. Nothing was built.
 
-- [Task 48](briefs/todo/48-a-post-that-did-not-open-is-not-a-new-post.md), A post that didn't open is not a new post:
+- [Task 48](briefs/done/48-a-post-that-did-not-open-is-not-a-new-post.md), A post that didn't open is not a new post:
   when a post can't be loaded, the editor says so and offers to try again, and no longer opens a new post in its
   place.
 - [Task 49](briefs/done/49-a-deleted-source-stays-deleted.md), A deleted source stays deleted: the list of first
@@ -2226,3 +2226,5 @@ The editor names a new post with a UUID before it sends it (`posts.client_key`, 
 ## [2026-12-22] done | Task 38: leaving the editor saves what you typed
 
 A link, the browser's Back and "Sign out" wait for the save and then go on. When it fails, or takes over five seconds, a dialog asks: Stay, or Leave without saving. Closing the tab with something unsaved brings up the browser's own question, and a hidden page saves at once. `verify-publish` has a seventh rule, `ALeftTextIsStored`. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/38-leaving-the-editor-saves-what-you-typed.md).
+
+## [2026-12-22] done | brief 48: a post that didn't open shows why and offers "Try again", and no longer becomes a new post
