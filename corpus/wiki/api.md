@@ -86,7 +86,7 @@ tells the author their title is missing.
 | POST | `/api/posts` | `{ markup, theme?, key? }`: a string markup, a string (or null) theme, a UUID the page made for this post | 201 `PostRow` · 400 missing or non-string markup, a non-string or unknown theme, a `key` that is no UUID |
 | GET | `/api/posts/:id` | — | `PostRow` · 404 |
 | PUT | `/api/posts/:id` | `{ markup, theme? }` | `PostRow` · 400 · 404. An omitted theme keeps the post's current one. |
-| PUT | `/api/posts/:id/status` | `{ status: 'draft' \| 'published' }` | `PostRow` · 400 · 404 |
+| PUT | `/api/posts/:id/status` | `{ status: 'draft' }`: Unpublish. Publishing goes through `/publish` | `PostRow` · 400 · 404 |
 | DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away |
 
 **A repeated `key` writes the same post** (since 2026-12-22,

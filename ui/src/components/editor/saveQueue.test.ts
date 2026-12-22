@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSaveQueue, type SaveBody } from "./saveQueue";
 
 function fakeServer() {
@@ -60,6 +60,18 @@ function harness(initialId: number | null) {
 }
 
 describe("createSaveQueue", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("saves a post that exists where the browser can make no key", async () => {
+    vi.stubGlobal("crypto", {});
+    const { server, queue } = harness(5);
+    const saved = queue.save();
+    await flush();
+    server.pending[0]!.resolve();
+    await saved;
+    expect(server.db.get(5)?.markup).toBe("v1");
+  });
+
   it("two rapid saves on a new post make exactly one POST, then a PUT", async () => {
     const { server, queue, edit } = harness(null);
     const first = queue.save();

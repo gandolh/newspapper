@@ -168,39 +168,21 @@ describe("post theme validation", () => {
 });
 
 describe("PUT /api/posts/:id/status", () => {
-  it("moves a post between draft and published", async () => {
-    const created = await inject({
-      method: "POST",
-      url: "/api/posts",
-      payload: { markup: "<body>\n  <Slide />\n</body>\n" },
-    });
-    const { id } = created.json();
-    expect(created.json().status).toBe("draft");
+  it("refuses to publish, naming Publish, and the post stays a draft", async () => {
+    const created = await inject({ method: "POST", url: "/api/posts", payload: { markup: "<body />" } });
+    const { id } = created.json<{ id: number }>();
 
-    const published = await inject({
-      method: "PUT",
-      url: `/api/posts/${id}/status`,
-      payload: { status: "published" },
-    });
-    expect(published.statusCode).toBe(200);
-    expect(published.json().status).toBe("published");
-
-    const bad = await inject({
-      method: "PUT",
-      url: `/api/posts/${id}/status`,
-      payload: { status: "rendered" },
-    });
-    expect(bad.statusCode).toBe(400);
+    const res = await inject({ method: "PUT", url: `/api/posts/${id}/status`, payload: { status: "published" } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "status must be 'draft'. To publish a post, use Publish" });
+    const after = await inject({ method: "GET", url: `/api/posts/${id}` });
+    expect(after.json()).toMatchObject({ status: "draft", publishedAt: null });
 
     await inject({ method: "DELETE", url: `/api/posts/${id}` });
   });
 
   it("404 for a non-existent post", async () => {
-    const res = await inject({
-      method: "PUT",
-      url: "/api/posts/999999/status",
-      payload: { status: "published" },
-    });
+    const res = await inject({ method: "PUT", url: "/api/posts/999999/status", payload: { status: "draft" } });
     expect(res.statusCode).toBe(404);
   });
 });
@@ -295,6 +277,12 @@ describe("the publish reply", () => {
       expect(Object.keys(body.render)).toEqual(["id", "postId", "slideCount", "optimized", "createdAt"]);
       expect(body.reencoded).toBe(1);
       expect(res.body).not.toContain(dir);
+
+      const published = await inject({ method: "GET", url: `/api/posts/${id}` });
+      expect(published.json()).toMatchObject({ status: "published" });
+      const draft = await inject({ method: "PUT", url: `/api/posts/${id}/status`, payload: { status: "draft" } });
+      expect(draft.statusCode).toBe(200);
+      expect(draft.json()).toMatchObject({ status: "draft" });
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await inject({ method: "DELETE", url: `/api/posts/${id}` });

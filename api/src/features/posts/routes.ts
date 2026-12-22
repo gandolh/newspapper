@@ -120,7 +120,7 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
       schema: {
         params: postParamsSchema,
         body: statusInputSchema,
-        response: { 200: postSchema, 404: errorSchema },
+        response: { 200: postSchema, 400: errorSchema, 404: errorSchema },
       },
     },
     async (req, reply) => {

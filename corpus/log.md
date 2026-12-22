@@ -2216,3 +2216,5 @@ A render remembers the text it was made from (`renders.source_hash`, schema 7). 
 ## [2026-12-22] done | Task 44: a post that was written once exists once
 
 The editor names a new post with a UUID before it sends it (`posts.client_key`, schema 8). When the answer to the first save is lost, the next save writes into the post that is there, with the newest text. Import .wzd sends no key. The renders, publish and export routes have a wiki page of their own, [api-renders.md](wiki/api-renders.md). Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/44-a-post-that-was-written-once-exists-once.md).
+
+## [2026-12-22] maintenance | after the review of 42 and 44: the status route only takes "draft", so only Publish publishes (it checks the slides); the save queue makes its key at a first save, so a post that exists opens without crypto.randomUUID

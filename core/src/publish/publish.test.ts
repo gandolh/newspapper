@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import sharp from "sharp";
 import { getDb, type DB } from "../storage/db.js";
-import { createPost, findPost, updatePost } from "../storage/posts.js";
+import { createPost, findPost, removePost, updatePost } from "../storage/posts.js";
 import { recordRender, latestRender, sourceHash } from "../storage/renders.js";
 import { publishPost, StaleRenderError } from "./index.js";
 
@@ -143,5 +143,16 @@ describe("publishPost", () => {
     await expect(publishing).rejects.toThrow(StaleRenderError);
 
     expect(findPost(db, post.id)).toMatchObject({ status: "draft", publishedAt: null });
+  });
+
+  it("says the post is not found when it is deleted while the slides are made smaller", async () => {
+    const post = newPost();
+    recordRender(db, { postId: post.id, outputDir, slideCount: 2, sourceHash: sourceHash(post) });
+    const before = readFileSync(join(outputDir, "slide-01.jpg"));
+
+    const publishing = publishPost(db, post.id);
+    while (readFileSync(join(outputDir, "slide-01.jpg")).equals(before)) await nextTurn();
+    removePost(db, post.id);
+    await expect(publishing).rejects.toThrow(`Post ${post.id} not found`);
   });
 });

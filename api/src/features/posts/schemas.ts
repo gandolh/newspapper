@@ -41,11 +41,8 @@ export const postCreateSchema = postInputSchema.extend({
   key: z.uuid({ error: "key must be a UUID" }).optional(),
 });
 
-const status = "status must be 'draft' or 'published'";
-export const statusInputSchema = z.object(
-  { status: z.enum(["draft", "published"], { error: status }) },
-  { error: status },
-);
+const status = "status must be 'draft'. To publish a post, use Publish";
+export const statusInputSchema = z.object({ status: z.literal("draft", { error: status }) }, { error: status });
 
 export const deletedSchema = z.object({ id: z.number(), deleted: z.literal(true) });
 
