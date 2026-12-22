@@ -12,9 +12,9 @@ CONSTANTS
   MaxTyped,     \* how often someone types, in all tabs together
   MaxFailures,  \* how many saves fail
   FirstSave,    \* what the server does when the first save of a post comes twice:
-                \*   "makes another"  each POST makes a post (the code today)
+                \*   "makes another"  each POST makes a post
                 \*   "finds it"       the page names the post, and a repeat gets the post that is there
-                \*   "stores it"      the same, and the repeat's text is stored in it
+                \*   "stores it"      the same, and the repeat's text is stored in it (the code today)
   Retries,      \* TRUE: a failed save is tried again by itself. FALSE: nothing does that (the code today)
   SignedOut     \* what a save does when the session has ended:
                 \*   "leaves"  the page becomes the sign-in page (the code today)
@@ -80,7 +80,8 @@ Type(t) ==
   /\ timer' = [timer EXCEPT ![t] = TRUE]
   /\ UNCHANGED <<failures, session, posts, page, id, again, request, stored, owed>>
 
-(* saveQueue.ts, save(): one request at a time. A second call sets again. run() reads the text and sends it. *)
+(* saveQueue.ts, save(): one request at a time. A second call sets again. run() reads the text and sends it, *)
+(* with the queue's key while the post has no id.                                                            *)
 Save(t) ==
   IF request[t] # NoRequest
   THEN /\ again' = [again EXCEPT ![t] = TRUE]
@@ -109,7 +110,8 @@ Written(t) == {i \in 1..Len(posts) : posts[i].by = t}
 Stores(t) == [stored EXCEPT ![t] = request[t].text]
 Answered(t, post) == [request EXCEPT ![t].stage = "stored", ![t].id = post]
 
-(* core/src/storage/posts.ts, createPost: one transaction. *)
+(* core/src/storage/posts.ts, createPost: one transaction. It looks for the post by the page's key, so the post *)
+(* this tab wrote.                                                                                              *)
 CreatePost(t) ==
   /\ request[t].stage = "sent"
   /\ request[t].id = 0

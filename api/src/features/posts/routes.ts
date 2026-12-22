@@ -14,6 +14,7 @@ import { db } from "../../lib/db.js";
 import { errorSchema } from "../../lib/schemas.js";
 import {
   deletedSchema,
+  postCreateSchema,
   postInputSchema,
   postParamsSchema,
   postQuerySchema,
@@ -67,13 +68,13 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
 
   fastify.post(
     "/api/posts",
-    { schema: { body: postInputSchema, response: { 201: postSchema, 400: errorSchema } } },
+    { schema: { body: postCreateSchema, response: { 201: postSchema, 400: errorSchema } } },
     async (req, reply) => {
       const theme = themeOf(req.body.theme);
       if (unknownTheme(theme)) {
         return reply.status(400).send({ error: `Unknown theme: "${theme}"` });
       }
-      const post = createPost(db(), deriveInput(req.body.markup, theme));
+      const post = createPost(db(), deriveInput(req.body.markup, theme), req.body.key);
       return reply.status(201).send(post);
     },
   );

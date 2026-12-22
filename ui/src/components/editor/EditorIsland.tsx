@@ -266,7 +266,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   useEffect(() => {
     saveQueue.current = createSaveQueue({
       read: () => ({ markup: sourceRef.current, theme: themeRef.current }),
-      create: (body) => api<Post>("/api/posts", { method: "POST", json: body }),
+      create: (body, key) => api<Post>("/api/posts", { method: "POST", json: { ...body, key } }),
       update: (id, body) => api<Post>(`/api/posts/${id}`, { method: "PUT", json: body }),
       onStart: () => setSaveState("saving"),
       onSaved: (body, id, created) => {

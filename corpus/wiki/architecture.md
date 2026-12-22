@@ -63,7 +63,7 @@ validated by its zod schemas, laid out in [modules-api.md](./modules-api.md)
 is used for the three long operations, **search, render and the Reader's
 refresh** ([sse.md](./sse.md)). It serves:
 
-- `/api/*` — all endpoints ([api.md](./api.md), [api-reader.md](./api-reader.md))
+- `/api/*` — all endpoints ([api.md](./api.md), [api-renders.md](./api-renders.md), [api-reader.md](./api-reader.md))
 - `/assets/fonts/*` — Inter TTFs (public)
 - `/output/*` — rendered slide images (guarded)
 - `/uploads/<ref>` — uploaded images (guarded). The render browser carries no
@@ -145,7 +145,7 @@ POST /api/posts/:id/render (SSE)
 
 POST /api/posts/:id/publish
   → status = published, and the JPEG optimize pass runs unless the render's
-    `optimized` flag is set; where that is not enough: api.md, "Publish"
+    `optimized` flag is set; where that is not enough: api-renders.md, "Publish"
 
 GET /api/posts/:id/export.zip
   → zipRun(outputDir) → fflate ZIP of the latest render

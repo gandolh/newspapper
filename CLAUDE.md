@@ -57,7 +57,7 @@ See [corpus/wiki/architecture.md](corpus/wiki/architecture.md) for the full flow
 
 | Path | Contents |
 |------|----------|
-| `data/newspapper.db` | SQLite (schema v7): `posts`, `keywords`, `post_keywords`, `renders`, `sources`, `articles`, `feed_items`, `uploads`, `settings`. Plus the auth library's `auth_*` tables (users, sessions, Ward links), outside the schema version. |
+| `data/newspapper.db` | SQLite (schema v8): `posts`, `keywords`, `post_keywords`, `renders`, `sources`, `articles`, `feed_items`, `uploads`, `settings`. Plus the auth library's `auth_*` tables (users, sessions, Ward links), outside the schema version. |
 | `data/sources.json` | v2 residue — a one-time seed for the `sources` table. Nothing reads it afterwards. |
 | `assets/design-systems/` | The three slide themes as JSON tokens |
 | `assets/fonts/` | Inter TTFs, read off disk by the render browser |

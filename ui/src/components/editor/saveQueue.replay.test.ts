@@ -108,7 +108,7 @@ describe("the answer to the first save of a post is lost", () => {
     posts = [...server.posts.values()];
   });
 
-  it.fails("the post that was written once exists once", () => {
+  it("the post that was written once exists once", () => {
     expect(posts).toEqual([wzd("two")]);
   });
 });

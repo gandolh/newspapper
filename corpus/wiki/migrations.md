@@ -19,12 +19,13 @@ note pushed that page past the cap.
 | 5 | Identity moves to Ward: the `users` table is dropped. Nothing referenced it, so nothing else changes. |
 | 6 | The Reader (2026-10-09): `feed_items`; `sources` gains `category`, `etag`, `last_modified`, `last_fetched_at`, `last_error`; `articles` gains `note`. Every row survives. |
 | 7 | A render remembers its text (2026-12-22): `renders` gains `source_hash`, NULL for the renders already there, so a post rendered before this step needs one more render before it can be published. |
+| 8 | A post is named before it is sent (2026-12-22): `posts` gains `client_key`, NULL for the posts already there, with a unique index. |
 
 The library's `auth_*` tables are not versioned here: it keeps its own
 `auth_migrations` table and applies it on boot (2026-10-13), leaving
 `user_version` alone.
 
-A fresh database is created at version 7 directly; an existing one walks every
+A fresh database is created at version 8 directly; an existing one walks every
 step in one boot. `migrate()` (`core/src/storage/db.ts`) keys on
 `PRAGMA user_version` and uses `IF NOT EXISTS` throughout, so re-running is a
 no-op. **Each step is one transaction** together with its `user_version` bump
@@ -50,3 +51,6 @@ table and a fresh one have the same column order. The step's test builds a v5
 database from the schema as it shipped, with a source and a saved article. The
 one real database on hand (2026-10-09, a local v4 with six sources, two posts
 and no saved articles) walked v4 → v6 on a copy with every row intact.
+
+**An index on a new column stays out of `SCHEMA_CURRENT`.** v5 → v6 runs that whole text, on a `posts` table that
+doesn't have `client_key` yet, so its index is made by v7 → v8 and, for a new database, right after the schema.

@@ -1,0 +1,65 @@
+---
+summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
+updated: 2026-12-22
+---
+
+# HTTP API — renders, publish and export
+
+Split out of [api.md](./api.md) on 2026-12-22, when Publish's refusal pushed that page past the cap. Its preamble
+applies here: the `/api/` prefix, the session guard, the SSE framing and the zod schemas.
+
+## Renders
+
+| Method | Path | Query | Response |
+|--------|------|-------|----------|
+| GET | `/api/renders` | `postId?` | `RenderSummary[]` — the **latest** render of every post that has one, in one query (or just that post's, with `postId`) · 400 non-integer `postId` |
+
+`RenderSummary` is `{ id, postId, slideCount, optimized, current, createdAt, files, thumb }`,
+where `files` lists each slide **still on disk**. The run directory is read
+rather than reconstructed from `slideCount`: a pre-2026-08-27 run holds `1.png`
+and a cleaned-out run holds nothing, and `/posts` must show what exists, not
+what the row claims. `outputDir` is absent by design — it is a server path.
+One call gives every row its thumbnail and its export/publish availability.
+`thumb` is the run's 220 px `thumb.jpg`, or its first slide for runs made
+before thumbnails existed, or null. `current` is false when the post's theme or
+markup is not what the render was made from: the card then says "Edited since
+the render" and Publish is off.
+
+## Render (SSE)
+
+| Method | Path | Body | SSE events |
+|--------|------|------|------------|
+| POST | `/api/posts/:id/render` | — | `progress: { done, total }` · `done: { post, render, files }` (`render` without its `outputDir`, since 2026-11-11) · `error: { message }` |
+
+Compiles the post's markup with the strict `compileDocument` path and renders
+every slide to JPEG. Post not found, unknown theme, markup that will not
+compile, and a slideless document all arrive as an `error` event, not a status
+code — the response has already begun.
+
+## Publish
+
+| Method | Path | Response |
+|--------|------|----------|
+| POST | `/api/posts/:id/publish` | `{ post, render, reencoded }` · 404 no such post, or its output directory is gone · 409 never rendered, or the text changed after the last render |
+
+`render` is `{ id, postId, slideCount, optimized, createdAt }`: its `outputDir`, a
+server path, left the reply on 2026-11-11, as `GET /api/renders` never sent it.
+Marks the post published and runs the JPEG optimization pass over its latest
+render, unless the render's `optimized` flag says it had one. In the UI it is a
+deliberate action behind a confirm; it never happens automatically.
+
+**Publish refuses a render of an older text** (since 2026-12-22,
+[brief 42](../briefs/done/42-publish-refuses-slides-with-an-older-text.md)). It compares the render's
+[`source_hash`](./data.md#renders) with the post twice: before any slide is made smaller, and again in the step that sets
+the status, so an edit saved in between is caught too. A refused render keeps its smaller slides and its `optimized` flag.
+
+**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): of two renders at
+once the last to end is the latest, also when its text is older
+([brief 46](../briefs/todo/46-renders-of-one-post-take-turns.md)). Two publishes at once, or one that stops half-way,
+encode a slide twice ([brief 47](../briefs/todo/47-a-slide-is-made-smaller-once.md)).
+
+## Export
+
+| Method | Path | Response |
+|--------|------|----------|
+| GET | `/api/posts/:id/export.zip` | `application/zip` — the latest render's JPEGs + slides.json + caption.txt · 404 no such post, never rendered, or the output directory is gone |

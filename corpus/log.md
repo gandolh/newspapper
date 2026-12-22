@@ -2212,3 +2212,7 @@ The first sources in `data/sources.json` are inserted only into a new database o
 ## [2026-12-22] done | Task 42: Publish refuses slides with an older text
 
 A render remembers the text it was made from (`renders.source_hash`, schema 7). When the post was edited since, its card says "Edited since the render" and Publish is off, and the server refuses it with a 409, also when the edit is saved while the slides are made smaller. A render from before this step counts as older. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/42-publish-refuses-slides-with-an-older-text.md).
+
+## [2026-12-22] done | Task 44: a post that was written once exists once
+
+The editor names a new post with a UUID before it sends it (`posts.client_key`, schema 8). When the answer to the first save is lost, the next save writes into the post that is there, with the newest text. Import .wzd sends no key. The renders, publish and export routes have a wiki page of their own, [api-renders.md](wiki/api-renders.md). Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/44-a-post-that-was-written-once-exists-once.md).

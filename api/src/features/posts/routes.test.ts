@@ -88,6 +88,39 @@ describe("POST /api/posts + PUT /api/posts/:id", () => {
   });
 });
 
+describe("POST /api/posts with a key", () => {
+  const key = "3f0d9a52-6c1e-4b7a-9d43-5e8f1a2b3c4d";
+  const send = (title: string, named: string | undefined) =>
+    inject({
+      method: "POST",
+      url: "/api/posts",
+      payload: { markup: `<head><title>${title}</title></head><body />`, key: named },
+    });
+
+  it("answers a repeat with the post that is there, holding the repeat's text", async () => {
+    const first = await send("One", key);
+    const second = await send("Two", key);
+    expect(second.statusCode).toBe(201);
+    expect(second.json()).toMatchObject({ id: first.json().id, title: "Two" });
+    expect(second.body).not.toContain(key);
+    const list = (await inject({ method: "GET", url: "/api/posts" })).json<{ id: number; title: string }[]>();
+    expect(list.map((p) => p.title)).toEqual(["Two"]);
+    await inject({ method: "DELETE", url: `/api/posts/${first.json().id}` });
+  });
+
+  it("400 for a key that is not a UUID", async () => {
+    const res = await send("One", "abc");
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "key must be a UUID" });
+  });
+
+  it("400 for a body that is not an object, as on an update", async () => {
+    const res = await inject({ method: "POST", url: "/api/posts", payload: ["<body />"] });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "markup is required and must be a string" });
+  });
+});
+
 describe("DELETE /api/posts/:id", () => {
   it("404 for non-existent post", async () => {
     const res = await inject({ method: "DELETE", url: "/api/posts/999999" });

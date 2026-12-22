@@ -45,11 +45,11 @@ function sourceIds(db: ReturnType<typeof getDb>): string[] {
 }
 
 describe("getDb — fresh install", () => {
-  it("sets user_version to 7", () => {
+  it("sets user_version to 8", () => {
     const db = getDb(join(tmpDir, "fresh.db"));
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
   });
 
   it("defaults posts.theme to the renamed theme", () => {
@@ -89,6 +89,7 @@ describe("getDb — fresh install", () => {
       "created_at",
       "updated_at",
       "published_at",
+      "client_key",
     ]);
     expect(cols).not.toContain("payload");
     expect(cols).not.toContain("output_dir");
@@ -218,7 +219,7 @@ describe("migrate — idempotence", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const rows = db.prepare("SELECT title FROM posts").all() as Array<{ title: string }>;
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.title).toBe("Kept");
   });
@@ -316,7 +317,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     after.exec("DROP VIEW post_titles");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect(db.prepare("SELECT COUNT(*) AS n FROM posts").get()).toEqual({ n: 2 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM renders").get()).toEqual({ n: 1 });
     db.close();
@@ -332,7 +333,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     }>;
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
     expect(rows).toEqual([
       { title: "Legacy", theme: "warm-industrial-1" },
       { title: "Already moved", theme: "warm-industrial-2" },
@@ -415,7 +416,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     migrate(fresh);
     const ver = fresh.pragma("user_version", { simple: true }) as number;
     fresh.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
   });
 });
 
@@ -484,7 +485,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const db = getDb(dbPath);
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
   });
 
   it("drops every payload post — they carry no markup to derive from", () => {
@@ -545,7 +546,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const tables = tableNames(db);
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
     expect(tables).toContain("post_keywords");
   });
 });
@@ -593,7 +594,7 @@ describe("migrate — v1 schema (old CLI era)", () => {
     const cols = columns(db, "posts");
     const rows = db.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
     db.close();
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
     expect(cols).toContain("markup");
     expect(rows.n).toBe(0);
   });
@@ -708,7 +709,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     const violations = db.pragma("foreign_key_check");
     db.close();
 
-    expect(ver).toBe(7);
+    expect(ver).toBe(8);
     expect(sources).toEqual([
       {
         id: "bbc",
@@ -787,7 +788,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     after.exec("DROP TABLE feed_items");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(7);
+    expect(db.pragma("user_version", { simple: true })).toBe(8);
     expect(columns(db, "sources")).toContain("category");
     expect(db.prepare("SELECT note FROM articles").get()).toEqual({ note: "" });
     db.close();
@@ -833,6 +834,7 @@ describe("migrate — v6 (posts and renders already there)", () => {
     buildV6Db(dbPath);
     const db = getDb(dbPath);
     const posts = db.prepare("SELECT * FROM posts ORDER BY id").all();
+    const keys = db.prepare("SELECT client_key FROM posts").pluck().all();
     const renders = db.prepare("SELECT * FROM renders").all();
     db.close();
 
@@ -850,6 +852,7 @@ describe("migrate — v6 (posts and renders already there)", () => {
       },
       { id: 7, title: "Budget", markup: "<body>2</body>", status: "draft", published_at: null },
     ]);
+    expect(keys).toEqual([null, null]);
     expect(renders).toEqual([
       {
         id: 4,
@@ -870,11 +873,25 @@ describe("migrate — v6 (posts and renders already there)", () => {
     const fresh = getDb(join(tmpDir, "fresh.db"));
     const shape = (db: ReturnType<typeof getDb>, table: string) => [
       db.pragma(`table_info(${table})`),
-      db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? ORDER BY name").all(table),
+      db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? ORDER BY name").all(table),
     ];
     for (const table of ["posts", "renders"]) expect(shape(migrated, table)).toEqual(shape(fresh, table));
     migrated.close();
     fresh.close();
+  });
+});
+
+describe("posts.client_key", () => {
+  it("names one post at most, and any number of posts have none", () => {
+    const db = getDb(join(tmpDir, "keys.db"));
+    const insert = db.prepare(
+      `INSERT INTO posts (title, markup, created_at, updated_at, client_key) VALUES ('T', '', '', '', ?)`,
+    );
+    insert.run(null);
+    insert.run(null);
+    insert.run("a");
+    expect(() => insert.run("a")).toThrow(/UNIQUE constraint failed: posts.client_key/);
+    db.close();
   });
 });
 

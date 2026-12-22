@@ -54,14 +54,20 @@ function rowToSummary(r: Omit<PostDbRow, "markup">, keywords: string[]): PostSum
   };
 }
 
-export function createPost(db: DB, input: PostInput): Post {
+export function createPost(db: DB, input: PostInput, clientKey?: string): Post {
   const now = new Date().toISOString();
   const insert = db.prepare(`
-    INSERT INTO posts (title, description, markup, theme, status, created_at, updated_at)
-    VALUES (@title, @description, @markup, @theme, 'draft', @created_at, @updated_at)
+    INSERT INTO posts (title, description, markup, theme, status, created_at, updated_at, client_key)
+    VALUES (@title, @description, @markup, @theme, 'draft', @created_at, @updated_at, @client_key)
   `);
+  const findByKey = db.prepare("SELECT id FROM posts WHERE client_key = ?").pluck();
 
   const create = db.transaction((): number => {
+    const known = clientKey === undefined ? undefined : (findByKey.get(clientKey) as number | undefined);
+    if (known !== undefined) {
+      updatePost(db, known, input);
+      return known;
+    }
     const r = insert.run({
       title: input.title,
       description: input.description ?? "",
@@ -69,6 +75,7 @@ export function createPost(db: DB, input: PostInput): Post {
       theme: input.theme ?? DEFAULT_THEME,
       created_at: now,
       updated_at: now,
+      client_key: clientKey ?? null,
     });
     const id = Number(r.lastInsertRowid);
     setPostKeywords(db, id, input.keywords ?? []);

@@ -5,7 +5,7 @@ export interface SaveBody {
 
 export interface SaveQueueOptions {
   read(): SaveBody;
-  create(body: SaveBody): Promise<{ id: number }>;
+  create(body: SaveBody, key: string): Promise<{ id: number }>;
   update(id: number, body: SaveBody): Promise<unknown>;
   onStart(): void;
   onSaved(body: SaveBody, id: number, created: boolean): void;
@@ -19,6 +19,7 @@ export interface SaveQueue {
 }
 
 export function createSaveQueue(options: SaveQueueOptions, initialId: number | null = null): SaveQueue {
+  const key = crypto.randomUUID();
   let id = initialId;
   let inFlight: Promise<void> | null = null;
   let again = false;
@@ -30,7 +31,7 @@ export function createSaveQueue(options: SaveQueueOptions, initialId: number | n
       options.onStart();
       try {
         if (id === null) {
-          const created = await options.create(body);
+          const created = await options.create(body, key);
           id = created.id;
           options.onSaved(body, id, true);
         } else {

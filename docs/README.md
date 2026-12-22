@@ -30,7 +30,7 @@ Pages worth knowing, on the site and as wiki source:
 | The `.wzd` markup | `/wiki/markup/` | [corpus/wiki/markup.md](../corpus/wiki/markup.md) |
 | Configuration and local sign-in | `/wiki/configuration/` | [corpus/wiki/configuration.md](../corpus/wiki/configuration.md) |
 | npm scripts and ports | `/wiki/commands/` | [corpus/wiki/commands.md](../corpus/wiki/commands.md) |
-| HTTP API | `/wiki/api/`, `/wiki/api-reader/` | [corpus/wiki/api.md](../corpus/wiki/api.md), [api-reader.md](../corpus/wiki/api-reader.md) |
+| HTTP API | `/wiki/api/`, `/wiki/api-renders/`, `/wiki/api-reader/` | [corpus/wiki/api.md](../corpus/wiki/api.md), [api-renders.md](../corpus/wiki/api-renders.md), [api-reader.md](../corpus/wiki/api-reader.md) |
 | Data | `/wiki/data/`, `/wiki/data-reader/`, `/wiki/migrations/` | [corpus/wiki/data.md](../corpus/wiki/data.md), [data-reader.md](../corpus/wiki/data-reader.md), [migrations.md](../corpus/wiki/migrations.md) |
 | Decisions | `/wiki/decisions/` | [corpus/wiki/decisions.md](../corpus/wiki/decisions.md) |
 | Green because nothing ran | `/wiki/green-because-nothing-ran/` | [corpus/wiki/green-because-nothing-ran.md](../corpus/wiki/green-because-nothing-ran.md) |

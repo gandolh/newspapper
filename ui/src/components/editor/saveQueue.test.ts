@@ -96,6 +96,29 @@ describe("createSaveQueue", () => {
     expect(shown.map((b) => b.markup)).toEqual(["v1", "v3"]);
   });
 
+  it("a new post keeps one key until a save is answered, and another post has another key", async () => {
+    const keys: string[][] = [[], []];
+    const queues = keys.map((sent) =>
+      createSaveQueue({
+        read: () => ({ markup: "x", theme: "t" }),
+        create: async (_body, key) => {
+          sent.push(key);
+          if (sent.length < 3) throw new Error("the answer is lost");
+          return { id: 1 };
+        },
+        update: async () => undefined,
+        onStart: () => undefined,
+        onSaved: () => undefined,
+        onError: () => undefined,
+      }),
+    );
+    for (const queue of queues) for (let i = 0; i < 4; i++) await queue.save();
+    const [a, b] = keys as [string[], string[]];
+    expect(a).toEqual([a[0], a[0], a[0]]);
+    expect(b).toEqual([b[0], b[0], b[0]]);
+    expect(a[0]).not.toBe(b[0]);
+  });
+
   it("a failed save ends the run and the next save tries again", async () => {
     let calls = 0;
     const errors: unknown[] = [];

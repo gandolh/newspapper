@@ -7,7 +7,7 @@ updated: 2026-11-11
 
 Three long operations stream: **search** (`POST /api/scrape`), **render**
 (`POST /api/posts/:id/render`) and **the Reader's refresh**
-(`POST /api/reader/refresh`). Their routes are in [api.md](./api.md) and
+(`POST /api/reader/refresh`). Their routes are in [api-renders.md](./api-renders.md) and
 [api-reader.md](./api-reader.md).
 
 ## The protocol

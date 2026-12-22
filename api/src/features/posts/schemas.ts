@@ -37,6 +37,10 @@ export const postInputSchema = z.object(
   { error: markup },
 );
 
+export const postCreateSchema = postInputSchema.extend({
+  key: z.uuid({ error: "key must be a UUID" }).optional(),
+});
+
 const status = "status must be 'draft' or 'published'";
 export const statusInputSchema = z.object(
   { status: z.enum(["draft", "published"], { error: status }) },

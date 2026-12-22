@@ -19,6 +19,7 @@ const sidebars: SidebarsConfig = {
       collapsible: false,
       items: [
         { type: 'doc', id: 'wiki/api', label: 'HTTP API' },
+        { type: 'doc', id: 'wiki/api-renders', label: 'HTTP API — renders' },
         { type: 'doc', id: 'wiki/api-reader', label: 'HTTP API — the Reader' },
         { type: 'doc', id: 'wiki/data', label: 'Data' },
         { type: 'doc', id: 'wiki/data-reader', label: 'Data — the Reader' },

@@ -1,6 +1,6 @@
 # Task 45: A failed save is tried again
 
-**Depends on:** [task 44](44-a-post-that-was-written-once-exists-once.md). Without it, trying again by itself makes a
+**Depends on:** [task 44](../done/44-a-post-that-was-written-once-exists-once.md). Without it, trying again by itself makes a
 second post with nobody typing (`Saving.retry-first.cfg`).
 
 **Builder:** Sonnet.

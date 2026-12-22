@@ -63,6 +63,40 @@ describe("posts repository", () => {
     expect(created.keywords).toEqual([]);
   });
 
+  it("the same key twice leaves one post, with the second text", () => {
+    const first = createPost(db, makeInput(), "key-1");
+    const second = createPost(
+      db,
+      { title: "Second", description: "New", markup: "<body>2</body>", theme: "warm-industrial-3", keywords: ["tax"] },
+      "key-1",
+    );
+    expect(second).toMatchObject({
+      id: first.id,
+      title: "Second",
+      description: "New",
+      markup: "<body>2</body>",
+      theme: "warm-industrial-3",
+      keywords: ["tax"],
+      status: "draft",
+      createdAt: first.createdAt,
+    });
+    expect(queryPosts(db)).toEqual([second]);
+  });
+
+  it("another key, or none, makes another post", () => {
+    createPost(db, makeInput(), "key-1");
+    createPost(db, makeInput(), "key-2");
+    createPost(db, makeInput());
+    createPost(db, makeInput());
+    expect(countPosts(db)).toBe(4);
+  });
+
+  it("the key of a deleted post makes a new post", () => {
+    removePost(db, createPost(db, makeInput(), "key-1").id);
+    expect(findPost(db, createPost(db, makeInput(), "key-1").id)).toBeDefined();
+    expect(countPosts(db)).toBe(1);
+  });
+
   it("findPost returns undefined for an unknown id", () => {
     expect(findPost(db, 9999)).toBeUndefined();
   });

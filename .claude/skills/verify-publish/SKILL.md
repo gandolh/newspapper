@@ -30,9 +30,10 @@ tense is fixed.
 - **`AFailedSaveIsSaid`.** The session ends, and the next save's 401 opens the sign-in page in place of the editor, with
   the text gone. [Task 43](../../../corpus/briefs/todo/43-a-save-refused-by-a-closed-session-keeps-the-text.md). After
   every other failure the bar does say "Save failed", then "Unsaved" or "Saving…".
-- **`APostExistsOnce`.** The first save is stored and its answer is lost, so the next save makes a second post.
-  [Task 44](../../../corpus/briefs/todo/44-a-post-that-was-written-once-exists-once.md). A server that knows the repeat
-  but doesn't store its text makes the editor say "Saved" for a text nobody has (`Saving.key-finds.cfg`).
+- **`APostExistsOnce`.** The first save was stored and its answer was lost, so the next save made a second post
+  (`Saving.without-key.cfg`). Fixed by [task 44](../../../corpus/briefs/done/44-a-post-that-was-written-once-exists-once.md):
+  the page names the post, and a repeat stores its text in the post that is there. A server that knew the repeat but
+  didn't store its text would have made the editor say "Saved" for a text nobody has (`Saving.key-finds.cfg`).
 - **`AFailedSaveIsTriedAgain`.** After a failed save nothing happens until the next edit.
   [Task 45](../../../corpus/briefs/todo/45-a-failed-save-is-tried-again.md), after task 44: trying again by itself makes
   a second post with nobody typing (`Saving.retry-first.cfg`).

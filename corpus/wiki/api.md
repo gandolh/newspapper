@@ -1,5 +1,5 @@
 ---
-summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, renders, publish, export, themes, settings, uploads. Sources, articles, Search and the Reader are in api-reader.md.
+summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, themes, settings, uploads. Renders, publish and export are in api-renders.md; sources, articles, Search and the Reader in api-reader.md.
 updated: 2026-12-22
 ---
 
@@ -83,71 +83,24 @@ tells the author their title is missing.
 | Method | Path | Query / Body | Response |
 |--------|------|---------------|----------|
 | GET | `/api/posts` | query `status?` (`draft`\|`published`; anything else is no filter), `keyword?`, `search?`, `limit?`, `offset?` (integers; 400 otherwise) | `PostSummary[]`: every post field except `markup` (two queries for any N). `GET /api/posts/:id` has the markup. |
-| POST | `/api/posts` | `{ markup, theme? }`: a string markup, a string (or null) theme | 201 `PostRow` · 400 missing or non-string markup, a non-string or unknown theme |
+| POST | `/api/posts` | `{ markup, theme?, key? }`: a string markup, a string (or null) theme, a UUID the page made for this post | 201 `PostRow` · 400 missing or non-string markup, a non-string or unknown theme, a `key` that is no UUID |
 | GET | `/api/posts/:id` | — | `PostRow` · 404 |
 | PUT | `/api/posts/:id` | `{ markup, theme? }` | `PostRow` · 400 · 404. An omitted theme keeps the post's current one. |
 | PUT | `/api/posts/:id/status` | `{ status: 'draft' \| 'published' }` | `PostRow` · 400 · 404 |
 | DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away |
 
+**A repeated `key` writes the same post** (since 2026-12-22,
+[brief 44](../briefs/done/44-a-post-that-was-written-once-exists-once.md)): when the answer to a first save is lost, the
+editor sends the next text with the same key, and the 201 carries the post that is there, holding that text. Import .wzd
+sends no key.
+
 An unknown `theme` is rejected at save time, not render time — it would
 otherwise reach `loadTheme` and throw two steps later.
 
-## Renders
+## Renders, publish and export
 
-| Method | Path | Query | Response |
-|--------|------|-------|----------|
-| GET | `/api/renders` | `postId?` | `RenderSummary[]` — the **latest** render of every post that has one, in one query (or just that post's, with `postId`) · 400 non-integer `postId` |
-
-`RenderSummary` is `{ id, postId, slideCount, optimized, current, createdAt, files, thumb }`,
-where `files` lists each slide **still on disk**. The run directory is read
-rather than reconstructed from `slideCount`: a pre-2026-08-27 run holds `1.png`
-and a cleaned-out run holds nothing, and `/posts` must show what exists, not
-what the row claims. `outputDir` is absent by design — it is a server path.
-One call gives every row its thumbnail and its export/publish availability.
-`thumb` is the run's 220 px `thumb.jpg`, or its first slide for runs made
-before thumbnails existed, or null. `current` is false when the post's theme or
-markup is not what the render was made from: the card then says "Edited since
-the render" and Publish is off.
-
-## Render (SSE)
-
-| Method | Path | Body | SSE events |
-|--------|------|------|------------|
-| POST | `/api/posts/:id/render` | — | `progress: { done, total }` · `done: { post, render, files }` (`render` without its `outputDir`, since 2026-11-11) · `error: { message }` |
-
-Compiles the post's markup with the strict `compileDocument` path and renders
-every slide to JPEG. Post not found, unknown theme, markup that will not
-compile, and a slideless document all arrive as an `error` event, not a status
-code — the response has already begun.
-
-## Publish
-
-| Method | Path | Response |
-|--------|------|----------|
-| POST | `/api/posts/:id/publish` | `{ post, render, reencoded }` · 404 no such post, or its output directory is gone · 409 never rendered, or the text changed after the last render |
-
-`render` is `{ id, postId, slideCount, optimized, createdAt }`: its `outputDir`, a
-server path, left the reply on 2026-11-11, as `GET /api/renders` never sent it.
-Marks the post published and runs the JPEG optimization pass over its latest
-render, unless the render's `optimized` flag says it had one. In the UI it is a
-deliberate action behind a confirm; it never happens automatically.
-
-**Publish refuses a render of an older text** (since 2026-12-22,
-[brief 42](../briefs/done/42-publish-refuses-slides-with-an-older-text.md)). It compares the render's
-[`source_hash`](./data.md#renders) with the post twice: before any slide is made smaller, and again in the step that sets
-the status, so an edit saved in between is caught too. A refused render keeps its smaller slides and its `optimized` flag.
-
-**What the model says** (2026-12-22, `verify-publish` in `.claude/skills/`, replayed on the real code): of two renders at once the last to end is
-the latest, also when its text is older ([brief 46](../briefs/todo/46-renders-of-one-post-take-turns.md)). Two
-publishes at once, or one that stops half-way, encode a slide twice
-([brief 47](../briefs/todo/47-a-slide-is-made-smaller-once.md)). `POST /api/posts` makes a post each time, also when
-the first answer was lost ([brief 44](../briefs/todo/44-a-post-that-was-written-once-exists-once.md)).
-
-## Export
-
-| Method | Path | Response |
-|--------|------|----------|
-| GET | `/api/posts/:id/export.zip` | `application/zip` — the latest render's JPEGs + slides.json + caption.txt · 404 no such post, never rendered, or the output directory is gone |
+The renders list, the render route over SSE, Publish and Export ZIP:
+[api-renders.md](./api-renders.md).
 
 ## Themes
 

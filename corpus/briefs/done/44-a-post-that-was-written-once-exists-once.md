@@ -54,3 +54,24 @@ All settled. None is open.
 - The same key sent twice leaves one post, with the second text.
 - `node vendor/house-style/bin/check-models.mjs run` is clean, and `npm run check` exits 0.
 - Deploy step, the owner's: `node cli.ts newspapper all`.
+
+## Outcome, 2026-12-22
+
+Built in the commit ending in "(brief 44)". `createSaveQueue` makes one `crypto.randomUUID()` and hands it to `create`
+until a save is answered; the editor sends it as `key`. `posts` has a `client_key` with a unique index (schema 8), and
+`createPost(db, input, clientKey?)` looks for it and writes in one transaction. A repeat goes through `updatePost`, so
+its title, description, keywords and theme are the repeat's too. `POST /api/posts` answers 201 both times, and 400 for a
+key that is no UUID.
+
+- The index is not in `SCHEMA_CURRENT`: the step to version 6 runs that text on a `posts` table without the column.
+- The key of a deleted post makes a new post.
+- `crypto.randomUUID()` exists only on https and on localhost. The editor doesn't open from a plain http address of
+  another machine.
+
+The replay failed without the fix and passes with it. In `verify-publish`, `FirstSave` is "stores it" in the three
+`today` configs, and `Saving.without-key.cfg` keeps the broken path. The renders, publish and export routes moved out of
+`api.md` into [api-renders.md](../../wiki/api-renders.md), since the page went over its cap.
+
+Checks: in `npm run check`, typecheck, lint, format:check and check:conventions pass. The test step ends with 1196
+passed and `ui/src/components/base-urls.test.ts` over its 5-second limit, on a machine with ten builders; that file
+passes on its own.

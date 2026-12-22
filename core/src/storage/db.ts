@@ -15,7 +15,7 @@ function defaultSourcesPath(): string {
   return sourcesSeedPath();
 }
 
-const CURRENT_SCHEMA_VERSION = 7;
+const CURRENT_SCHEMA_VERSION = 8;
 
 export function getDb(dbPath?: string): DB {
   const p = resolve(dbPath ?? defaultDbPath());
@@ -63,7 +63,8 @@ const SCHEMA_CURRENT = `
     status       TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL,
-    published_at TEXT
+    published_at TEXT,
+    client_key   TEXT
   );
 
   CREATE INDEX IF NOT EXISTS idx_posts_status_updated_at ON posts(status, updated_at);
@@ -138,6 +139,10 @@ ${FEED_ITEMS_SCHEMA}
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+`;
+
+const POSTS_CLIENT_KEY_INDEX = `
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_client_key ON posts(client_key);
 `;
 
 function seedSourcesFromJson(db: DB): void {
@@ -289,6 +294,13 @@ function migrateV6ToV7(db: DB): void {
   }
 }
 
+function migrateV7ToV8(db: DB): void {
+  if (!columnNames(db, "posts").includes("client_key")) {
+    db.exec(`ALTER TABLE posts ADD COLUMN client_key TEXT`);
+  }
+  db.exec(POSTS_CLIENT_KEY_INDEX);
+}
+
 /**
  * Run one migration step as a unit: its schema work and the `user_version` bump
  * commit together or not at all.
@@ -329,7 +341,7 @@ export function migrate(db: DB): void {
   if (version >= CURRENT_SCHEMA_VERSION) return;
 
   if (version === 0) {
-    runMigrationStep(db, CURRENT_SCHEMA_VERSION, (d) => d.exec(SCHEMA_CURRENT));
+    runMigrationStep(db, CURRENT_SCHEMA_VERSION, (d) => d.exec(SCHEMA_CURRENT + POSTS_CLIENT_KEY_INDEX));
     seedSourcesFromJson(db);
     return;
   }
@@ -340,6 +352,7 @@ export function migrate(db: DB): void {
   if (version <= 4) runMigrationStep(db, 5, migrateV4ToV5);
   if (version <= 5) runMigrationStep(db, 6, migrateV5ToV6);
   if (version <= 6) runMigrationStep(db, 7, migrateV6ToV7);
+  if (version <= 7) runMigrationStep(db, 8, migrateV7ToV8);
 
   if (version <= 2) seedSourcesFromJson(db);
 }
