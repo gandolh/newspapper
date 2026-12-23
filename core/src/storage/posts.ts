@@ -1,6 +1,7 @@
 import type { DB } from "./db.js";
 import type { Post, PostPayload, PostRow, PostStatus, PostSummary } from "../types.js";
 import { keywordsForPost, keywordsForPosts, setPostKeywords } from "./keywords.js";
+import { containsClause } from "./text-match.js";
 
 interface PostDbRow {
   id: number;
@@ -138,8 +139,7 @@ function selectPostRows(db: DB, filter: PostFilter, columns: string): unknown[] 
     params["keyword"] = filter.keyword;
   }
   if (filter.search) {
-    where.push("(p.title LIKE @search OR p.description LIKE @search OR p.markup LIKE @search)");
-    params["search"] = `%${filter.search}%`;
+    where.push(containsClause(db, params, ["p.title", "p.description", "p.markup"], "search", filter.search));
   }
 
   params["limit"] = filter.limit ?? 100;

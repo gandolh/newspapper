@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SESSION_COOKIE } from "../../plugins/auth/paths.js";
 import { useSignedInApp } from "../../testing/signedInApp.js";
 
 const { inject } = useSignedInApp();
@@ -88,6 +89,48 @@ describe("POST /api/articles", () => {
     const first = await inject({ method: "POST", url: "/api/articles", payload });
     const second = await inject({ method: "POST", url: "/api/articles", payload });
     expect(first.json().id).toBe(second.json().id);
+  });
+});
+
+describe("GET /api/articles/:id", () => {
+  it("answers with the one article, its note and its whole body", async () => {
+    const body = "High water at six. ".repeat(40).trim();
+    const created = await inject({
+      method: "POST",
+      url: "/api/articles",
+      payload: { title: "Tide table", guid: "tide-1", body, note: "for the second slide" },
+    });
+    const res = await inject({ method: "GET", url: `/api/articles/${created.json().id}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      id: created.json().id,
+      title: "Tide table",
+      note: "for the second slide",
+      body,
+    });
+  });
+
+  it("404 for a deleted article, 400 for an id that is no id", async () => {
+    const created = await inject({ method: "POST", url: "/api/articles", payload: { title: "Gone", guid: "gone-1" } });
+    const url = `/api/articles/${created.json().id}`;
+    await inject({ method: "DELETE", url });
+    const gone = await inject({ method: "GET", url });
+    expect(gone.statusCode).toBe(404);
+    expect(gone.json()).toEqual({ error: `Article ${created.json().id} not found` });
+
+    for (const id of ["abc", "0", "-1", "1.5"]) {
+      const res = await inject({ method: "GET", url: `/api/articles/${id}` });
+      expect(res.statusCode, id).toBe(400);
+      expect(res.json(), id).toEqual({ error: "id must be a positive integer" });
+    }
+  });
+
+  it("is behind the session guard", async () => {
+    const created = await inject({ method: "POST", url: "/api/articles", payload: { title: "Mine", guid: "mine-1" } });
+    const url = `/api/articles/${created.json().id}`;
+    const res = await inject({ method: "GET", url, cookies: { [SESSION_COOKIE]: "no-such-session" } });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ error: "unauthorized" });
   });
 });
 

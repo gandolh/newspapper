@@ -52,6 +52,9 @@ export type { DocBarProps, EditableTitleProps } from "./Band";
 export { Menu, MenuItem } from "./Menu";
 export type { MenuProps } from "./Menu";
 
+export { ListEnd } from "./ListEnd";
+export type { ListEndProps } from "./ListEnd";
+
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";
 

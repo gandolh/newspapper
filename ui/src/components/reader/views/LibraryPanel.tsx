@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { api } from "@/lib/api";
+import { useLongList } from "@/lib/useLongList";
 import type { Article, ArticleSummary, Source } from "@/lib/types";
 import {
   Button,
@@ -9,6 +10,7 @@ import {
   Mark,
   Skeleton,
   EmptyState,
+  ListEnd,
   LoadError,
   PageHeader,
   Textarea,
@@ -18,43 +20,36 @@ import {
 import { excerpt, formatDate } from "../format";
 import { CLIPPING } from "./clippingLooks";
 
+const SEARCH_WAIT_MS = 200;
+const NO_ARTICLES: ArticleSummary[] = [];
+
 export function LibraryPanel() {
   const { addToast } = useToast();
-  const [articles, setArticles] = useState<ArticleSummary[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [sourceFilter, setSourceFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<ArticleSummary | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
   const [savingNote, setSavingNote] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const shownRef = useRef(0);
-  const requestRef = useRef(0);
 
-  useEffect(() => {
-    shownRef.current = articles.length;
-  }, [articles]);
-
-  const load = useCallback(async () => {
-    const request = ++requestRef.current;
-    setLoading(true);
-    try {
+  const text = search.trim();
+  const ask = useCallback(
+    (limit: number, signal: AbortSignal) => {
       const params = new URLSearchParams();
       if (sourceFilter) params.set("sourceId", sourceFilter);
-      if (search.trim()) params.set("search", search.trim());
-      const data = await api<ArticleSummary[]>(`/api/articles?${params.toString()}`);
-      if (request !== requestRef.current) return;
-      setArticles(data);
-      setFailure(null);
-    } catch (err) {
-      if (request !== requestRef.current) return;
-      setFailure((err as Error).message);
-      if (shownRef.current > 0) addToast("Failed to load the library", "error");
-    }
-    setLoading(false);
-  }, [sourceFilter, search, addToast]);
+      if (text) params.set("search", text);
+      params.set("limit", String(limit));
+      return api<ArticleSummary[]>(`/api/articles?${params.toString()}`, { signal });
+    },
+    [sourceFilter, text],
+  );
+  const list = useLongList({
+    ask,
+    wait: text ? SEARCH_WAIT_MS : 0,
+    onRowsKept: () => addToast("Failed to load the library", "error"),
+  });
+  const articles = list.rows ?? NO_ARTICLES;
 
   useEffect(() => {
     api<Source[]>("/api/sources")
@@ -62,17 +57,12 @@ export function LibraryPanel() {
       .catch(() => undefined);
   }, []);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
-
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleteLoading(true);
     try {
       await api(`/api/articles/${deleteTarget.id}`, { method: "DELETE" });
-      setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+      list.change((prev) => prev.filter((a) => a.id !== deleteTarget.id));
       addToast("Deleted", "success");
       setDeleteTarget(null);
     } catch (err) {
@@ -91,7 +81,7 @@ export function LibraryPanel() {
         method: "PATCH",
         json: { note: editing.text.trim() },
       });
-      setArticles((prev) => prev.map((a) => (a.id === updated.id ? { ...a, note: updated.note } : a)));
+      list.change((prev) => prev.map((a) => (a.id === updated.id ? { ...a, note: updated.note } : a)));
       setEditing(null);
       addToast(updated.note ? "Note saved" : "Note cleared", "success");
     } catch (err) {
@@ -117,15 +107,15 @@ export function LibraryPanel() {
         <Select options={sourceOptions} value={sourceFilter} onValueChange={setSourceFilter} />
       </div>
 
-      {loading ? (
+      {list.asking ? (
         <div className={CLIPPING.loadingList}>
           <Skeleton height={78} />
           <Skeleton height={78} />
           <Skeleton height={78} />
         </div>
-      ) : failure !== null && articles.length === 0 ? (
-        <LoadError title="The library didn't load" reason={failure} onRetry={() => void load()} />
-      ) : articles.length === 0 ? (
+      ) : list.failure !== null && articles.length === 0 ? (
+        <LoadError title="The library didn't load" reason={list.failure} onRetry={list.retry} />
+      ) : articles.length === 0 && !list.end.more ? (
         <EmptyState
           title="Nothing saved yet"
           hint="Save an item from the Reader, or a Search result, to start building your library."
@@ -210,6 +200,7 @@ export function LibraryPanel() {
               )}
             </Card>
           ))}
+          <ListEnd {...list.end} />
         </div>
       )}
 

@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, EmptyState, Icon, Modal, Skeleton } from "../ui";
+import { useCallback, useRef, useState } from "react";
+import { Button, EmptyState, Icon, ListEnd, Modal, Skeleton } from "../ui";
 import { api, ApiError } from "@/lib/api";
 import { withBase } from "@/lib/base";
+import { useLongList } from "@/lib/useLongList";
+
+const FIRST_PICTURES = 200;
+const MOST_PICTURES = 500;
 
 export function uploadThumbSrc(url: string): string {
   return withBase(url);
@@ -24,30 +28,29 @@ export interface ImagePickerProps {
   onChoose: (ref: string) => void;
 }
 
+async function askUploads(limit: number, signal: AbortSignal): Promise<UploadSummary[]> {
+  try {
+    return await api<UploadSummary[]>(`/api/uploads?limit=${limit}`, { signal });
+  } catch (err) {
+    throw err instanceof ApiError ? err : new Error("Could not list uploads.", { cause: err });
+  }
+}
+
 export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
-  const [uploads, setUploads] = useState<UploadSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      setUploads(await api<UploadSummary[]>("/api/uploads?limit=200"));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not list uploads.");
-      setUploads([]);
-    }
+  const ask = useCallback((limit: number, signal: AbortSignal) => {
+    setUploadError(null);
+    return askUploads(limit, signal);
   }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (open) void load();
-  }, [open, load]);
+  const list = useLongList({ ask: open ? ask : null, first: FIRST_PICTURES });
+  const uploads = list.rows;
+  const error = uploadError ?? (list.asking ? null : list.failure);
 
   const upload = async (file: File): Promise<void> => {
     setBusy(true);
-    setError(null);
+    setUploadError(null);
     try {
       const body = new FormData();
       body.append("file", file);
@@ -55,11 +58,16 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
       onChoose(created.src);
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Upload failed.");
+      setUploadError(err instanceof ApiError ? err.message : "Upload failed.");
     } finally {
       setBusy(false);
     }
   };
+
+  function refresh() {
+    if (uploads === null) list.retry();
+    else void list.reload();
+  }
 
   return (
     <Modal open={open} onClose={onClose} title="Choose an image" width={680}>
@@ -67,7 +75,7 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
         <Button size="sm" loading={busy} onClick={() => fileRef.current?.click()}>
           Upload an image
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => void load()}>
+        <Button variant="ghost" size="sm" onClick={refresh}>
           Refresh
         </Button>
         <input
@@ -92,39 +100,45 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
         </p>
       )}
 
-      {uploads === null && <Skeleton height={120} />}
+      {uploads === null && list.asking && <Skeleton height={120} />}
 
       {uploads !== null && uploads.length === 0 && !error && (
         <EmptyState title="No uploads yet" hint="Upload an image and it will appear here." />
       )}
 
       {uploads !== null && uploads.length > 0 && (
-        <ul className="grid max-h-[50vh] grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-snug overflow-auto">
-          {uploads.map((upload) => (
-            <li key={upload.id}>
-              <Button
-                variant="ghost"
-                className="h-auto w-full flex-col items-stretch gap-[4px] p-[4px] text-left"
-                onClick={() => {
-                  onChoose(upload.src);
-                  onClose();
-                }}
-              >
-                <img
-                  src={uploadThumbSrc(upload.url)}
-                  alt={upload.filename}
-                  width={upload.width ?? undefined}
-                  height={upload.height ?? undefined}
-                  className="h-[104px] w-full bg-board object-cover shadow-[0_0_0_1px_var(--color-hairline)]"
-                  loading="lazy"
-                />
-                <span className="max-w-full overflow-hidden text-label leading-label font-semibold text-ellipsis whitespace-nowrap text-graphite-soft">
-                  {upload.filename}
-                </span>
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <div className="max-h-[50vh] overflow-auto">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-snug">
+            {uploads.map((upload) => (
+              <li key={upload.id}>
+                <Button
+                  variant="ghost"
+                  className="h-auto w-full flex-col items-stretch gap-[4px] p-[4px] text-left"
+                  onClick={() => {
+                    onChoose(upload.src);
+                    onClose();
+                  }}
+                >
+                  <img
+                    src={uploadThumbSrc(upload.url)}
+                    alt={upload.filename}
+                    width={upload.width ?? undefined}
+                    height={upload.height ?? undefined}
+                    className="h-[104px] w-full bg-board object-cover shadow-[0_0_0_1px_var(--color-hairline)]"
+                    loading="lazy"
+                  />
+                  <span className="max-w-full overflow-hidden text-label leading-label font-semibold text-ellipsis whitespace-nowrap text-graphite-soft">
+                    {upload.filename}
+                  </span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <ListEnd
+            {...list.end}
+            endText={uploads.length >= MOST_PICTURES ? `The newest ${MOST_PICTURES} are shown` : undefined}
+          />
+        </div>
       )}
     </Modal>
   );

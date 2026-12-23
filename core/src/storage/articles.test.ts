@@ -96,6 +96,32 @@ describe("articles — the saved library", () => {
     expect(listArticles(db, { limit: 1 })).toHaveLength(1);
   });
 
+  it("the search matches a capital with a mark, in the title and the body", () => {
+    saveArticle(db, { guid: "a", title: "Știrea zilei", body: "" });
+    saveArticle(db, { guid: "b", title: "Sport", body: "Meci la IAȘI" });
+    const found = (search: string) => listArticles(db, { search }).map((a) => a.title);
+
+    expect(found("știrea")).toEqual(["Știrea zilei"]);
+    expect(found("ȘTIREA")).toEqual(["Știrea zilei"]);
+    expect(found("iași")).toEqual(["Sport"]);
+    expect(found("stirea")).toEqual([]);
+  });
+
+  it("the search treats %, _ and the backslash as plain characters, and stays inside the source", () => {
+    for (const title of ["Down 50%", "Down 500", "file_name", "filexname", "either\\or", "either or"]) {
+      saveArticle(db, { sourceId: "bbc", guid: title, title, body: "" });
+    }
+    saveArticle(db, { guid: "manual", title: "Up 50%", body: "" });
+    const found = (search: string) => listArticles(db, { search, sourceId: "bbc" }).map((a) => a.title);
+
+    expect(found("50%")).toEqual(["Down 50%"]);
+    expect(found("%")).toEqual(["Down 50%"]);
+    expect(found("file_name")).toEqual(["file_name"]);
+    expect(found("_")).toEqual(["file_name"]);
+    expect(found("\\")).toEqual(["either\\or"]);
+    expect(listArticles(db, { search: "50%" }).map((a) => a.title)).toEqual(["Up 50%", "Down 50%"]);
+  });
+
   it("removeArticle deletes and returns the row", () => {
     const a = saveArticle(db, { sourceId: "bbc", guid: "a", title: "A" });
     expect(removeArticle(db, a.id)!.id).toBe(a.id);

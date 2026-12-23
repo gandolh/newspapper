@@ -1,5 +1,6 @@
 import type { DB } from "./db.js";
 import type { Article, ArticleSummary } from "../types.js";
+import { containsClause } from "./text-match.js";
 
 interface ArticleDbRow {
   id: number;
@@ -134,8 +135,7 @@ export function listArticles(db: DB, filter: ArticleFilter = {}): Article[] {
     params["source_id"] = filter.sourceId;
   }
   if (filter.search) {
-    where.push("(title LIKE @search OR body LIKE @search)");
-    params["search"] = `%${filter.search}%`;
+    where.push(containsClause(db, params, ["title", "body"], "search", filter.search));
   }
   params["limit"] = filter.limit ?? 100;
   params["offset"] = filter.offset ?? 0;

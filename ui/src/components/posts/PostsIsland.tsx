@@ -9,6 +9,7 @@ import {
   DocBar,
   Icon,
   Input,
+  ListEnd,
   LoadError,
   Mark,
   ProgressBar,
@@ -21,6 +22,7 @@ import {
 } from "../ui";
 import { api, sse } from "@/lib/api";
 import { withBase } from "@/lib/base";
+import { useLongList } from "@/lib/useLongList";
 import { importWzd } from "./importWzd";
 import type { PostStatus, PostSummary } from "@/lib/types";
 
@@ -42,6 +44,8 @@ interface RenderSummary {
 type StatusFilter = "all" | PostStatus;
 
 const ALL_KEYWORDS = "\u0000all";
+const SEARCH_WAIT_MS = 200;
+const NO_POSTS: PostSummary[] = [];
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All posts" },
@@ -62,12 +66,7 @@ function formatDate(iso: string): string {
 function PostsPage() {
   const { addToast } = useToast();
 
-  const [posts, setPosts] = useState<PostSummary[]>([]);
   const [renders, setRenders] = useState<Map<number, RenderSummary> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<string | null>(null);
-  const shownRef = useRef(0);
-  const requestRef = useRef(0);
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
@@ -86,48 +85,31 @@ function PostsPage() {
   const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    shownRef.current = posts.length;
-  }, [posts]);
+  const text = search.trim();
+  const ask = useCallback(
+    async (limit: number, signal: AbortSignal) => {
+      const params = new URLSearchParams();
+      if (status !== "all") params.set("status", status);
+      if (text) params.set("search", text);
+      if (keyword) params.set("keyword", keyword);
+      params.set("limit", String(limit));
 
-  const load = useCallback(async () => {
-    const request = ++requestRef.current;
-    const params = new URLSearchParams();
-    if (status !== "all") params.set("status", status);
-    if (search.trim()) params.set("search", search.trim());
-    if (keyword) params.set("keyword", keyword);
-    const qs = params.toString();
-
-    const [postList, renderList] = await Promise.allSettled([
-      api<PostSummary[]>(`/api/posts${qs ? `?${qs}` : ""}`),
-      api<RenderSummary[]>("/api/renders"),
-    ]);
-    if (request !== requestRef.current) return;
-
-    if (postList.status === "fulfilled") {
-      setPosts(postList.value);
-      setFailure(null);
-    } else {
-      const reason = (postList.reason as Error).message;
-      setFailure(reason);
-      if (shownRef.current > 0) addToast(reason, "error");
-    }
-    if (renderList.status === "fulfilled") setRenders(new Map(renderList.value.map((r) => [r.postId, r])));
-    else if (postList.status === "fulfilled") {
-      addToast(`Couldn't load the renders: ${(renderList.reason as Error).message}`, "error");
-    }
-    setLoading(false);
-  }, [status, search, keyword, addToast]);
-
-  function retry() {
-    setLoading(true);
-    void load();
-  }
-
-  useEffect(() => {
-    const id = setTimeout(() => void load(), 200);
-    return () => clearTimeout(id);
-  }, [load]);
+      const [postList, renderList] = await Promise.allSettled([
+        api<PostSummary[]>(`/api/posts?${params.toString()}`, { signal }),
+        api<RenderSummary[]>("/api/renders", { signal }),
+      ]);
+      signal.throwIfAborted();
+      if (renderList.status === "fulfilled") setRenders(new Map(renderList.value.map((r) => [r.postId, r])));
+      else if (postList.status === "fulfilled") {
+        addToast(`Couldn't load the renders: ${(renderList.reason as Error).message}`, "error");
+      }
+      if (postList.status === "rejected") throw postList.reason;
+      return postList.value;
+    },
+    [status, text, keyword, addToast],
+  );
+  const list = useLongList({ ask, wait: SEARCH_WAIT_MS, onRowsKept: (reason) => addToast(reason, "error") });
+  const posts = list.rows ?? NO_POSTS;
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -155,7 +137,7 @@ function PostsPage() {
         },
       );
       addToast(`Rendered "${post.title}"`, "success");
-      await load();
+      await list.reload();
     } catch (err) {
       addToast((err as Error).message, "error");
     } finally {
@@ -170,7 +152,7 @@ function PostsPage() {
     try {
       await api(`/api/posts/${post.id}/publish`, { method: "POST" });
       addToast(`Published "${post.title}"`, "success");
-      await load();
+      await list.reload();
     } catch (err) {
       addToast((err as Error).message, "error");
     } finally {
@@ -187,7 +169,7 @@ function PostsPage() {
         json: { status: "draft" },
       });
       addToast(`"${post.title}" is a draft again`, "success");
-      await load();
+      await list.reload();
     } catch (err) {
       addToast((err as Error).message, "error");
     } finally {
@@ -200,7 +182,7 @@ function PostsPage() {
     try {
       await api(`/api/posts/${post.id}`, { method: "DELETE" });
       addToast(`Deleted "${post.title}"`, "success");
-      await load();
+      await list.reload();
     } catch (err) {
       addToast((err as Error).message, "error");
     } finally {
@@ -228,7 +210,7 @@ function PostsPage() {
     }
     if (imported.length > 0) {
       addToast(imported.length === 1 ? "Imported 1 post." : `Imported ${imported.length} posts.`, "success");
-      await load();
+      await list.reload();
     }
   }
 
@@ -311,14 +293,14 @@ function PostsPage() {
           )}
         </section>
 
-        {loading ? (
+        {list.rows === null && list.asking ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-card phone:gap-snug">
             <Skeleton height={312} />
             <Skeleton height={312} />
             <Skeleton height={312} />
           </div>
-        ) : failure !== null && posts.length === 0 ? (
-          <LoadError title="Your posts didn't load" reason={failure} onRetry={retry} />
+        ) : list.failure !== null && posts.length === 0 ? (
+          <LoadError title="Your posts didn't load" reason={list.failure} onRetry={list.retry} />
         ) : posts.length === 0 ? (
           <Card padding="none" className="flex flex-col items-start gap-tight p-[20px]">
             <h2 className="font-chrome text-head leading-head font-extrabold text-graphite-deep wdth-head">
@@ -496,6 +478,7 @@ function PostsPage() {
             })}
           </ul>
         )}
+        <ListEnd {...list.end} />
       </div>
 
       <ConfirmDialog

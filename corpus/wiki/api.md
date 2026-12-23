@@ -1,6 +1,6 @@
 ---
-summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, themes, settings, uploads. Renders, publish and export are in api-renders.md; sources, articles, Search and the Reader in api-reader.md.
-updated: 2026-12-22
+summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, themes, settings, uploads — with how the page reads a long list to its end. Renders, publish and export are in api-renders.md; sources, articles, Search and the Reader in api-reader.md.
+updated: 2026-12-23
 ---
 
 # HTTP API
@@ -97,6 +97,23 @@ sends no key.
 An unknown `theme` is rejected at save time, not render time — it would
 otherwise reach `loadTheme` and throw two steps later.
 
+**`search` is one phrase**, found anywhere in the title, the description or the markup. Capitals don't matter, marked
+ones included (`știrea` finds `Știrea`; `stirea` doesn't), and `%`, `_` and `\` are plain characters. The library's
+search and the Reader's filter compare text the same way, through `core/src/storage/text-match.ts` (since 2026-12-23,
+[brief 50](../briefs/done/50-the-lists-show-everything-you-kept.md)).
+
+## Long lists
+
+`/api/posts`, `/api/articles` and `/api/uploads` answer with the newest 100 when no `limit` is given, and nothing in the
+answer says that there are more. So the page asks for **one row more than it shows**: the extra row is not drawn, it
+turns "Load more" on. A press asks for the same list again, 100 longer, never for an `offset`: with one, a row deleted
+in between would make the next page skip a row. The hook is `ui/src/lib/useLongList.ts`, for Posts, the library and the
+image picker. It drops every answer but the one to the newest question, and a list that asks again after a change keeps
+its length.
+
+Posts and articles have no highest `limit`. **`/api/uploads` stops at 500**, so the image picker ends there and says
+"The newest 500 are shown".
+
 ## Renders, publish and export
 
 The renders list, the render route over SSE, Publish and Export ZIP:
@@ -124,7 +141,7 @@ part of that registry, so it survives on its own:
 | Method | Path | Body | Response |
 |--------|------|------|----------|
 | POST | `/api/uploads` | `multipart/form-data`, one file part | 201 `Upload & { original }` · 400 · 413 · 415 |
-| GET | `/api/uploads?limit&offset` | — | `Upload[]`, newest first; a bad `limit` or `offset` falls back to 100 and 0 |
+| GET | `/api/uploads?limit&offset` | — | `Upload[]`, newest first; a bad `limit` or `offset` falls back to 100 and 0, and a `limit` over 500 is 500 ([long lists](#long-lists)) |
 | GET | `/api/uploads/:id` | — | `Upload` · 400 non-integer id · 404 |
 | DELETE | `/api/uploads/:id` | — | `{ id, deleted: true }` · 404 |
 

@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, sse } from "@/lib/api";
-import type {
-  ArticleSummary,
-  Article,
-  FeedItem,
-  FeedItemPage,
-  FeedItemSummary,
-  ReaderCounts,
-  Source,
-} from "@/lib/types";
+import { api, ApiError, sse } from "@/lib/api";
+import type { Article, FeedItem, FeedItemPage, FeedItemSummary, ReaderCounts, Source } from "@/lib/types";
 import { BoardTitle, Button, ConfirmDialog, DocBar, EmptyState, Icon, ToastProvider, useToast } from "../ui";
 import { BackControl } from "./BackControl";
 import { ItemList } from "./ItemList";
@@ -264,18 +256,18 @@ function ReaderPage() {
     const seq = openSeq.current;
     setNote({ mode: "edit", text: "", loading: true, busy: false });
     try {
-      const library = await api<ArticleSummary[]>(`/api/articles?sourceId=${encodeURIComponent(target.sourceId)}`);
+      const article = await api<Article>(`/api/articles/${target.articleId}`);
       if (seq !== openSeq.current) return;
-      const article = library.find((a) => a.id === target.articleId);
-      if (!article) {
+      setNote((n) => (n?.loading ? { mode: "edit", text: article.note, loading: false, busy: false } : n));
+    } catch (err) {
+      if (seq !== openSeq.current) return;
+      if (err instanceof ApiError && err.status === 404) {
         setItem((it) => (it && it.id === target.id ? { ...it, saved: false, articleId: null } : it));
         patchRow(target.id, { saved: false });
-        setNote({ mode: "save", text: "", loading: false, busy: false });
+        setNote((n) => (n?.loading ? { mode: "save", text: "", loading: false, busy: false } : n));
         return;
       }
-      setNote({ mode: "edit", text: article.note, loading: false, busy: false });
-    } catch (err) {
-      setNote(null);
+      setNote((n) => (n?.loading ? null : n));
       addToast(messageOf(err), "error");
     }
   }

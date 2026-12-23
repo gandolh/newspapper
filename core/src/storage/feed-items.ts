@@ -3,6 +3,7 @@ import type { Article, FeedItem, FeedItemPage, FeedItemSummary, ReaderCounts } f
 import { stripHtml } from "../scrape/body.js";
 import { saveArticle } from "./articles.js";
 import { normalizeCategory } from "./sources.js";
+import { containsClause } from "./text-match.js";
 
 /** An item to store, as `fetchFeedConditional` produces it. */
 export interface NewFeedItem {
@@ -91,16 +92,6 @@ export function insertFeedItems(db: DB, sourceId: string, items: readonly NewFee
     }
   })();
   return inserted;
-}
-
-const withLower = new WeakSet<DB>();
-
-function ensureLower(db: DB): void {
-  if (withLower.has(db)) return;
-  db.function("np_lower", { deterministic: true }, (value: unknown) =>
-    typeof value === "string" ? value.toLowerCase() : value,
-  );
-  withLower.add(db);
 }
 
 /** The locked keyword rule's terms: comma-separated, trimmed, blanks dropped,
@@ -239,11 +230,7 @@ export function listFeedItems(db: DB, query: FeedItemQuery = {}): FeedItemPage {
 
   const terms = filterTerms(query.q);
   if (terms.length > 0) {
-    ensureLower(db);
-    const ors = terms.map((term, i) => {
-      params[`term${i}`] = term;
-      return `instr(np_lower(fi.title), @term${i}) > 0 OR instr(np_lower(fi.content_text), @term${i}) > 0`;
-    });
+    const ors = terms.map((term, i) => containsClause(db, params, ["fi.title", "fi.content_text"], `term${i}`, term));
     where.push(`(${ors.join(" OR ")})`);
   }
 

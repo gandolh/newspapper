@@ -237,6 +237,7 @@ describe("listFeedItems", () => {
           { title: "Reduceri 500 azi", url: "https://hotnews.ro/4", contentHtml: "" },
           { title: "file_name", url: "https://hotnews.ro/5", contentHtml: "" },
           { title: "filexname", url: "https://hotnews.ro/6", contentHtml: "" },
+          { title: "either\\or", url: "https://hotnews.ro/7", contentHtml: "" },
         ],
         FETCHED,
       );
@@ -253,18 +254,19 @@ describe("listFeedItems", () => {
 
     it("ORs comma-separated terms, trimmed, blanks ignored", () => {
       expect(match(" știri , iași ,, ")).toEqual(["Sport", "ȘTIRI de azi"]);
-      expect(match(" , ")).toHaveLength(6);
+      expect(match(" , ")).toHaveLength(7);
     });
 
     it("is a bare substring over title and content_text", () => {
       expect(match("politic")).toEqual(["ȘTIRI de azi"]);
     });
 
-    it("treats % and _ as literal text", () => {
+    it("treats %, _ and the backslash as literal text", () => {
       expect(match("50%")).toEqual(["Reduceri 50% azi"]);
       expect(match("file_name")).toEqual(["file_name"]);
       expect(match("%")).toEqual(["Reduceri 50% azi"]);
       expect(match("_")).toEqual(["file_name"]);
+      expect(match("\\")).toEqual(["either\\or"]);
     });
 
     it("keeps chronological order rather than ranking", () => {

@@ -113,6 +113,10 @@ export function recordSourceFetched(db, id, outcome: { fetchedAt, etag, lastModi
 export function recordSourceError(db: DB, id: string, error: string): void
 ```
 
+`storage/text-match.ts` (internal) has the one way to compare text, `containsClause(db, params, columns, name, text)`,
+for the Reader's filter and the searches in `articles.ts` and `posts.ts`. It returns the SQL and registers `np_lower`
+on that connection, so a query can't use the function where it is missing.
+
 In `sources.ts`, `db` is trailing and optional on the original six: a caller
 with no open handle gets one opened and closed for the call, the same pattern
 as `getSettings`. The Reader's three take it first and require it.

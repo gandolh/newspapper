@@ -170,6 +170,48 @@ describe("posts repository", () => {
     expect(queryPosts(db, { search: "haystack" })).toHaveLength(0);
   });
 
+  describe("the search", () => {
+    const found = (search: string) =>
+      queryPosts(db, { search })
+        .map((p) => p.title)
+        .sort();
+
+    it("matches a capital with a mark, in the title, the description and the markup", () => {
+      createPost(db, makeInput({ title: "Știrea zilei", description: "", markup: "<body />" }));
+      createPost(db, makeInput({ title: "Vremea", description: "ȚARA ÎN ALB", markup: "<body />" }));
+      createPost(db, makeInput({ title: "Sport", description: "", markup: "<body>Meci la IAȘI</body>" }));
+
+      expect(found("știrea")).toEqual(["Știrea zilei"]);
+      expect(found("ȘTIREA")).toEqual(["Știrea zilei"]);
+      expect(found("țara în alb")).toEqual(["Vremea"]);
+      expect(found("Iași")).toEqual(["Sport"]);
+      expect(found("stirea")).toEqual([]);
+    });
+
+    it("treats %, _ and the backslash as plain characters", () => {
+      for (const title of ["Down 50%", "Down 500", "file_name", "filexname", "either\\or", "either or"]) {
+        createPost(db, makeInput({ title, description: "", markup: "<body />" }));
+      }
+      expect(found("50%")).toEqual(["Down 50%"]);
+      expect(found("%")).toEqual(["Down 50%"]);
+      expect(found("file_name")).toEqual(["file_name"]);
+      expect(found("_")).toEqual(["file_name"]);
+      expect(found("\\")).toEqual(["either\\or"]);
+      expect(found("either\\or")).toEqual(["either\\or"]);
+    });
+
+    it("narrows together with a status and a keyword", () => {
+      const draft = createPost(db, makeInput({ title: "Știrea unu", keywords: ["port"] }));
+      const other = createPost(db, makeInput({ title: "Știrea doi", keywords: ["port"] }));
+      createPost(db, makeInput({ title: "Știrea trei", keywords: ["sat"] }));
+      setPostStatus(db, other.id, "published");
+
+      expect(queryPosts(db, { search: "știrea", status: "draft", keyword: "port" }).map((p) => p.id)).toEqual([
+        draft.id,
+      ]);
+    });
+  });
+
   it("queryPosts orders newest-updated first and honours limit/offset", async () => {
     const first = createPost(db, makeInput({ title: "First" }));
     await new Promise((r) => setTimeout(r, 10));

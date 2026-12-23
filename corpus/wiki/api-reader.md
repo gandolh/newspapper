@@ -1,6 +1,6 @@
 ---
 summary: The reading side of the HTTP API — sources, saved articles, the keyword Search (SSE) and the Reader's stored items (list, open, read state, counts, save, refresh over SSE) — with bodies, responses and error codes. The rest of the API, and the guard every route sits behind, is in api.md.
-updated: 2026-11-11
+updated: 2026-12-23
 ---
 
 # HTTP API — sources, articles and the Reader
@@ -41,13 +41,16 @@ search result nor a Reader item is written there until the user saves it.
 
 | Method | Path | Query / Body | Response |
 |--------|------|---------------|----------|
-| GET | `/api/articles` | query `sourceId?`, `search?` (title/body substring), `limit?`, `offset?` (integers: 400 otherwise, where `limit=abc` used to be a 500) | `ArticleSummary[]` (an `Article` with `body` replaced by a ≤300-char `excerpt`), most recently saved first |
+| GET | `/api/articles` | query `sourceId?`, `search?` (a phrase in the title or the body, [compared as in Posts](./api.md#posts)), `limit?`, `offset?` (integers: 400 otherwise, where `limit=abc` used to be a 500) | `ArticleSummary[]` (an `Article` with `body` replaced by a ≤300-char `excerpt`), most recently saved first; [how the library reaches the last one](./api.md#long-lists) |
+| GET | `/api/articles/:id` | — | `Article`, its `note` and whole `body` included · 400 · 404 |
 | POST | `/api/articles` | body `NewArticle` (`title` required; `sourceId`, `sourceName`, `guid`, `url`, `body`, `publishedAt`, `note` optional, each a string; `sourceId` and `url` may be null) | 400 · 201 `Article`, idempotent on `(source_id, guid)`: a repeat save returns the existing row, its note unchanged. `sourceName` defaults to `'Manual'` when no `sourceId` is given. |
 | PATCH | `/api/articles/:id` | `{ note: string }` | `Article` with the note replaced (`''` clears it) · 400 · 404 |
 | DELETE | `/api/articles/:id` | — | `{ ok: true }` · 404 |
 
 `Article.note` is why the writer kept it (schema v6), `''` when none. The
-Library view shows and edits it.
+Library view shows and edits it. The Reader's "Edit note" asks for the one
+article, and **only a 404 means that it was deleted**: after any other failure
+no box opens, since a note typed in an empty one would replace the stored note.
 
 ## Search (SSE)
 

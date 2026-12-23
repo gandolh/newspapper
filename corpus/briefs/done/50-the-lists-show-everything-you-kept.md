@@ -69,3 +69,35 @@ All settled. None is open.
 - "știrea" finds "Știrea" in Posts and in the library, and "50%" finds only texts with "50%".
 - A slow answer to "bu" doesn't replace the answer to "bug".
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written, in the commit that ends in `(brief 50)`. Seen in a real page at 1280 and 390 px, in both themes, with
+130 posts, 130 saved articles of one source and 230 pictures.
+
+- **The note.** "Edit note" asks for the one article. A 404 is the only answer that opens an empty box; after any other
+  failure no box opens, the reason shows in the corner and the button is still there. An answer that comes after you
+  cancelled, typed or opened another item changes nothing.
+- **The text function** is `containsClause` in `core/src/storage/text-match.ts`. It returns the SQL and registers
+  `np_lower` on that connection, so no query can name the function where it is missing. It uses `instr`, not `LIKE`:
+  `%`, `_` and the backslash need no escape.
+- **The hook** is `ui/src/lib/useLongList.ts`, and the foot of a list is `ui/src/components/ui/ListEnd.tsx`. The focus
+  stays on the button, and goes to "End of the list" when the button is gone; the rows you see don't move. A list of one
+  page looks as it did.
+- **Task 40's way of failing stays.** A "Load more" that fails keeps the rows, says why and is offered again.
+- **An answer is dropped from the moment the question changes,** not from the moment the next one is asked, which is
+  200 ms later. The request itself is cancelled too.
+- **The end of the cap.** Posts and articles have no highest `limit`. `GET /api/uploads` gives 500 at most, whatever is
+  asked, so with more than 500 pictures the picker ends at the newest 500 and says so. Reaching older ones takes a
+  higher cap in `api/src/features/uploads/schemas.ts`, or a search in the picker.
+
+Found on the way and fixed, because the same hook covers them:
+
+- A render or a publish that ended after you typed a search loaded the list for the old search.
+- A note saved, or an article deleted, while a longer list was on its way was undone on the screen by that list.
+
+`PostsIsland.tsx` and `posts.ts` are listed in the `verify-publish` model. Saving, rendering and publishing did not
+change; the models and replays gave their recorded results and the files were recorded again.
+
+`api/src/app.schemas.test.ts` counts the API's routes, so that no route skips its rule on reply schemas: 32 now, with
+`GET /api/articles/:id`.

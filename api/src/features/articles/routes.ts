@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { saveArticle, listArticleSummaries, removeArticle, updateArticleNote } from "@newspapper/core";
+import { findArticle, listArticleSummaries, removeArticle, saveArticle, updateArticleNote } from "@newspapper/core";
 import { db } from "../../lib/db.js";
 import { errorSchema, positiveIdParams } from "../../lib/schemas.js";
 import {
@@ -36,6 +36,17 @@ export const articlesRoutes: FastifyPluginAsyncZod = async (fastify) => {
       const sourceName = body.sourceName ?? (body.sourceId ? "" : "Manual");
       const article = saveArticle(db(), { ...body, sourceName });
       return reply.status(201).send(article);
+    },
+  );
+
+  fastify.get(
+    "/api/articles/:id",
+    { schema: { params: positiveIdParams, response: { 200: articleSchema, 404: errorSchema } } },
+    async (req, reply) => {
+      const { id } = req.params;
+      const article = findArticle(db(), id);
+      if (!article) return reply.status(404).send({ error: `Article ${id} not found` });
+      return reply.send(article);
     },
   );
 

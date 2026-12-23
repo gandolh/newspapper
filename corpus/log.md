@@ -2187,7 +2187,7 @@ brief. Nothing was built.
   place.
 - [Task 49](briefs/done/49-a-deleted-source-stays-deleted.md), A deleted source stays deleted: the list of first
   sources is read only by a database that never had a sources table.
-- [Task 50](briefs/todo/50-the-lists-show-everything-you-kept.md), The lists show everything you kept: Posts, the
+- [Task 50](briefs/done/50-the-lists-show-everything-you-kept.md), The lists show everything you kept: Posts, the
   library and the image picker load more, a note survives in a big library, and their search knows "ș" from "Ș".
 - [Task 51](briefs/todo/51-a-slide-says-when-its-text-does-not-fit.md), A slide says when its text doesn't fit: a long
   word wraps on a slide, and the preview marks a slide whose text runs off the bottom.
@@ -2238,3 +2238,7 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 ## [2026-12-23] done | brief 41: below 860px every field, the markup editor included, is 16px (`--text-input-phone`), so an iPhone does not zoom the page
 
 ## [2026-12-23] done | brief 39: feed text and titles show letters, not character codes; schema v9 computes the stored feed text and titles again and decodes saved articles once. "Sign out" in Settings says when it fails
+
+## [2026-12-23] done | brief 50: Posts, the library and the image picker have "Load more" to the last row, "Edit note" shows the note of any saved article, the searches know capitals with a mark and take `%` and `_` as plain characters, and only the answer to the newest question is shown
+
+"Edit note" on an article past the newest 100 opened an empty box, and what was typed there replaced the note. Awaits `node cli.ts newspapper all`: the page needs the new `GET /api/articles/:id`. See [the brief](briefs/done/50-the-lists-show-everything-you-kept.md).
