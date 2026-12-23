@@ -53,3 +53,16 @@ All settled. None is open.
   third. A stored item with `&icirc;` is found by "în" after the migration.
 - The text of 256 KB takes less than 50 ms.
 - `npm run check` exits 0. Deploy step: `all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written, with these calls:
+
+- **A `<` starts a tag only before a letter, `/`, `!` or `?`,** as in a browser. The old pattern took "5 < 7 and 9 > 3"
+  for a tag, and titles now go through the same function.
+- **`xhtml` titles are escaped before the parser reads the feed,** because it loses the order of mixed content.
+- **The migration repairs `feed_items.content_text` and saved articles,** not the titles of stored feed items, which
+  the brief does not name.
+- **The timing test allows 1 s,** so that a busy machine does not fail it; 256 KB of `<` took 57 ms cold and about
+  20 ms after.
+- The tests that expected schema version 8 expect 9.

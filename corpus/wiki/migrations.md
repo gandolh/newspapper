@@ -1,6 +1,6 @@
 ---
 summary: The schema's version history (v1 CLI era through the current version) and how migrate() walks it, one transaction per step so a crash rolls back instead of bricking the database.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Migrations
@@ -20,12 +20,13 @@ note pushed that page past the cap.
 | 6 | The Reader (2026-10-09): `feed_items`; `sources` gains `category`, `etag`, `last_modified`, `last_fetched_at`, `last_error`; `articles` gains `note`. Every row survives. |
 | 7 | A render remembers its text (2026-12-22): `renders` gains `source_hash`, NULL for the renders already there, so a post rendered before this step needs one more render before it can be published. |
 | 8 | A post is named before it is sent (2026-12-22): `posts` gains `client_key`, NULL for the posts already there, with a unique index. |
+| 9 | Stored text shows letters, not codes (2026-12-23): `feed_items.content_text` is computed again from `content_html`; `articles`, which keep no HTML, have the codes in `title` and `body` decoded once. No table changes. |
 
 The library's `auth_*` tables are not versioned here: it keeps its own
 `auth_migrations` table and applies it on boot (2026-10-13), leaving
 `user_version` alone.
 
-A fresh database is created at version 8 directly; an existing one walks every
+A fresh database is created at version 9 directly; an existing one walks every
 step in one boot. `migrate()` (`core/src/storage/db.ts`) keys on
 `PRAGMA user_version` and uses `IF NOT EXISTS` throughout, so re-running is a
 no-op. **Each step is one transaction** together with its `user_version` bump

@@ -140,3 +140,16 @@ describe("fetchFeedConditional — conditional GET", () => {
     ).rejects.toThrow(/status 500/);
   });
 });
+
+describe("titles", () => {
+  const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>t</title>
+    <entry><title><![CDATA[Guvern &#8211;]]></title><link href="https://news.example/1"/></entry>
+    <entry><title type="html">&lt;b&gt;Bold&lt;/b&gt;</title><link href="https://news.example/2"/></entry>
+    <entry><title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Trams <b>run <i>all</i></b> night &amp;amp; day</div></title><link href="https://news.example/3"/></entry>
+  </feed>`;
+
+  it("are plain text, with tags out and codes decoded once", async () => {
+    const items = await fetchFeed("https://news.example/atom", "ua", 1000, { fetch: serve(atom), lookup });
+    expect(items.map((i) => i.title)).toEqual(["Guvern –", "Bold", "Trams run all night &amp; day"]);
+  });
+});

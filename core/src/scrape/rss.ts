@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import { stripHtml } from "./body.js";
 import { readCapped, safeFetch, type SafeFetchDeps } from "./safe-url.js";
 
 export interface RssItem {
@@ -120,15 +121,39 @@ function isoDate(item: Parser.Item): string | null {
   return null;
 }
 
+const TITLE_OR_HIDDEN = /<!\[CDATA\[|<!--|<title(?=[\s/>])/g;
+const XHTML_TYPE = /\stype\s*=\s*(["'])xhtml\1/;
+
+function xhtmlTitlesAsText(xml: string): string {
+  const scan = new RegExp(TITLE_OR_HIDDEN);
+  const parts: string[] = [];
+  let kept = 0;
+  for (let found = scan.exec(xml); found !== null; found = scan.exec(xml)) {
+    const closer = found[0] === "<![CDATA[" ? "]]>" : found[0] === "<!--" ? "-->" : ">";
+    const end = xml.indexOf(closer, scan.lastIndex);
+    if (end < 0) break;
+    scan.lastIndex = end + closer.length;
+    if (closer !== ">" || xml[end - 1] === "/" || !XHTML_TYPE.test(xml.slice(found.index, end))) continue;
+    const close = xml.indexOf("</title>", scan.lastIndex);
+    if (close < 0) break;
+    const inner = xml.slice(scan.lastIndex, close).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+    parts.push(xml.slice(kept, scan.lastIndex), inner);
+    kept = close;
+    scan.lastIndex = close;
+  }
+  parts.push(xml.slice(kept));
+  return parts.join("");
+}
+
 async function parseFeed(xml: string): Promise<RssItem[]> {
-  const feed = await new Parser().parseString(xml);
+  const feed = await new Parser().parseString(xhtmlTitlesAsText(xml));
   const items: RssItem[] = [];
   for (const item of feed.items ?? []) {
     if (!item.link || !item.title) continue;
     const fields = item;
     const summary = item.contentSnippet ?? item.content ?? item.summary ?? "";
     items.push({
-      title: item.title,
+      title: typeof item.title === "string" ? stripHtml(item.title) : "",
       url: item.link,
       summary,
       contentHtml: text(fields["content:encoded"]) ?? text(item.content) ?? text(item.summary) ?? "",

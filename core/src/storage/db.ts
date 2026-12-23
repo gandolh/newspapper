@@ -1,4 +1,6 @@
 import Database from "better-sqlite3";
+import { decodeHTML } from "entities";
+import { stripHtml } from "../scrape/body.js";
 import type { Database as DB } from "better-sqlite3";
 import { dbPath, ensureParent, sourcesSeedPath } from "../util/paths.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -15,7 +17,7 @@ function defaultSourcesPath(): string {
   return sourcesSeedPath();
 }
 
-const CURRENT_SCHEMA_VERSION = 8;
+const CURRENT_SCHEMA_VERSION = 9;
 
 export function getDb(dbPath?: string): DB {
   const p = resolve(dbPath ?? defaultDbPath());
@@ -301,6 +303,33 @@ function migrateV7ToV8(db: DB): void {
   db.exec(POSTS_CLIENT_KEY_INDEX);
 }
 
+function recomputeFeedItemText(db: DB): void {
+  if (columnNames(db, "feed_items").length === 0) return;
+  const htmlOf = db.prepare("SELECT content_html FROM feed_items WHERE id = ?").pluck();
+  const setText = db.prepare("UPDATE feed_items SET content_text = ? WHERE id = ?");
+  for (const id of db.prepare("SELECT id FROM feed_items").pluck().all() as number[]) {
+    setText.run(stripHtml(htmlOf.get(id) as string), id);
+  }
+}
+
+function decodeSavedArticles(db: DB): void {
+  if (columnNames(db, "articles").length === 0) return;
+  const setArticle = db.prepare("UPDATE articles SET title = @title, body = @body WHERE id = @id");
+  const articles = db.prepare("SELECT id, title, body FROM articles").all() as Array<{
+    id: number;
+    title: string;
+    body: string;
+  }>;
+  for (const { id, title, body } of articles) {
+    setArticle.run({ id, title: decodeHTML(title), body: decodeHTML(body) });
+  }
+}
+
+function migrateV8ToV9(db: DB): void {
+  recomputeFeedItemText(db);
+  decodeSavedArticles(db);
+}
+
 /**
  * Run one migration step as a unit: its schema work and the `user_version` bump
  * commit together or not at all.
@@ -353,6 +382,7 @@ export function migrate(db: DB): void {
   if (version <= 5) runMigrationStep(db, 6, migrateV5ToV6);
   if (version <= 6) runMigrationStep(db, 7, migrateV6ToV7);
   if (version <= 7) runMigrationStep(db, 8, migrateV7ToV8);
+  if (version <= 8) runMigrationStep(db, 9, migrateV8ToV9);
 
   if (version <= 2) seedSourcesFromJson(db);
 }

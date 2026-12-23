@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { getDb, migrate } from "./db.js";
+import { listFeedItems } from "./feed-items.js";
 
 let tmpDir: string;
 
@@ -45,11 +46,11 @@ function sourceIds(db: ReturnType<typeof getDb>): string[] {
 }
 
 describe("getDb — fresh install", () => {
-  it("sets user_version to 8", () => {
+  it("sets user_version to 9", () => {
     const db = getDb(join(tmpDir, "fresh.db"));
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
   });
 
   it("defaults posts.theme to the renamed theme", () => {
@@ -219,7 +220,7 @@ describe("migrate — idempotence", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const rows = db.prepare("SELECT title FROM posts").all() as Array<{ title: string }>;
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.title).toBe("Kept");
   });
@@ -317,7 +318,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     after.exec("DROP VIEW post_titles");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(8);
+    expect(db.pragma("user_version", { simple: true })).toBe(9);
     expect(db.prepare("SELECT COUNT(*) AS n FROM posts").get()).toEqual({ n: 2 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM renders").get()).toEqual({ n: 1 });
     db.close();
@@ -333,7 +334,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     }>;
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
     expect(rows).toEqual([
       { title: "Legacy", theme: "warm-industrial-1" },
       { title: "Already moved", theme: "warm-industrial-2" },
@@ -416,7 +417,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     migrate(fresh);
     const ver = fresh.pragma("user_version", { simple: true }) as number;
     fresh.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
   });
 });
 
@@ -485,7 +486,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const db = getDb(dbPath);
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
   });
 
   it("drops every payload post — they carry no markup to derive from", () => {
@@ -546,7 +547,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const tables = tableNames(db);
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
     expect(tables).toContain("post_keywords");
   });
 });
@@ -594,7 +595,7 @@ describe("migrate — v1 schema (old CLI era)", () => {
     const cols = columns(db, "posts");
     const rows = db.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
     db.close();
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
     expect(cols).toContain("markup");
     expect(rows.n).toBe(0);
   });
@@ -709,7 +710,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     const violations = db.pragma("foreign_key_check");
     db.close();
 
-    expect(ver).toBe(8);
+    expect(ver).toBe(9);
     expect(sources).toEqual([
       {
         id: "bbc",
@@ -788,7 +789,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     after.exec("DROP TABLE feed_items");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(8);
+    expect(db.pragma("user_version", { simple: true })).toBe(9);
     expect(columns(db, "sources")).toContain("category");
     expect(db.prepare("SELECT note FROM articles").get()).toEqual({ note: "" });
     db.close();
@@ -878,6 +879,29 @@ describe("migrate — v6 (posts and renders already there)", () => {
     for (const table of ["posts", "renders"]) expect(shape(migrated, table)).toEqual(shape(fresh, table));
     migrated.close();
     fresh.close();
+  });
+});
+
+describe("the v8 to v9 step", () => {
+  it("computes the stored text of feed items and saved articles again, so a filter finds the letters", () => {
+    const dbPath = join(tmpDir, "v8.db");
+    const before = getDb(dbPath);
+    before.exec(`
+      INSERT INTO sources (id, name, rss_url, created_at) VALUES ('s', 'S', 'https://s.example/rss', '2026-12-01');
+      INSERT INTO feed_items (source_id, guid, title, url, content_html, content_text, fetched_at, sort_at)
+        VALUES ('s', 'g', 'T', 'https://s.example/1', '<p>&icirc;n ora&#x219;</p>', '&icirc;n ora&#x219;',
+                '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z');
+      INSERT INTO articles (source_id, guid, title, body, published_at, saved_at)
+        VALUES ('s', 'g', 'Guvern &#8211;', 'ora&#x219; &amp;lt;', '2026-12-01', '2026-12-01');
+    `);
+    before.pragma("user_version = 8");
+    before.close();
+
+    const db = getDb(dbPath);
+    expect(listFeedItems(db, { q: "în" }).items).toHaveLength(1);
+    expect(db.prepare("SELECT content_text FROM feed_items").pluck().get()).toBe("în oraș");
+    expect(db.prepare("SELECT title, body FROM articles").get()).toEqual({ title: "Guvern –", body: "oraș &lt;" });
+    db.close();
   });
 });
 

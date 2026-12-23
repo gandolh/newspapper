@@ -2162,7 +2162,7 @@ before it became a brief. Nothing was built.
 
 - [Task 38](briefs/done/38-leaving-the-editor-saves-what-you-typed.md), Leaving the editor saves what you typed: the
   last moment of typing, and everything after a failed save, was lost.
-- [Task 39](briefs/todo/39-reader-text-shows-letters-not-codes.md), Reader text shows letters, not codes: "&icirc;n"
+- [Task 39](briefs/done/39-reader-text-shows-letters-not-codes.md), Reader text shows letters, not codes: "&icirc;n"
   showed as it is, and the keyword filter missed it.
 - [Task 40](briefs/done/40-a-failed-load-keeps-the-list-you-see.md), A failed load keeps the list you see: posts
   looked unrendered, and lists looked empty, when the server didn't answer.
@@ -2236,3 +2236,5 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 ## [2026-12-23] done | brief 40: a failed load of the posts, renders, sources or library keeps what is shown and says why in the corner; a failed first load offers "Try again". A toast no longer changes `addToast`, so a failed load stops reloading itself
 
 ## [2026-12-23] done | brief 41: below 860px every field, the markup editor included, is 16px (`--text-input-phone`), so an iPhone does not zoom the page
+
+## [2026-12-23] done | brief 39: feed text and titles show letters, not character codes; schema v9 computes the stored feed text again and decodes saved articles once

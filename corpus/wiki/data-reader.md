@@ -1,6 +1,6 @@
 ---
 summary: The reading side's SQLite tables — sources (with the Reader's category, conditional-GET validators and last refresh outcome), saved articles (with the note), and feed_items, the Reader's stored entries — plus how an item is keyed, dated, capped and purged. The posts side and the rest of the schema are in data.md.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Data — sources, articles and feed items
@@ -65,7 +65,7 @@ item saved?" is a lookup.
 | `url` | TEXT NOT NULL | |
 | `author` | TEXT | |
 | `content_html` | TEXT NOT NULL DEFAULT `''` | the feed's HTML, **unsanitized**, capped at 256 KB |
-| `content_text` | TEXT NOT NULL DEFAULT `''` | that HTML stripped: what the filter searches |
+| `content_text` | TEXT NOT NULL DEFAULT `''` | that HTML as plain text (tags out, character codes decoded once): what the filter searches. A title is made the same way |
 | `published_at` | TEXT ISO-8601 | as the feed dated it; NULL when undated or unparseable |
 | `fetched_at` | TEXT ISO-8601 NOT NULL | |
 | `sort_at` | TEXT ISO-8601 NOT NULL | the timeline position: the earlier of `published_at` and `fetched_at` |

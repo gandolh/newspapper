@@ -1,6 +1,6 @@
 ---
 summary: What each workspace depends on and why that package was chosen over the alternatives.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Dependencies
@@ -16,6 +16,7 @@ Per-workspace. Versions are locked in `package-lock.json`.
 | `fflate` | Pure-JS zip for `zipRun()` (no native binary needed). |
 | `playwright` | Headless Chromium for 1080×1080 slide screenshots. Pinned to `1.66.0` in `core` (Chromium 160) since 2026-12-14. |
 | `@playwright/test` | The browser specs in `e2e/` (dev dependency, root, since 2026-11-13): the Floor checks and the screenshot run. `1.66.0` since 2026-12-14, the same version as core's `playwright`, so both use one Chromium build (1259). |
+| `entities` | Decodes HTML character codes in `stripHtml` and in the v9 migration. The version `rss-parser` installs. |
 | `rss-parser` | RSS/Atom feed parsing (normalized items, zero-config). |
 | `sharp` | Image normalization for uploads (auto-orient, downscale to 2160px, strip EXIF) and the optimization pass on publish. Pinned to `0.35.4`. Added 2026-08-27, when [the v2-era ban was lifted](./decisions.md#sharp-is-allowed-for-images-only) — that rule existed because the project had no images to process, and images are now a first-class component. The rest of the forbidden list (canvas, cheerio, Handlebars, inquirer, ora, axios, Satori) still stands. |
 

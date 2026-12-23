@@ -1,3 +1,4 @@
+import { decodeHTML } from "entities";
 import { readCapped, safeFetch, type SafeFetchDeps } from "./safe-url.js";
 
 /**
@@ -39,20 +40,48 @@ export async function fetchBody(
   }
 }
 
+const RAW_TEXT = /^<(script|style|noscript)(?![\w-])/i;
+const MARKUP_START = /[a-z/!?]/i;
+
+function endOfMarkup(html: string, start: number, unclosed: Set<string>): number | null {
+  if (html.startsWith("<!--", start) && !unclosed.has("-->")) {
+    const end = html.indexOf("-->", start + 4);
+    if (end >= 0) return end + 3;
+    unclosed.add("-->");
+  }
+  if (!MARKUP_START.test(html.charAt(start + 1)) || unclosed.has(">")) return null;
+  const gt = html.indexOf(">", start + 2);
+  if (gt < 0) {
+    unclosed.add(">");
+    return null;
+  }
+  const name = RAW_TEXT.exec(html.slice(start, start + 10))?.[1]?.toLowerCase();
+  if (name !== undefined && !unclosed.has(name)) {
+    const closing = new RegExp(`</${name}\\s*>`, "gi");
+    closing.lastIndex = gt + 1;
+    if (closing.test(html)) return closing.lastIndex;
+    unclosed.add(name);
+  }
+  return gt + 1;
+}
+
+function withoutMarkup(html: string): string {
+  const parts: string[] = [];
+  const unclosed = new Set<string>();
+  let kept = 0;
+  let start = html.indexOf("<");
+  while (start >= 0) {
+    const end = endOfMarkup(html, start, unclosed);
+    if (end !== null) {
+      parts.push(html.slice(kept, start), " ");
+      kept = end;
+    }
+    start = html.indexOf("<", end ?? start + 1);
+  }
+  parts.push(html.slice(kept));
+  return parts.join("");
+}
+
 export function stripHtml(html: string): string {
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
-    .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHTML(withoutMarkup(html)).replace(/\s+/g, " ").trim();
 }
