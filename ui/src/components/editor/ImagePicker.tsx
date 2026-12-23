@@ -113,22 +113,24 @@ export function ImagePicker({ open, onClose, onChoose }: ImagePickerProps) {
               <li key={upload.id}>
                 <Button
                   variant="ghost"
-                  className="h-auto w-full flex-col items-stretch gap-[4px] p-[4px] text-left"
+                  className="h-auto w-full flex-col items-stretch p-[4px] text-left phone:h-auto"
                   onClick={() => {
                     onChoose(upload.src);
                     onClose();
                   }}
                 >
-                  <img
-                    src={uploadThumbSrc(upload.url)}
-                    alt={upload.filename}
-                    width={upload.width ?? undefined}
-                    height={upload.height ?? undefined}
-                    className="h-[104px] w-full bg-board object-cover shadow-[0_0_0_1px_var(--color-hairline)]"
-                    loading="lazy"
-                  />
-                  <span className="max-w-full overflow-hidden text-label leading-label font-semibold text-ellipsis whitespace-nowrap text-graphite-soft">
-                    {upload.filename}
+                  <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                    <img
+                      src={uploadThumbSrc(upload.url)}
+                      alt={upload.filename}
+                      width={upload.width ?? undefined}
+                      height={upload.height ?? undefined}
+                      className="h-[104px] w-full bg-board object-cover shadow-[0_0_0_1px_var(--color-hairline)]"
+                      loading="lazy"
+                    />
+                    <span className="overflow-hidden text-label leading-label font-semibold text-ellipsis whitespace-nowrap text-graphite-soft">
+                      {upload.filename}
+                    </span>
                   </span>
                 </Button>
               </li>
