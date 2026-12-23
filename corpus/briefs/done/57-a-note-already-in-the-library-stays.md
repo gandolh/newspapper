@@ -54,3 +54,11 @@ All settled. None is open.
 - An item saved for the first time works as today, with a note and without one.
 - The tests that are in `ReaderIsland.note.test.tsx` today pass unchanged.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit ending (brief 57); page only, no API change.
+
+- When another item is open by the time the save answers, no form can stay. The stored note is kept and a toast says
+  "This was already in your library, with a note. Yours wasn't added." The brief had no words for this case.
+- Tried by tests with a stubbed server, in both orders (the note first, then the save, and the save first).

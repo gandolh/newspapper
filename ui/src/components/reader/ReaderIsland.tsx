@@ -160,6 +160,11 @@ function ReaderPage() {
     setList((l) => l && { ...l, items: l.items.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   }
 
+  function markSaved(id: number, articleId: number) {
+    setItem((it) => (it && it.id === id ? { ...it, saved: true, articleId } : it));
+    patchRow(id, { saved: true });
+  }
+
   async function setRead(target: Pick<FeedItemSummary, "id" | "sourceId" | "read">, read: boolean) {
     if (target.read === read) return;
     await api(`/api/reader/items/${target.id}`, { method: "PATCH", json: { read } });
@@ -248,15 +253,23 @@ function ReaderPage() {
 
   async function startSave() {
     if (!item) return;
-    if (!item.saved || item.articleId === null) {
-      setNote({ mode: "save", text: "", loading: false, busy: false });
-      return;
-    }
     const target = item;
     const seq = openSeq.current;
-    setNote({ mode: "edit", text: "", loading: true, busy: false });
+    let articleId = target.saved ? target.articleId : null;
+    setNote({ mode: articleId === null ? "save" : "edit", text: "", loading: true, busy: false });
+    if (articleId === null) {
+      const fresh = await api<FeedItem>(`/api/reader/items/${target.id}`).catch(() => null);
+      if (seq !== openSeq.current) return;
+      if (!fresh?.saved || fresh.articleId === null) {
+        setNote((n) => (n?.loading ? { mode: "save", text: "", loading: false, busy: false } : n));
+        return;
+      }
+      articleId = fresh.articleId;
+      markSaved(target.id, articleId);
+      setNote((n) => (n?.loading ? { ...n, mode: "edit" } : n));
+    }
     try {
-      const article = await api<Article>(`/api/articles/${target.articleId}`);
+      const article = await api<Article>(`/api/articles/${articleId}`);
       if (seq !== openSeq.current) return;
       setNote((n) => (n?.loading ? { mode: "edit", text: article.note, loading: false, busy: false } : n));
     } catch (err) {
@@ -275,6 +288,7 @@ function ReaderPage() {
   async function submitNote() {
     if (!note || !item || note.busy || note.loading) return;
     const target = item;
+    const seq = openSeq.current;
     const text = note.text.trim();
     setNote({ ...note, busy: true });
     try {
@@ -283,14 +297,23 @@ function ReaderPage() {
           method: "POST",
           json: text ? { note: text } : {},
         });
+        if (text && article.note && article.note !== text) {
+          markSaved(target.id, article.id);
+          if (seq !== openSeq.current) {
+            addToast("This was already in your library, with a note. Yours wasn't added.", "error");
+            return;
+          }
+          setNote({ mode: "edit", text: `${article.note}\n\n${text}`, loading: false, busy: false });
+          addToast("This was already in your library, with a note. Yours is under it.", "info");
+          return;
+        }
         if (text && article.note !== text) {
           await api<Article>(`/api/articles/${article.id}`, {
             method: "PATCH",
             json: { note: text },
           });
         }
-        setItem((it) => (it && it.id === target.id ? { ...it, saved: true, articleId: article.id } : it));
-        patchRow(target.id, { saved: true });
+        markSaved(target.id, article.id);
         addToast(text ? "Saved to library, with the note" : "Saved to library", "success");
       } else {
         await api<Article>(`/api/articles/${target.articleId}`, {

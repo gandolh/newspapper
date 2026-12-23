@@ -2255,7 +2255,7 @@ again in the code, and the search's speed was measured. Nothing was built.
 - [Task 56](briefs/done/56-a-search-finds-letters-with-and-without-marks.md), A search finds "știri" when you type
   "stiri": searches take no notice of the marks on letters, a library search with no result says "Nothing matches",
   and Posts has a chip for every keyword.
-- [Task 57](briefs/todo/57-a-note-already-in-the-library-stays.md), A note already in the library stays: an item
+- [Task 57](briefs/done/57-a-note-already-in-the-library-stays.md), A note already in the library stays: an item
   saved elsewhere meanwhile opens as "Edit note", and a typed note goes under the stored one.
 - [Task 58](briefs/todo/58-deleting-in-the-editor-offers-undo.md), Deleting in the editor offers Undo: a toast with
   "Undo" for 8 seconds after a slide or a block is deleted.
@@ -2294,3 +2294,7 @@ each refresh that got entries sets it, and the purge deletes only items their fe
 ## [2026-12-23] done | A search finds letters with and without marks (brief 56)
 
 [Brief 56](briefs/done/56-a-search-finds-letters-with-and-without-marks.md): Posts, the library, the Reader's filter and the keyword Search compare through `foldText`, so `stiri` and `știri` are one word. `GET /api/keywords` gives Posts a chip for every keyword, and a search with no result says Nothing matches. See [api.md](wiki/api.md).
+
+## [2026-12-23] done | A note already in the library stays (brief 57)
+
+[Brief 57](briefs/done/57-a-note-already-in-the-library-stays.md): Save to library asks for the item again first, and a save that answers with another note puts the typed text under it in the form instead of replacing it. See [api-reader.md](wiki/api-reader.md).

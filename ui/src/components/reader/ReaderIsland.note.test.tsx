@@ -14,6 +14,9 @@ let container: HTMLDivElement;
 let library: { id: number; note: string }[];
 let answerArticle: (id: number) => Promise<Response>;
 let written: { path: string; note: unknown }[];
+let savedItems: Set<number>;
+let storedNotes: Map<number, string>;
+let itemFails: boolean;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -52,12 +55,22 @@ beforeEach(async () => {
   library = Array.from({ length: 101 }, (_, i) => ({ id: 101 - i, note: i === 100 ? NOTE : "" }));
   answerArticle = savedInTheLibrary;
   written = [];
+  savedItems = new Set([1, 2]);
+  storedNotes = new Map();
+  itemFails = false;
   vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     const id = Number(/(\d+)(\/save)?$/.exec(url.pathname)?.[1]);
     if (init?.method === "PATCH" || init?.method === "POST") {
       const { note } = JSON.parse(String(init.body)) as { note?: string };
       written.push({ path: url.pathname, note });
+      if (init.method === "POST") {
+        const stored = storedNotes.get(id);
+        savedItems.add(id);
+        storedNotes.set(id, stored ?? note ?? "");
+        return json({ ...article({ id, note: stored ?? note ?? "" }), body: "" });
+      }
+      storedNotes.set(id, note ?? "");
       return json({ ...article({ id, note: note ?? "" }), body: "" });
     }
     if (url.pathname.endsWith("/api/sources")) {
@@ -68,14 +81,16 @@ beforeEach(async () => {
       return json({ items: [1, 2].map((n) => ({ ...feedItem(n), excerpt: "" })), nextCursor: null });
     }
     if (url.pathname.includes("/api/reader/items/")) {
+      if (itemFails) return json({ error: "the database is busy" }, 500);
       return json({
         ...feedItem(id),
+        saved: savedItems.has(id),
         guid: `https://harbour.test/${id}`,
         contentHtml: "<p>High water at six.</p>",
         contentText: "High water at six.",
         fetchedAt: DAY,
         readAt: DAY,
-        articleId: id,
+        articleId: savedItems.has(id) ? id : null,
       });
     }
     if (url.pathname.endsWith("/api/articles")) {
@@ -117,6 +132,20 @@ async function open(id: number): Promise<void> {
   await act(async () => row.click());
   await until(() => button("Edit note")?.disabled === false && shows("High water at six."));
 }
+
+async function openUnsaved(id: number): Promise<void> {
+  savedItems.delete(id);
+  const row = [...container.querySelectorAll("button")].find((b) => b.textContent.includes(`Tide table ${id}`))!;
+  await act(async () => row.click());
+  await until(() => button("Save to library")?.disabled === false && shows("High water at six."));
+}
+
+async function pressSave(): Promise<void> {
+  await press("Save to library");
+  await until(() => noteBox() !== null);
+}
+
+const submit = () => act(async () => noteBox()!.form!.requestSubmit());
 
 async function type(text: string): Promise<void> {
   const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
@@ -203,5 +232,96 @@ describe("Edit note in the Reader", () => {
     await act(async () => answers[1]!());
     await until(() => noteBox() !== null);
     expect(noteBox()?.value).toBe("For the caption");
+  });
+});
+
+const ALREADY = "This was already in your library, with a note. Yours is under it.";
+
+describe("Save to library, for an item that was saved meanwhile", () => {
+  const saveElsewhere = (id: number, note: string) => {
+    savedItems.add(id);
+    library = library.map((a) => (a.id === id ? { ...a, note } : a));
+    storedNotes.set(id, note);
+  };
+
+  it("opens Edit note with the stored note", async () => {
+    await openUnsaved(1);
+    saveElsewhere(1, "first");
+    await pressSave();
+    await until(() => noteBox()?.value === "first");
+    expect(noteBox()!.value).toBe("first");
+    expect(button("Save note")).toBeDefined();
+    expect(button("Edit note")).toBeDefined();
+    expect(written).toEqual([]);
+  });
+
+  it("keeps the stored note and puts the typed one under it, then stores both", async () => {
+    await openUnsaved(1);
+    await pressSave();
+    await type("second");
+    saveElsewhere(1, "first");
+    await submit();
+    await until(() => shows(ALREADY));
+    expect(shows(ALREADY)).toBe(true);
+    expect(noteBox()!.value).toBe("first\n\nsecond");
+    expect(storedNotes.get(1)).toBe("first");
+
+    await press("Save note");
+    await until(() => noteBox() === null);
+    expect(storedNotes.get(1)).toBe("first\n\nsecond");
+  });
+
+  it("gives an article that has no note the typed one", async () => {
+    await openUnsaved(1);
+    await pressSave();
+    await type("second");
+    saveElsewhere(1, "");
+    await submit();
+    await until(() => noteBox() === null);
+    expect(storedNotes.get(1)).toBe("second");
+    expect(shows("Saved to library, with the note")).toBe(true);
+  });
+
+  it.each(["", "second"])("saves an item for the first time with the note %j", async (text) => {
+    await openUnsaved(1);
+    await pressSave();
+    if (text) await type(text);
+    await submit();
+    await until(() => noteBox() === null);
+    expect(written).toEqual([{ path: expect.stringMatching(/\/items\/1\/save$/), note: text || undefined }]);
+    expect(button("Edit note")).toBeDefined();
+  });
+
+  it("opens the empty form when the question fails, and still keeps the stored note", async () => {
+    await openUnsaved(1);
+    saveElsewhere(1, "first");
+    itemFails = true;
+    await pressSave();
+    expect(noteBox()!.value).toBe("");
+    await type("second");
+    await submit();
+    await until(() => noteBox()?.value === "first\n\nsecond");
+    expect(noteBox()!.value).toBe("first\n\nsecond");
+    expect(storedNotes.get(1)).toBe("first");
+  });
+
+  it("does not open a form over the item you read now when the save answers late", async () => {
+    await openUnsaved(1);
+    await pressSave();
+    await type("second");
+    saveElsewhere(1, "first");
+    let release = () => {};
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") await new Promise<void>((resolve) => (release = resolve));
+      return real(input, init);
+    });
+    await submit();
+    await open(2);
+    await act(async () => release());
+    await until(() => shows("Yours wasn't added"));
+    expect(shows("Yours wasn't added")).toBe(true);
+    expect(noteBox()).toBeNull();
+    expect(storedNotes.get(1)).toBe("first");
   });
 });

@@ -100,7 +100,8 @@ the uncategorized sources; no narrowing means every source.
 **Save.** Writes an `articles` row with `guid` = the item's URL, the key Search
 uses too, so the item lists as saved and a repeat save returns the same
 article, note unchanged. A later note edit is `PATCH /api/articles/:id` with
-the item's `articleId`.
+the item's `articleId`. The Reader asks for the item again before it offers to save, and a repeat save never replaces a stored
+note by itself: the typed text goes under it, in the form, for you to save.
 
 **Refresh** fetches the enabled sources' feeds, or just `sourceId`'s, and
 stores the new items. It streams Search's progress shape, where a `done` count
