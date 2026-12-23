@@ -2335,3 +2335,8 @@ Moved from `blocked/` to `todo/`.
 folder and row. The newest, the published one and one that Publish or Export ZIP is using stay. The checked model got the
 removal and the rule `ThePublishedSlidesExist` first: it breaks when a render in use may go, and when the newest smaller
 render is taken for the published one. See [api-renders.md](wiki/api-renders.md#render-sse).
+
+## [2026-12-23] todo | A deleted post leaves its renders on disk
+
+Left by the build of brief 59 and read again: deleting a post removes its rows and leaves its render folders, which
+nothing names afterwards. See [the todo](todos/a-deleted-post-leaves-its-renders-on-disk.md).
