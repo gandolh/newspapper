@@ -1,6 +1,6 @@
 ---
 summary: The three server-sent event streams (search, render, the Reader's refresh) — the frame format and how the UI reads it, why their outcome is an event and not a status, and how the API treats them in its code structure: no response schema, bodies validated before the stream opens, no socket timeout, and ended with an error event when the server closes.
-updated: 2026-11-11
+updated: 2026-12-23
 ---
 
 # Server-sent event streams
@@ -28,6 +28,11 @@ hand in `ui/src/lib/api.ts` (`sse()`): `EventSource` cannot POST. Once the strea
 has begun, a failure arrives as an `error` event rather than a status code. A
 response that is not a 2xx (the guard's 401, a body that fails its schema) is
 read as JSON and its `error` shown the same way an `error` event's message is.
+`sse()` rejects with the event's `message` alone, and with "The connection ended
+too early. Try again." when a stream stops with neither `done` nor `error`; an
+abort by the page resolves. The render route sends its own sentences only: a
+failure it does not know is logged and answered "The slides couldn't be made.
+The server's log says why.", and a slide's timeout keeps its sentence.
 
 ## In the API's code structure
 

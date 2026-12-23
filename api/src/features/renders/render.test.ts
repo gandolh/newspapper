@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createPost, saveUpload } from "@newspapper/core";
@@ -109,7 +109,7 @@ describe("POST /api/posts/:id/render", () => {
     db().prepare("UPDATE posts SET theme = ? WHERE id = ?").run("no-such-theme", created.id);
     const stream = events((await post(`/api/posts/${created.id}/render`)).body);
     expect(stream.map((e) => e.event)).toEqual(["error"]);
-    expect(JSON.stringify(stream[0]!.data)).toMatch(/Theme not found/);
+    expect(stream[0]!.data).toEqual({ message: 'Theme not found: "no-such-theme"' });
   });
 
   it("a post that does not compile is an SSE error, not a render", async () => {
@@ -120,5 +120,41 @@ describe("POST /api/posts/:id/render", () => {
     db().prepare("UPDATE posts SET markup = ? WHERE id = ?").run("<body><Slide>", created.id);
     const stream = events((await post(`/api/posts/${created.id}/render`)).body);
     expect(stream.map((e) => e.event)).toEqual(["error"]);
+  });
+
+  it("renders a post dated with slashes into one folder, and keeps the date as written", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    const created = createPost(db(), {
+      title: "Dated",
+      markup:
+        "<head><title>Dated</title><date>22/12/2026</date></head><body><Slide><Heading>Titlu</Heading></Slide></body>",
+    });
+    const stream = events((await post(`/api/posts/${created.id}/render`)).body);
+    expect(stream.map((e) => e.event)).toEqual(["progress", "done"]);
+    const file = join(repoRoot, (stream[1]!.data as { files: string[] }).files[0]!);
+    const dir = dirname(file);
+    createdOutputDirs.push(dir);
+    expect(basename(dir)).toMatch(/^22-12-2026-\d+$/);
+    expect(dirname(dir)).toBe(join(repoRoot, "output"));
+    const slidesJson = JSON.parse(readFileSync(join(dir, "slides.json"), "utf8")) as { head: { date: string } };
+    expect(slidesJson.head.date).toBe("22/12/2026");
+  });
+
+  it("a failure it does not know ends with its own sentence, without the server's paths", async () => {
+    const notAFolder = join(tmp, "a-file");
+    writeFileSync(notAFolder, "");
+    process.env["OUTPUT_DIR"] = join(notAFolder, "output");
+    try {
+      const created = createPost(db(), {
+        title: "T",
+        markup: "<head><title>T</title></head><body><Slide><Heading>Titlu</Heading></Slide></body>",
+      });
+      const stream = events((await post(`/api/posts/${created.id}/render`)).body);
+      expect(stream).toEqual([
+        { event: "error", data: { message: "The slides couldn't be made. The server's log says why." } },
+      ]);
+    } finally {
+      delete process.env["OUTPUT_DIR"];
+    }
   });
 });

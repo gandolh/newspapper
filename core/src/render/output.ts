@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { outputRoot } from "../util/paths.js";
+import { outputRoot, todayLocal } from "../util/paths.js";
 
 function defaultOutputRoot(): string {
   return outputRoot();
@@ -33,6 +33,14 @@ export function nextOutputDir(date: string, outputRoot?: string): string {
   return resolve(join(root, `${date}-${runNumber}`));
 }
 
+const FOLDER_NAME_LENGTH = 40;
+
+function folderName(date: string): string {
+  const dashed = date.normalize("NFC").replace(/[^\p{L}\p{N}_-]+/gu, "-");
+  const trimmed = (text: string) => text.replace(/^-+|-+$/g, "");
+  return trimmed([...trimmed(dashed)].slice(0, FOLDER_NAME_LENGTH).join(""));
+}
+
 /**
  * Pick the next `YYYY-MM-DD-N` directory **and create it**, so no other render
  * can pick the same one.
@@ -45,8 +53,9 @@ export function nextOutputDir(date: string, outputRoot?: string): string {
  * the reservation: it fails with `EEXIST` if anyone, in this process or
  * another, got there first, and then the next number is tried.
  */
-export function reserveOutputDir(date: string, outputRoot?: string): string {
+export function reserveOutputDir(writtenDate: string, outputRoot?: string): string {
   const root = outputRoot ?? defaultOutputRoot();
+  const date = folderName(writtenDate) || todayLocal();
   mkdirSync(root, { recursive: true });
   let dir = nextOutputDir(date, root);
   for (let attempt = 0; attempt < 100; attempt += 1) {

@@ -58,7 +58,8 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
   try {
     theme = loadTheme(post.theme);
   } catch (err) {
-    sseError(reply, `Theme not found: ${(err as Error).message}`);
+    reply.log.error({ err }, "render: the theme did not load");
+    sseError(reply, `Theme not found: "${post.theme}"`);
     return;
   }
 
@@ -78,21 +79,21 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
     return;
   }
 
-  const total = slides.length;
-  const fontBaseUrl = `http://localhost:${port}/assets/fonts`;
-  const uploadBase = uploadsBaseUrl();
-  const htmlList = slides.map((root, i) =>
-    renderTemplate(resolveImageUrls(root, uploadBase), {}, theme, {
-      index: i + 1,
-      total,
-      fontBaseUrl,
-    }),
-  );
-
-  const date = head["date"] || todayLocal();
-  const caption = formatCaption(head);
-
   try {
+    const total = slides.length;
+    const fontBaseUrl = `http://localhost:${port}/assets/fonts`;
+    const uploadBase = uploadsBaseUrl();
+    const htmlList = slides.map((root, i) =>
+      renderTemplate(resolveImageUrls(root, uploadBase), {}, theme, {
+        index: i + 1,
+        total,
+        fontBaseUrl,
+      }),
+    );
+
+    const date = head["date"] || todayLocal();
+    const caption = formatCaption(head);
+
     const result = await renderSlides(htmlList, {
       date,
       slidesJson: { title: post.title, theme: post.theme, head },
@@ -115,7 +116,9 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
     const { id: renderId, postId, slideCount, optimized, createdAt } = render;
     sseDone(reply, { post, render: { id: renderId, postId, slideCount, optimized, createdAt }, files });
   } catch (err) {
-    sseError(reply, (err as Error).message);
+    reply.log.error({ err }, "render failed");
+    const timedOut = err instanceof Error && err.name === "RenderTimeoutError";
+    sseError(reply, timedOut ? err.message : "The slides couldn't be made. The server's log says why.");
   }
 }
 export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (fastify, { port }) => {

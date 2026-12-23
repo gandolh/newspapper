@@ -2191,7 +2191,7 @@ brief. Nothing was built.
   library and the image picker load more, a note survives in a big library, and their search knows "ș" from "Ș".
 - [Task 51](briefs/done/51-a-slide-says-when-its-text-does-not-fit.md), A slide says when its text doesn't fit: a long
   word wraps on a slide, and the preview marks a slide whose text runs off the bottom.
-- [Task 52](briefs/todo/52-a-render-takes-any-date-and-says-why-it-failed.md), A render takes any date and says why it
+- [Task 52](briefs/done/52-a-render-takes-any-date-and-says-why-it-failed.md), A render takes any date and says why it
   failed: a date like 22/12/2026 renders, and a failed render or search shows a sentence.
 - [Task 53](briefs/todo/53-a-render-needs-all-of-its-pictures.md), A render needs all of its pictures: a slide whose
   picture isn't uploaded stops the render with its name, and a web address as a picture is an error in the editor.
@@ -2266,3 +2266,9 @@ again in the code, and the search's speed was measured. Nothing was built.
   its drawing.
 
 Build order: 52 and 53 before 59, and 58 before 60.
+
+## [2026-12-23] done | A render takes any date and says why it failed (brief 52)
+
+[Brief 52](briefs/done/52-a-render-takes-any-date-and-says-why-it-failed.md): the render's folder name is made from
+the post's date, `sse()` rejects with a sentence, also when a stream stops early, and the render route sends its own
+sentences only. See [sse.md](wiki/sse.md).

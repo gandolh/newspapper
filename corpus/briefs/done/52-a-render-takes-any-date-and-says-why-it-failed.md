@@ -61,3 +61,21 @@ All settled. None is open.
 - With the server stopped in the middle of a render, the editor and Posts show a sentence, without braces, and never
   "Rendered."
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit that ends in `(brief 52)`.
+
+- **The folder's name** is made in `reserveOutputDir`, so every caller gets it. The date is read as composed letters
+  (NFC) first, so a `ă` typed as two code points stays a letter.
+- **The server's sentences.** A theme that doesn't load now answers `Theme not found: "<name>"`: it used to add the
+  path it looked in. The reason goes to the log.
+- **One existing test changed.** `render.replay.test.ts` expected a failed render to answer with the thrown message;
+  it now expects the generic sentence, and that the thrown message is not in it.
+- **Seen on a throwaway server.** Posts dated 01/02/2019, today, 31.12.2031 and 22/12/2026 rendered; the last one
+  exported and published. With the output folder replaced by a file, the editor and Posts showed the generic
+  sentence. With the server killed in the middle of a render both showed "The connection ended too early. Try
+  again.", and with SIGTERM the restart sentence.
+- **The checked model.** `sse()` and the render route are files the `verify-publish` skill watches. Neither change
+  moves a step the model has (a failed render adds no row), so the model is as it was: its runs and the replays gave
+  their recorded results, and the files' contents were confirmed.

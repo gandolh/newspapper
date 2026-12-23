@@ -97,6 +97,7 @@ export async function sse(path: string, body: unknown, handlers: SseHandlers): P
   if (!res.body) throw new ApiError(0, "No response body");
 
   const reader = res.body.getReader();
+  const endedEarly = () => new ApiError(0, "The connection ended too early. Try again.");
   const decoder = new TextDecoder();
 
   let buffer = "";
@@ -131,7 +132,8 @@ export async function sse(path: string, body: unknown, handlers: SseHandlers): P
 
       if (eventType === "error") {
         handlers.onEvent(eventType, parsed);
-        reject(new ApiError(0, typeof parsed === "string" ? parsed : JSON.stringify(parsed)));
+        const message = (parsed as { message?: unknown } | null)?.message;
+        reject(new ApiError(0, typeof message === "string" ? message : String(parsed)));
         return;
       }
 
@@ -143,8 +145,8 @@ export async function sse(path: string, body: unknown, handlers: SseHandlers): P
         .read()
         .then(({ done, value }) => {
           if (done) {
-            if (buffer.trim()) parseAndDispatch(buffer.trim());
-            resolve();
+            if (handlers.signal?.aborted) resolve();
+            else reject(endedEarly());
             return;
           }
 
@@ -163,7 +165,7 @@ export async function sse(path: string, body: unknown, handlers: SseHandlers): P
           if (err instanceof Error && err.name === "AbortError") {
             resolve();
           } else {
-            reject(err);
+            reject(endedEarly());
           }
         });
     }

@@ -154,6 +154,11 @@ output/
   YYYY-MM-DD-2/             (same-day re-render → increments N; reserved by mkdir when picked)
 ```
 
+The name is made from the post's `<date>`, which is free text and stays as
+written on the slide, in `slides.json` and in the caption: each run of
+characters that are not a letter, a digit, `-` or `_` becomes one `-`, the ends
+are trimmed and it stops at 40 characters, and with nothing left it is today.
+
 JPEG only, no `.png` ([decisions.md](decisions.md#output-is-jpeg-not-png)) —
 draft quality ~92; `writeRun` deletes any stale `.png` it finds in the target
 dir. `POST /api/posts/:id/publish` (`core/src/publish`) re-encodes at

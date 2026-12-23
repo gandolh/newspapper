@@ -101,3 +101,65 @@ describe("under /newspapper/", () => {
     );
   });
 });
+
+describe("sse()", () => {
+  function stream(chunks: string[], end: "close" | Error = "close") {
+    const encoder = new TextEncoder();
+    const queue = [...chunks];
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const next = queue.shift();
+        if (next !== undefined) controller.enqueue(encoder.encode(next));
+        else if (end === "close") controller.close();
+        else controller.error(end);
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(body, { status: 200 })),
+    );
+  }
+
+  async function run() {
+    const { sse } = await load();
+    const seen: string[] = [];
+    const outcome = await sse("/api/x", {}, { onEvent: (event) => seen.push(event) }).then(
+      () => "resolved",
+      (err: unknown) => (err as Error).message,
+    );
+    return { outcome, seen };
+  }
+
+  const progress = 'event: progress\ndata: {"done":1,"total":2}\n\n';
+  const early = "The connection ended too early. Try again.";
+
+  it("resolves on a done event", async () => {
+    stream([progress, "event: done\ndata: {}\n\n"]);
+    expect(await run()).toEqual({ outcome: "resolved", seen: ["progress", "done"] });
+  });
+
+  it("rejects with an error event's sentence, without the braces around it", async () => {
+    stream([progress, 'event: error\ndata: {"message":"The slides couldn\'t be made."}\n\n']);
+    expect((await run()).outcome).toBe("The slides couldn't be made.");
+  });
+
+  it("rejects a stream that stops after the first slide", async () => {
+    stream([progress]);
+    expect((await run()).outcome).toBe(early);
+  });
+
+  it("does not take a done event cut off halfway for a success", async () => {
+    stream([progress, 'event: done\ndata: {"files":["/out']);
+    expect(await run()).toEqual({ outcome: early, seen: ["progress"] });
+  });
+
+  it("rejects with the same sentence when the connection breaks", async () => {
+    stream([progress], new TypeError("network error"));
+    expect((await run()).outcome).toBe(early);
+  });
+
+  it("ends quietly when the page aborts it", async () => {
+    stream([progress], new DOMException("The operation was aborted.", "AbortError"));
+    expect((await run()).outcome).toBe("resolved");
+  });
+});

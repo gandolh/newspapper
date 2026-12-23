@@ -1,6 +1,7 @@
-import { describe, it, expect, afterAll } from "vitest";
+import { describe, it, expect, afterAll, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
 import { mkdtemp, rm, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { unzipSync } from "fflate";
 
@@ -122,6 +123,41 @@ describe("reserveOutputDir", () => {
       expect((await readdir(b.dir)).filter((f) => f.startsWith("slide-"))).toHaveLength(1);
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("reserveOutputDir, the folder's name", () => {
+  const nameFor = (date: string) => {
+    const tmpRoot = mkdtempSync(join(tmpdir(), "rod-name-"));
+    try {
+      const dir = reserveOutputDir(date, tmpRoot);
+      expect(dirname(dir)).toBe(tmpRoot);
+      return basename(dir);
+    } finally {
+      rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  };
+
+  it.each([
+    ["22/12/2026", "22-12-2026-1"],
+    ["22.12.2026", "22-12-2026-1"],
+    ["22 decembrie 2026", "22-decembrie-2026-1"],
+    ["..\\..\\/ 2026 /..", "2026-1"],
+    ["Ajun_de Cra\u0306ciun", "Ajun_de-Cr\u0103ciun-1"],
+    ["a".repeat(300), `${"a".repeat(40)}-1`],
+    [`${"b".repeat(39)}/2026`, `${"b".repeat(39)}-1`],
+  ])("%s becomes %s", (date, folder) => {
+    expect(nameFor(date)).toBe(folder);
+  });
+
+  it("is today's date when nothing is left of the date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2031, 2, 5, 12, 0, 0));
+    try {
+      expect(nameFor("../??!")).toBe("2031-03-05-1");
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

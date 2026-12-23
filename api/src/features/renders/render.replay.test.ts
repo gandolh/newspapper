@@ -120,10 +120,21 @@ describe("renders that wait for each other", () => {
     const second = await start(cookies, post.id);
     expect(chromium.running).toHaveLength(1);
     chromium.running.pop()!(new Error("Chromium went away"));
-    expect(await first.body).toContain("Chromium went away");
+    const failed = await first.body;
+    expect(failed).toContain("The slides couldn't be made. The server's log says why.");
+    expect(failed).not.toContain("Chromium went away");
     await vi.waitFor(() => expect(chromium.running).toHaveLength(1));
     chromium.running.pop()!();
     expect(await second.body).toContain("event: done");
+  });
+
+  it("a slide that timed out keeps its own sentence", async () => {
+    const { cookies } = await signInCookie();
+    const post = createPost(db(), { title: "May", markup: markup("May") });
+    const render = await start(cookies, post.id);
+    const sentence = "Rendering a slide timed out: loading the slide did not finish within 20 s";
+    chromium.running.pop()!(Object.assign(new Error(sentence), { name: "RenderTimeoutError" }));
+    expect(await render.body).toContain(sentence);
   });
 
   it("two different posts render side by side", async () => {
