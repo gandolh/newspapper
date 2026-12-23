@@ -101,7 +101,9 @@ the uncategorized sources; no narrowing means every source.
 uses too, so the item lists as saved and a repeat save returns the same
 article, note unchanged. A later note edit is `PATCH /api/articles/:id` with
 the item's `articleId`. The Reader asks for the item again before it offers to save, and a repeat save never replaces a stored
-note by itself: the typed text goes under it, in the form, for you to save.
+note by itself: the typed text goes under it, in the form, for you to save. When another item is open by the time the
+save answers, no form can stay: the Reader stores the two notes together, the typed one under the stored one, and a toast
+says so. If that fails, the stored note stays and the toast says the typed one wasn't added.
 
 **Refresh** fetches the enabled sources' feeds, or just `sourceId`'s, and
 stores the new items. It streams Search's progress shape, where a `done` count

@@ -10,6 +10,5 @@ function foldLetter(letter: string): string {
 }
 
 export function foldText(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  return text.toLowerCase().replace(/[^\x00-\x7f]/gu, foldLetter);
+  return text.toLowerCase().replace(/\P{ASCII}/gu, foldLetter);
 }

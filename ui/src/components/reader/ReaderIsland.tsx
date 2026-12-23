@@ -299,11 +299,20 @@ function ReaderPage() {
         });
         if (text && article.note && article.note !== text) {
           markSaved(target.id, article.id);
+          const both = `${article.note}\n\n${text}`;
           if (seq !== openSeq.current) {
-            addToast("This was already in your library, with a note. Yours wasn't added.", "error");
+            const kept = await api<Article>(`/api/articles/${article.id}`, {
+              method: "PATCH",
+              json: { note: both },
+            }).then(
+              () => true,
+              () => false,
+            );
+            if (kept) addToast("This was already in your library, with a note. Yours is under it.", "info");
+            else addToast("This was already in your library, with a note. Yours wasn't added.", "error");
             return;
           }
-          setNote({ mode: "edit", text: `${article.note}\n\n${text}`, loading: false, busy: false });
+          setNote({ mode: "edit", text: both, loading: false, busy: false });
           addToast("This was already in your library, with a note. Yours is under it.", "info");
           return;
         }
@@ -322,7 +331,7 @@ function ReaderPage() {
         });
         addToast(text ? "Note saved" : "Note cleared", "success");
       }
-      setNote(null);
+      if (seq === openSeq.current) setNote(null);
     } catch (err) {
       setNote((n) => n && { ...n, busy: false });
       addToast(messageOf(err), "error");

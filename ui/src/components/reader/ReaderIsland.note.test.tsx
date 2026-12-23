@@ -305,7 +305,7 @@ describe("Save to library, for an item that was saved meanwhile", () => {
     expect(storedNotes.get(1)).toBe("first");
   });
 
-  it("does not open a form over the item you read now when the save answers late", async () => {
+  async function saveAnswersLate(patch?: () => Response) {
     await openUnsaved(1);
     await pressSave();
     await type("second");
@@ -313,14 +313,25 @@ describe("Save to library, for an item that was saved meanwhile", () => {
     let release = () => {};
     const real = globalThis.fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PATCH" && patch) return patch();
       if (init?.method === "POST") await new Promise<void>((resolve) => (release = resolve));
       return real(input, init);
     });
     await submit();
     await open(2);
     await act(async () => release());
+  }
+
+  it("puts a late note under the stored one, with no form over the item you read now", async () => {
+    await saveAnswersLate();
+    await until(() => shows("Yours is under it"));
+    expect(noteBox()).toBeNull();
+    expect(storedNotes.get(1)).toBe("first\n\nsecond");
+  });
+
+  it("says that a late note wasn't added when it can't be stored", async () => {
+    await saveAnswersLate(() => json({ error: "the database is busy" }, 500));
     await until(() => shows("Yours wasn't added"));
-    expect(shows("Yours wasn't added")).toBe(true);
     expect(noteBox()).toBeNull();
     expect(storedNotes.get(1)).toBe("first");
   });
