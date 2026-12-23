@@ -44,31 +44,41 @@ export interface RefreshResult {
   purged: number;
 }
 
-interface Running {
+interface Run {
   promise: Promise<RefreshResult>;
   listeners: Set<(e: RefreshProgressEvent) => void>;
+  covers: (target: RefreshTarget) => boolean;
 }
 
-const running = new WeakMap<DB, Running>();
+const queues = new WeakMap<DB, Run[]>();
+
+const feedOf = (target: RefreshTarget) => JSON.stringify([target.id, target.rss]);
 
 /**
  * Fetch the enabled sources' feeds (four at a time) and store their new items,
  * then purge. Only feed XML is fetched, never an item's page.
  *
- * Single-flight: while a refresh runs on `db`, any further call joins it and
- * gets the same promise, whatever its options; its `onProgress`, if given,
- * receives the running refresh's events from that point on. So a manual
- * refresh during a background one does not start a second.
+ * One run at a time on `db`. A call joins a run that covers its feeds, running
+ * or waiting, and gets the same promise, whatever its other options; its
+ * `onProgress`, if given, receives that run's events from then on. A run that
+ * has started covers the feeds it listed, at the addresses it listed, so a
+ * feed added or moved since then gets a run of its own, which starts when the
+ * ones before it have ended.
  *
  * Never rejects for a source's failure: each one is recorded on its row
  * (`last_error`) and in `errors`, and the others carry on.
  */
 export function refreshSources(db: DB, opts: RefreshOptions = {}): Promise<RefreshResult> {
-  const current = running.get(db);
-  if (current) {
-    if (opts.onProgress) current.listeners.add(opts.onProgress);
-    return current.promise;
+  const queue = queues.get(db) ?? [];
+  if (queue.length > 0) {
+    const wanted = listRefreshTargets(db, opts.sourceId);
+    const covering = queue.find((run) => wanted.every(run.covers));
+    if (covering) {
+      if (opts.onProgress) covering.listeners.add(opts.onProgress);
+      return covering.promise;
+    }
   }
+
   const listeners = new Set<(e: RefreshProgressEvent) => void>();
   if (opts.onProgress) listeners.add(opts.onProgress);
   const emit = (e: RefreshProgressEvent) => {
@@ -80,14 +90,31 @@ export function refreshSources(db: DB, opts: RefreshOptions = {}): Promise<Refre
       }
     }
   };
-  const promise = runRefresh(db, opts, emit).finally(() => running.delete(db));
-  running.set(db, { promise, listeners });
-  return promise;
+  const run = {
+    listeners,
+    covers: (target: RefreshTarget) => opts.sourceId === undefined || opts.sourceId === target.id,
+  } as Run;
+
+  const start = async (): Promise<RefreshResult> => {
+    if (opts.signal?.aborted) return { newCount: 0, errors: [], purged: 0 };
+    const targets = listRefreshTargets(db, opts.sourceId);
+    const listed = new Set(targets.map(feedOf));
+    run.covers = (target) => listed.has(feedOf(target));
+    return runRefresh(db, targets, opts, emit);
+  };
+  const before = queue.at(-1)?.promise.catch(() => undefined);
+  run.promise = (before ? before.then(start) : start()).finally(() => {
+    queue.shift();
+    if (queue.length === 0) queues.delete(db);
+  });
+  queue.push(run);
+  queues.set(db, queue);
+  return run.promise;
 }
 
 /** True while a refresh is running on `db`. */
 export function isRefreshing(db: DB): boolean {
-  return running.has(db);
+  return queues.has(db);
 }
 
 function messageOf(err: unknown): string {
@@ -96,6 +123,7 @@ function messageOf(err: unknown): string {
 
 async function runRefresh(
   db: DB,
+  targets: RefreshTarget[],
   opts: RefreshOptions,
   emit: (e: RefreshProgressEvent) => void,
 ): Promise<RefreshResult> {
@@ -153,7 +181,6 @@ async function runRefresh(
     }
   }
 
-  const targets = listRefreshTargets(db, opts.sourceId);
   const counts = await mapWithConcurrency(targets, SOURCE_CONCURRENCY, refreshOne);
   const newCount = counts.reduce((sum, n) => sum + n, 0);
   if (signal?.aborted) return { newCount, errors, purged: 0 };

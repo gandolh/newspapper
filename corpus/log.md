@@ -2195,7 +2195,7 @@ brief. Nothing was built.
   failed: a date like 22/12/2026 renders, and a failed render or search shows a sentence.
 - [Task 53](briefs/done/53-a-render-needs-all-of-its-pictures.md), A render needs all of its pictures: a slide whose
   picture isn't uploaded stops the render with its name, and a web address as a picture is an error in the editor.
-- [Task 54](briefs/todo/54-a-new-feed-is-added-once-and-read-at-once.md), A new feed is added once and read at once: a
+- [Task 54](briefs/done/54-a-new-feed-is-added-once-and-read-at-once.md), A new feed is added once and read at once: a
   feed that is already there is named, ids keep their letters, and a new feed's items show as soon as it is added.
 - [Task 55](briefs/todo/55-an-old-item-does-not-come-back-unread.md), An old item doesn't come back unread: the Reader
   keeps an item for as long as its feed lists it, so a purged item is no longer stored again as new.
@@ -2278,3 +2278,9 @@ sentences only. See [sse.md](wiki/sse.md).
 [Brief 53](briefs/done/53-a-render-needs-all-of-its-pictures.md): the linter refuses a `src` that can't be an
 upload's name, the preview draws only uploads, and the render route names the pictures that aren't here before the
 first slide. See [markup.md](wiki/markup.md).
+
+## [2026-12-23] done | A new feed is added once and read at once (brief 54)
+
+[Brief 54](briefs/done/54-a-new-feed-is-added-once-and-read-at-once.md): a taken feed address answers 409 with the
+feed's name, ids keep the Romanian letters and take no `/`, `?` or `#`, and a saved feed is refreshed alone, after a
+running refresh that didn't list it. See [api-reader.md](wiki/api-reader.md).

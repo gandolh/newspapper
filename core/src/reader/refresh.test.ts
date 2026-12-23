@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Parser from "rss-parser";
 import { getDb, type DB } from "../storage/db.js";
-import { getSource, saveSources } from "../storage/sources.js";
+import { addSource, getSource, saveSources, updateSource } from "../storage/sources.js";
 import { getFeedItem, insertFeedItems, listFeedItems } from "../storage/feed-items.js";
 import { isRefreshing, refreshSources, type RefreshProgressEvent } from "./refresh.js";
 
@@ -242,5 +242,69 @@ describe("refreshSources", () => {
     const result = await refreshSources(db, { deps, now });
     expect(calls).toEqual([]);
     expect(result.errors[0]?.error).toMatch(/not a public/);
+  });
+});
+
+describe("a refresh asked for while one runs", () => {
+  const NEW = "https://feeds.example/new";
+  let answerSlow: () => void;
+  const asked = () => calls.map((c) => c.url);
+
+  beforeEach(() => {
+    routes[ATOM] = () =>
+      new Promise<Response>((resolve) => (answerSlow = () => resolve(new Response(fixture("atom.xml")))));
+    routes[NEW] = () => new Response(fixture("rss2.xml"));
+  });
+
+  const slowIsAsked = () => vi.waitFor(() => expect(asked()).toContain(ATOM));
+
+  it("fetches a feed added meanwhile in its own turn, after the running one", async () => {
+    const first = refreshSources(db, { deps, now });
+    await slowIsAsked();
+    addSource({ id: "new", name: "New", rss: NEW, enabled: true }, db);
+    const own = refreshSources(db, { deps, now, sourceId: "new" });
+    expect(own).not.toBe(first);
+    expect(asked()).not.toContain(NEW);
+
+    answerSlow();
+    await first;
+    expect((await own).errors).toEqual([]);
+    expect(asked().filter((url) => url === NEW)).toHaveLength(1);
+    expect(getSource("new", db)?.lastFetchedAt).toBe("2026-10-05T12:00:00.000Z");
+    expect(isRefreshing(db)).toBe(false);
+  });
+
+  it("fetches a changed address after the run that began with the old one", async () => {
+    const first = refreshSources(db, { deps, now });
+    await slowIsAsked();
+    updateSource("rss", { rss: NEW }, db);
+    const own = refreshSources(db, { deps, now, sourceId: "rss" });
+    answerSlow();
+    await Promise.all([first, own]);
+    expect(asked()).toContain(NEW);
+  });
+
+  it("joins the running one for a feed it already fetches", async () => {
+    const first = refreshSources(db, { deps, now });
+    await slowIsAsked();
+    expect(refreshSources(db, { deps, now, sourceId: "atom" })).toBe(first);
+    answerSlow();
+    await first;
+  });
+
+  it("shares the waiting run too, so a plain refresh is not queued twice", async () => {
+    const one = refreshSources(db, { deps, now, sourceId: "atom" });
+    await slowIsAsked();
+    const all = refreshSources(db, { deps, now });
+    expect(all).not.toBe(one);
+    expect(refreshSources(db, { deps, now })).toBe(all);
+    expect(refreshSources(db, { deps, now, sourceId: "rss" })).toBe(all);
+    expect(asked()).toEqual([ATOM]);
+
+    routes[ATOM] = () => new Response(fixture("atom.xml"));
+    answerSlow();
+    await all;
+    expect(asked().filter((url) => url === ATOM)).toHaveLength(2);
+    expect(asked().filter((url) => url === RSS)).toHaveLength(1);
   });
 });

@@ -4,6 +4,8 @@ import { db } from "../../lib/db.js";
 import { errorSchema } from "../../lib/schemas.js";
 import { pingSchema, sourceInputSchema, sourceListSchema, sourceParamsSchema, sourcePatchSchema } from "./schemas.js";
 
+const TAKEN = /already (exists|in your list)/;
+
 export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
   fastify.get("/api/sources", { schema: { response: { 200: sourceListSchema } } }, async (_req, reply) => {
     return reply.send(listSources(db()));
@@ -27,7 +29,7 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
         );
         return reply.status(201).send(all);
       } catch (err) {
-        if ((err as Error).message.includes("already exists")) {
+        if (TAKEN.test((err as Error).message)) {
           return reply.status(409).send({ error: (err as Error).message });
         }
         throw err;
@@ -41,7 +43,7 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
       schema: {
         params: sourceParamsSchema,
         body: sourcePatchSchema,
-        response: { 200: sourceListSchema, 404: errorSchema },
+        response: { 200: sourceListSchema, 404: errorSchema, 409: errorSchema },
       },
     },
     async (req, reply) => {
@@ -50,6 +52,9 @@ export const sourcesRoutes: FastifyPluginAsyncZod = async (fastify) => {
         const all = updateSource(id, req.body ?? {}, db());
         return reply.send(all);
       } catch (err) {
+        if (TAKEN.test((err as Error).message)) {
+          return reply.status(409).send({ error: (err as Error).message });
+        }
         if ((err as Error).message.includes("not found")) {
           return reply.status(404).send({ error: (err as Error).message });
         }

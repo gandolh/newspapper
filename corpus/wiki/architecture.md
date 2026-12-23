@@ -1,6 +1,6 @@
 ---
-summary: How the three npm workspaces and the local generate CLI fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (single-flight, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
-updated: 2026-12-22
+summary: How the three npm workspaces and the local generate CLI fit together, the SPA's routing and its load-bearing single-App rule, how a post flows write → compile → render → publish/ZIP, and how the Reader's background refresh runs (one run at a time, one API process). The api/src layout is modules-api.md and the SSE protocol sse.md.
+updated: 2026-12-23
 ---
 
 # Architecture
@@ -175,10 +175,9 @@ timeout, ended when the server closes), are in [sse.md](./sse.md).
 
 `core/src/reader/`. `refreshSources` fetches the enabled feeds four at a time
 with the stored ETag and Last-Modified, stores the new items, then purges
-([data-reader.md](./data-reader.md#feed_items)). It is **single-flight per
-connection**: a call during a running refresh joins it and gets its remaining
-progress, so a manual refresh during a background one starts nothing new. A
-failing source is recorded on its row and never stops the others.
+([data-reader.md](./data-reader.md#feed_items)). It runs **one at a time per connection**: a call joins a run that
+covers its feeds, so a manual refresh during a background one starts nothing new, and a feed that run didn't list
+waits for its own. A failing source is recorded on its row and never stops the others.
 
 `startReaderSchedule` runs it 15 s after boot, then every
 `READER_REFRESH_MINUTES` measured from the end of the last run, so runs never

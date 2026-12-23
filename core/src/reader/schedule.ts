@@ -37,7 +37,7 @@ export interface ReaderSchedule {
  * The Reader's background refresh: the first run after `firstRunDelayMs`,
  * then one every `intervalMinutes`, measured from the end of the previous run
  * so runs never overlap. A run that finds a refresh already going (a manual
- * one) joins it, by `refreshSources`'s single-flight.
+ * one) joins it, by `refreshSources`'s joining rule.
  *
  * `db` may be a getter, so the API can hand over its lazily (re)opened
  * connection. This assumes one API process (true today: the container runs a

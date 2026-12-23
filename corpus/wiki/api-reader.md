@@ -19,8 +19,8 @@ Sources live in the DB (schema v3 on). They are managed from the Reader's
 | Method | Path | Body | Response |
 |--------|------|------|----------|
 | GET | `/api/sources` | — | `Source[]` |
-| POST | `/api/sources` | `{ id, name, rss, enabled?, category? }`: non-empty strings, a boolean, a string or null | 201 `Source[]` (full list) · 400 · 409 if the id exists |
-| PUT | `/api/sources/:id` | `Partial<SourceConfig>`, or no body; other keys are dropped | `Source[]` · 400 · 404 |
+| POST | `/api/sources` | `{ id, name, rss, enabled?, category? }`: non-empty strings, a boolean, a string or null | 201 `Source[]` (full list) · 400 (also an `id` that isn't lower case letters, digits and dashes) · 409 if the address is in the list ("This feed is already in your list as …") or the id exists |
+| PUT | `/api/sources/:id` | `Partial<SourceConfig>`, or no body; other keys are dropped | `Source[]` · 400 · 404 · 409 if another source has the address |
 | DELETE | `/api/sources/:id` | — | `Source[]` · 404 |
 | POST | `/api/sources/:id/ping` | — | `{ ok, itemCount?, latencyMs?, error? }`, the Sources view's "Ping" |
 
@@ -108,6 +108,8 @@ is the number of new items, then `done: { newCount, errors }`. A source's
 failure is in `errors` and on its row's `lastError`, never an SSE `error`;
 that event means an unknown `sourceId` or a database failure ("Refresh failed",
 the detail only logged). A `sourceId` that isn't a string is a JSON 400 before
-the stream opens (until 2026-11-11, an `error` event). The refresh is single-flight: a request during a running
-refresh, background or manual, joins it and streams its remaining events. How
+the stream opens (until 2026-11-11, an `error` event). One refresh runs at a time. A request joins a run, running or
+waiting, only when that run covers its feeds, and streams its remaining events. A feed added or given another address
+after a run listed its feeds gets a run of its own, which starts when the ones before it end. The Sources view asks
+for one feed's refresh after adding it or changing its address. How
 the loop runs: [architecture.md](./architecture.md#the-reader).

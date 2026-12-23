@@ -64,3 +64,18 @@ All settled. None is open.
 - "Știri de probă" gives `stiri-de-proba`. A feed with the id `x/y` can be changed and deleted.
 - A feed added while a refresh runs has its items when that refresh and its own are done.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit that ends in `(brief 54)`.
+
+- **The order of the two answers.** The address is looked at first, so adding the same feed again names it, also with
+  the same id. The id's message is for a taken id with another address. Two tests in `sources.test.ts` changed for
+  this: one now adds a taken id with a new address, and `rss_url is unique` expects the sentence, not SQLite's.
+- **The id** is made in `ui/src/components/reader/views/sourceId.ts`. The form refuses a typed id that isn't lower
+  case letters, digits and dashes, and so does `POST /api/sources`.
+- **The queue.** A run covers a feed by its id and its address, so a changed address is fetched again after a run
+  that began with the old one. Runs waiting are shared like the running one.
+- **Seen on a throwaway server** with invented feeds on a local port (the copy allowed `127.0.0.1`). Two adds at once
+  gave one 201, one 409 and one row. A feed added while a 15 s feed was fetched showed "fetching…", then its three
+  items. The same address again showed the sentence under the address.

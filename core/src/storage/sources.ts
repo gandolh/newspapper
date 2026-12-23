@@ -56,8 +56,14 @@ export function getSource(id: string, db?: DB): Source | undefined {
   });
 }
 
+function refuseTakenAddress(d: DB, rss: string): void {
+  const other = d.prepare("SELECT name FROM sources WHERE rss_url = ?").get(rss) as { name: string } | undefined;
+  if (other) throw new Error(`This feed is already in your list as ${other.name}.`);
+}
+
 export function addSource(src: SourceConfig, db?: DB): Source[] {
   return withDb(db, (d) => {
+    refuseTakenAddress(d, src.rss);
     const exists = d.prepare("SELECT 1 FROM sources WHERE id = ?").get(src.id);
     if (exists) throw new Error(`Source with id "${src.id}" already exists`);
     d.prepare(
@@ -86,6 +92,7 @@ export function updateSource(id: string, patch: Partial<Omit<SourceConfig, "id">
     if (!current) throw new Error(`Source "${id}" not found`);
     const next = { ...current, ...patch };
     const urlChanged = next.rss !== current.rss;
+    if (urlChanged) refuseTakenAddress(d, next.rss);
     d.prepare(
       `UPDATE sources
           SET name = @name, rss_url = @rss_url, enabled = @enabled, category = @category

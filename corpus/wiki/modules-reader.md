@@ -57,7 +57,7 @@ export function readerRefreshMinutes(env?): number    // READER_REFRESH_MINUTES,
 export function readerRetentionDays(env?): number     // READER_RETENTION_DAYS, default 30
 ```
 
-`refreshSources` is single-flight per connection and never rejects for one
+`refreshSources` runs one refresh at a time per connection and never rejects for one
 source's failure; `startReaderSchedule` takes a getter so the API can hand over
 its lazily reopened connection. Both, and why one process:
 [architecture.md](./architecture.md#the-reader).

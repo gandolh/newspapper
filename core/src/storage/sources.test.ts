@@ -52,12 +52,15 @@ describe("sources — DB-backed CRUD", () => {
 
   it("addSource throws on duplicate id", () => {
     saveSources([src1], db);
-    expect(() => addSource(src1, db)).toThrow(/already exists/);
+    expect(() => addSource({ ...src1, rss: "https://example.com/another" }, db)).toThrow(/already exists/);
   });
 
   it("rss_url is unique", () => {
     saveSources([src1], db);
-    expect(() => addSource({ ...src1, id: "bbc2" }, db)).toThrow(/UNIQUE constraint failed/);
+    const taken = `This feed is already in your list as ${src1.name}.`;
+    expect(() => addSource({ ...src1, id: "bbc2" }, db)).toThrow(taken);
+    expect(() => addSource(src1, db)).toThrow(taken);
+    expect(listSources(db)).toHaveLength(1);
   });
 
   it("getSource returns one source or undefined", () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { addSource } from "@newspapper/core";
 import { useSignedInApp } from "../../testing/signedInApp.js";
+import { db } from "../../lib/db.js";
 
 const { inject } = useSignedInApp();
 
@@ -116,5 +118,58 @@ describe("source categories", () => {
     });
     expect(created.json().find((s: { id: string }) => s.id === "plain-src").category).toBeNull();
     await inject({ method: "DELETE", url: "/api/sources/plain-src" });
+  });
+});
+
+const listed = async () =>
+  (await inject({ method: "GET", url: "/api/sources" })).json<{ id: string; name: string; rss: string }[]>();
+const add = (id: string, name: string, rss: string) =>
+  inject({ method: "POST", url: "/api/sources", payload: { id, name, rss } });
+
+describe("a feed address that is already there", () => {
+  const RSS = "https://ziar.example/rss";
+
+  it("answers 409 naming the feed, on create and on update, and changes nothing", async () => {
+    expect((await add("proba", "Ziarul de probă", RSS)).statusCode).toBe(201);
+    expect((await add("altul", "Altul", "https://altul.example/rss")).statusCode).toBe(201);
+    const taken = { error: "This feed is already in your list as Ziarul de probă." };
+
+    const again = await add("proba-2", "Iar", RSS);
+    expect([again.statusCode, again.json()]).toEqual([409, taken]);
+    const moved = await inject({ method: "PUT", url: "/api/sources/altul", payload: { rss: RSS } });
+    expect([moved.statusCode, moved.json()]).toEqual([409, taken]);
+    expect((await listed()).find((s) => s.id === "altul")?.rss).toBe("https://altul.example/rss");
+
+    const same = await inject({ method: "PUT", url: "/api/sources/proba", payload: { rss: RSS } });
+    expect(same.statusCode).toBe(200);
+  });
+
+  it("stores one row when the same feed is added twice at once", async () => {
+    const rss = "https://deodata.example/rss";
+    const answers = await Promise.all([add("deodata", "Deodată", rss), add("deodata", "Deodată", rss)]);
+    expect(answers.map((a) => a.statusCode).sort()).toEqual([201, 409]);
+    expect((await listed()).filter((s) => s.rss === rss)).toHaveLength(1);
+  });
+
+  it("keeps its own message for an id that is taken", async () => {
+    await add("luat", "Luat", "https://luat.example/rss");
+    const res = await add("luat", "Luat", "https://liber.example/rss");
+    expect([res.statusCode, res.json()]).toEqual([409, { error: 'Source with id "luat" already exists' }]);
+  });
+});
+
+describe("a source's id", () => {
+  it.each(["x/y", "a?b", "a#b", "Mare", "cu spatiu", "ș"])("refuses %s for a new feed", async (id) => {
+    const res = await add(id, "Refuzat", "https://refuzat.example/rss");
+    expect([res.statusCode, res.json()]).toEqual([400, { error: "id takes lower case letters, digits and dashes" }]);
+  });
+
+  it("lets an old id with a slash be changed and deleted", async () => {
+    addSource({ id: "x/y", name: "Vechi", rss: "https://vechi.example/rss", enabled: true }, db());
+    const put = await inject({ method: "PUT", url: "/api/sources/x%2Fy", payload: { name: "Nou" } });
+    expect(put.statusCode).toBe(200);
+    expect((await listed()).find((s) => s.id === "x/y")?.name).toBe("Nou");
+    expect((await inject({ method: "DELETE", url: "/api/sources/x%2Fy" })).statusCode).toBe(200);
+    expect((await listed()).find((s) => s.id === "x/y")).toBeUndefined();
   });
 });

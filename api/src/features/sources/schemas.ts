@@ -20,7 +20,10 @@ const enabled = z.boolean({ error: "enabled must be true or false" }).optional()
 
 export const sourceInputSchema = z.object(
   {
-    id: z.string({ error: required }).min(1, required),
+    id: z
+      .string({ error: required })
+      .min(1, required)
+      .regex(/^[a-z0-9-]*$/, "id takes lower case letters, digits and dashes"),
     name: z.string({ error: required }).min(1, required),
     rss: z.string({ error: required }).min(1, required),
     enabled,

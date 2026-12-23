@@ -13,11 +13,12 @@ import {
   useToast,
   ConfirmDialog,
 } from "../../ui";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, sse } from "@/lib/api";
 import type { Source } from "@/lib/types";
 import { formatDate } from "../format";
 import { cn } from "../../../lib/cn";
 import { CLIPPING } from "./clippingLooks";
+import { SOURCE_ID, sourceIdFor } from "./sourceId";
 
 interface PingResult {
   ok: boolean;
@@ -28,14 +29,6 @@ interface PingResult {
 
 type PingState = { loading: boolean; result?: PingResult };
 type PingMap = Record<string, PingState>;
-
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 function isValidUrl(s: string): boolean {
   try {
@@ -84,7 +77,8 @@ function RefreshMark({ source }: { source: Source }) {
   return <span className="text-label whitespace-nowrap text-graphite-soft">not fetched yet</span>;
 }
 
-function SourceStatus({ source, ping }: { source: Source; ping: PingState | undefined }) {
+function SourceStatus({ source, ping, fetching }: { source: Source; ping?: PingState; fetching: boolean }) {
+  if (fetching) return <Mark>fetching…</Mark>;
   return ping ? <PingMark state={ping} /> : <RefreshMark source={source} />;
 }
 
@@ -117,7 +111,7 @@ interface SourceFormModalProps {
   source: Source | null;
   categories: string[];
   onClose: () => void;
-  onSaved: (sources: Source[]) => void;
+  onSaved: (sources: Source[], toFetch: string | null) => void;
 }
 
 function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceFormModalProps) {
@@ -126,15 +120,16 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
 
   const [name, setName] = useState(source?.name ?? "");
   const [rss, setRss] = useState(source?.rss ?? "");
-  const [id, setId] = useState(source?.id ?? "");
+  const [typedId, setTypedId] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(source?.enabled ?? true);
   const [category, setCategory] = useState(source?.category ?? "");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const id = source?.id ?? typedId ?? sourceIdFor(name, rss);
 
   function handleNameChange(next: string) {
     setName(next);
-    if (!isEdit) setId(slugify(next));
+    setTypedId(null);
   }
 
   function validate(): boolean {
@@ -145,7 +140,10 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
     } else if (!isValidUrl(rss.trim())) {
       errs.rss = "Must be a valid URL (include https://)";
     }
-    if (!id.trim()) errs.id = "ID is required";
+    if (!isEdit) {
+      if (!id.trim()) errs.id = "ID is required";
+      else if (!SOURCE_ID.test(id.trim())) errs.id = "Lower case letters, digits and dashes";
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -157,13 +155,16 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
     setLoading(true);
     try {
       let result: Source[];
+      let toFetch: string | null;
       if (isEdit) {
-        result = await api<Source[]>(`/api/sources/${source.id}`, {
+        toFetch = rss.trim() === source.rss ? null : source.id;
+        result = await api<Source[]>(`/api/sources/${encodeURIComponent(source.id)}`, {
           method: "PUT",
           json: { name: name.trim(), rss: rss.trim(), enabled, category: category.trim() || null },
         });
         addToast(`"${name}" updated`, "success");
       } else {
+        toFetch = id.trim();
         result = await api<Source[]>("/api/sources", {
           method: "POST",
           json: {
@@ -176,11 +177,15 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
         });
         addToast(`"${name}" added`, "success");
       }
-      onSaved(result);
+      onSaved(result, enabled ? toFetch : null);
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setErrors({ id: "A source with this ID already exists" });
+        setErrors(
+          err.message.startsWith("This feed is already")
+            ? { rss: err.message }
+            : { id: "A source with this ID already exists" },
+        );
       } else {
         addToast((err as Error).message, "error");
       }
@@ -219,7 +224,7 @@ function SourceFormModal({ open, source, categories, onClose, onSaved }: SourceF
             label="ID"
             placeholder="bbc-news"
             value={id}
-            onChange={(e) => setId(e.target.value)}
+            onChange={(e) => setTypedId(e.target.value)}
             error={errors.id}
             readOnly={isEdit}
             hint={isEdit ? "ID cannot be changed after creation" : "Auto-generated from name; must be unique"}
@@ -273,6 +278,7 @@ export function SourcesPanel() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pings, setPings] = useState<PingMap>({});
   const [pingAllLoading, setPingAllLoading] = useState(false);
+  const [fetching, setFetching] = useState<string[]>([]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Source | null>(null);
@@ -302,6 +308,18 @@ export function SourcesPanel() {
     void loadSources();
   }
 
+  async function fetchNow(id: string) {
+    setPings(({ [id]: _old, ...others }) => others);
+    setFetching((ids) => [...ids, id]);
+    try {
+      await sse("/api/reader/refresh", { sourceId: id }, { onEvent: () => undefined });
+    } catch (err) {
+      addToast((err as Error).message, "error");
+    }
+    await loadSources();
+    setFetching((ids) => ids.filter((other) => other !== id));
+  }
+
   const categories = useMemo(
     () => [...new Set(sources.map((s) => s.category?.trim()).filter((c): c is string => !!c))].sort(),
     [sources],
@@ -310,7 +328,7 @@ export function SourcesPanel() {
   async function handleToggle(source: Source, enabled: boolean) {
     setSources((prev) => prev.map((s) => (s.id === source.id ? { ...s, enabled } : s)));
     try {
-      await api(`/api/sources/${source.id}`, {
+      await api(`/api/sources/${encodeURIComponent(source.id)}`, {
         method: "PUT",
         json: { enabled },
       });
@@ -323,7 +341,7 @@ export function SourcesPanel() {
   async function handlePing(source: Source) {
     setPings((p) => ({ ...p, [source.id]: { loading: true } }));
     try {
-      const result = await api<PingResult>(`/api/sources/${source.id}/ping`, {
+      const result = await api<PingResult>(`/api/sources/${encodeURIComponent(source.id)}/ping`, {
         method: "POST",
       });
       setPings((p) => ({ ...p, [source.id]: { loading: false, result } }));
@@ -360,7 +378,7 @@ export function SourcesPanel() {
     if (!deleteTarget) return;
     setDeleteLoading(true);
     try {
-      const result = await api<Source[]>(`/api/sources/${deleteTarget.id}`, {
+      const result = await api<Source[]>(`/api/sources/${encodeURIComponent(deleteTarget.id)}`, {
         method: "DELETE",
       });
       setSources(result);
@@ -455,7 +473,7 @@ export function SourcesPanel() {
                       />
                     </td>
                     <td className="px-snug py-[12px]">
-                      <SourceStatus source={source} ping={pings[source.id]} />
+                      <SourceStatus source={source} ping={pings[source.id]} fetching={fetching.includes(source.id)} />
                     </td>
                     <td className="px-snug py-[12px]">
                       <div className="flex justify-end gap-hair">
@@ -490,9 +508,10 @@ export function SourcesPanel() {
         source={editTarget}
         categories={categories}
         onClose={() => setModalOpen(false)}
-        onSaved={(updated) => {
+        onSaved={(updated, toFetch) => {
           setSources(updated);
           setFailure(null);
+          if (toFetch !== null) void fetchNow(toFetch);
         }}
       />
 
