@@ -13,6 +13,7 @@ on the real code.
 | `Publishing.tla` | `PublishedSlidesShowTheText`: the published slides show the text the post had when it was published | You post slides with an old text |
 | `Publishing.tla` | `TheNewestRenderHasTheNewestText`: the newest render is the one of the newest text that was rendered | Publish and Export ZIP use an old render |
 | `Publishing.tla` | `ASlideIsMadeSmallerOnce`: a slide is made smaller at most once | The slide gets softer each time |
+| `Publishing.tla` | `ThePublishedSlidesExist`: while a post is published, slides that were made smaller and have the published text are there | The post is published and its pictures are gone |
 | `Saving.tla` | `APostExistsOnce`: a post that was written once exists once | Two posts, and you write on in the wrong one |
 | `Saving.tla` | `AFailedSaveIsSaid`: after a failed save the editor says so until the text is saved | You leave, and the text is gone |
 | `Saving.tla` | `AFailedSaveIsTriedAgain`: a failed save is planned again with nobody typing | The text stays in one tab for hours |
@@ -20,7 +21,7 @@ on the real code.
 
 ## What it found
 
-The code of 2026-12-22 broke all seven. Each path was replayed on the real code and has a brief; a finding in the past
+The code of 2026-12-22 broke the first three rules of `Publishing.tla` and all four of `Saving.tla`. Each path was replayed on the real code and has a brief; a finding in the past
 tense is fixed.
 
 - **`PublishedSlidesShowTheText`.** Render, save an edit, publish: `publishPost` took the newest render whatever its
@@ -52,7 +53,13 @@ tense is fixed.
   again and they are all written. Letting one publish run at a time left the second path open
   (`Publishing.one-at-a-time.cfg`).
 
-`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all seven fixes. Each fix was also checked alone.
+`ThePublishedSlidesExist` came with the removal of older renders
+([task 59](../../../corpus/briefs/done/59-a-new-render-removes-the-older-ones.md)), before its code. Two simpler removals
+break it. When a render that a publish is using may go, the post is published with nothing on the disk
+(`Publishing.goes-in-use.cfg`). When the newest render with `optimized = 1` is taken for the published one, a later
+publish that was refused has the published slides removed (`Publishing.newest-smaller.cfg`).
+
+`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all seven fixes and the removal. Each fix was also checked alone.
 
 ## Run it
 
@@ -91,12 +98,18 @@ Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving
 - `Saving`: a tab that writes a new post and a second one that opens it, three edits, two failed requests, a session
   that ends and starts again at any moment, and each tab hidden or left at any moment. Four edits and three failures were
   tried once, before leaving was in the model, and changed nothing.
-- `Publishing`: one post with three texts, two renders, two publishes, two slides, a publish that stops at any slide.
-  Four texts, three renders and three slides were tried once and changed nothing.
+- `Publishing`: one post with three texts, three renders, two publishes, two slides, a publish that stops at any slide.
+  The configs of an older code have two renders. Four texts and three slides were tried once, before the removal was in
+  the model, and changed nothing.
+- **Which of two renders with the same text stays is not a rule.** Two publishes of one text can end in the other order
+  than their renders. The next render then keeps the newer one, which was made smaller too, and removes the one that was
+  published last.
+- The removal is one step, as in the code: `removeOldRenders` has no `await`. A folder that can't be removed is left out.
 - **Two tabs on one post are in the model, and "the last save wins" is not a rule here.** An older tab can replace what
   a newer one saved, and neither says so.
 - A request whose answer is lost has reached the server before the page hears of the failure, or never does. A request
   that arrives after the next one is left out.
 - Left out: a tab that closes, where the browser asks and nothing waits for the save; deleting a post that is open or
-  being published, Unpublish, a render that fails (it adds no row), Import .wzd, Export ZIP while a publish runs, and a
-  process killed while the smaller slides are renamed into place or before the flag is set.
+  being published, Unpublish, a render that fails (it adds no row and removes nothing), Import .wzd, Export ZIP while a
+  publish or a render runs (it reads its files in one step, and holds its render), and a process killed while the smaller
+  slides are renamed into place or before the flag is set.

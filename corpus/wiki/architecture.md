@@ -141,7 +141,7 @@ POST /api/posts/:id/render (SSE)
   → renderTemplate(root, {}, theme, {index,total,fontBaseUrl})  → HTML per slide
   → renderSlides(htmlList) via Playwright Chromium  → slide-NN.jpg (1080×1080)
                                                     + slides.json + caption.txt
-  → recordRender() → a row in `renders`, dir output/YYYY-MM-DD-N/
+  → recordRender() → a row in `renders`, dir output/YYYY-MM-DD-N/; removeOldRenders() → the older ones go
 
 POST /api/posts/:id/publish
   → status = published, and the JPEG optimize pass runs unless the render's

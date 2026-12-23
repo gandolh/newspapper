@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { whileInUse } from "../render/old-renders.js";
 import {
   findPost,
   findRender,
@@ -74,6 +75,10 @@ export async function publishPost(db: DB, postId: number): Promise<PublishResult
 
   refuseAnOlderText(render, post);
 
+  return whileInUse(render.id, () => publishRender(db, postId, render));
+}
+
+async function publishRender(db: DB, postId: number, render: RenderRecord): Promise<PublishResult> {
   let reencoded = 0;
   let finalRender: RenderRecord = render;
   if (!render.optimized) {

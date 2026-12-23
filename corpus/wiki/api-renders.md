@@ -1,5 +1,5 @@
 ---
-summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
+summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, which older renders it removes, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
 updated: 2026-12-23
 ---
 
@@ -43,6 +43,24 @@ with their slides.
 reads the post only once the first has ended, well or not. Two posts still render side by side. The chain is in memory,
 in the route's module. A slide gives up after 20 s of loading, 10 s of fonts or Playwright's 30 s screenshot; a browser
 that stays connected and stops answering has no limit, and holds that post's renders until a restart.
+
+**A render that ended well removes the post's older ones**, folder and row (since 2026-12-23,
+[brief 59](../briefs/done/59-a-new-render-removes-the-older-ones.md)). It happens after `done` was sent and still in the
+post's turn, in one step with no `await` (`removeOldRenders`, `core/src/render/old-renders.ts`). A render that fails
+removes only its own folder. Three stay:
+
+- the newest;
+- the published one, while the post is published: with `optimized = 1`, the first in
+  `ORDER BY (created_at <= published_at) DESC, id DESC`. A later publish that was refused also leaves a render with
+  `optimized = 1`, but a newer one than `published_at`;
+- one that Publish or Export ZIP is using. Both run their work through `whileInUse`, which counts the uses of a render's
+  id in memory, so this too assumes one API process.
+
+The folder goes first, then the row. A folder is removed only when the row names it as a render would, directly in the
+output folder, when it is a real folder and not a link, and when no row that stays names it too. In every other case, and
+when the disk refuses, both stay, the server's log has a line with the reason, and the next render of the post tries
+again. Renders from before this go with the next render of their post. A Posts page that is open can miss a picture until
+it is loaded again.
 
 ## Publish
 

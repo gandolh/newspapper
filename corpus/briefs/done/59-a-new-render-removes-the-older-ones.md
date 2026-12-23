@@ -66,3 +66,28 @@ All settled. None is open.
 - With an old folder that can't be deleted, the render ends well, the row stays and the log has a line.
 - The existing replays pass unchanged, and `check-models.mjs run verify-publish` gives every recorded result.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper server`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit that ends in `(brief 59)`.
+
+- **The model first.** `Publishing.tla` has the removal as one step and the rule `ThePublishedSlidesExist`. Without the
+  held render it breaks: a publish makes the last slide smaller, a render of the post ends, and the post is published with
+  nothing on the disk (`Publishing.goes-in-use.cfg`). Taking the newest render with `optimized = 1` for the published one
+  breaks it too (`Publishing.newest-smaller.cfg`), which is why the order looks at `published_at` first. The configs of
+  today's code have three renders now, because with two the removal has too little to lose.
+- **Which of two renders with the same text stays is not a rule.** Two publishes of one text can end in the other order
+  than their renders. The next render then keeps the newer one and removes the one published last. Both were made smaller
+  and have the same text.
+- **The removal is synchronous**, so it is one step in the code as in the model, and nothing else runs meanwhile.
+- **`zipRun` reads its files in one step**, so today no render can end in the middle of an export. The export holds its
+  render all the same.
+- **One case the task didn't name.** Two rows can name one folder: a name is used again when the highest folder of its
+  date is gone. A folder that a row which stays names too is left alone, and so is the older row.
+- **A path is taken only as a render writes it.** `output/x/../y` lies in the output folder and still stays.
+- **Tried on a throwaway server** with invented posts: three renders left one folder and one row, and the ZIP had the
+  newest slides. After a publish, an edit and two renders the published folder and the newest one were left; after
+  Unpublish and a render, one. A publish that ran past the end of a render kept its twelve slides, and 2240 exports
+  during a render were whole. A render whose browser was ended removed only its own folder.
+- `core/src/render/index.ts` has one more line, the export of the new file, and `modules.md`, `architecture.md` and
+  `status.md` a line each.

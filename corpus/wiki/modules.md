@@ -42,6 +42,12 @@ export async function zipRun(outputDir: string): Promise<Uint8Array>
 `renderSlides` launches a Playwright Chromium browser, screenshots each HTML string at 1080×1080, writes JPEGs + `slides.json` + optional `caption.txt`. **Pass `db`** for any run with `<Image>`s: `/uploads/*` is guarded and the render browser has no session, so the images are served from disk through `render/uploads-route.ts`, which resolves refs through the DB. Without it they come out blank.
 
 ```ts
+// core/src/render/old-renders.ts — which renders stay: api-renders.md, "Render (SSE)"
+export function removeOldRenders(db: DB, postId: number): { render: RenderRecord; reason: unknown }[]  // the ones that could not go
+export function whileInUse<T>(renderId: number, work: () => Promise<T>): Promise<T>
+```
+
+```ts
 // core/src/render/fonts.ts — the render-font fix (2026-08-31)
 export function installFontRoute(ctx: BrowserContext): Promise<void>
 ```

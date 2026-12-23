@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import sharp from "sharp";
+import { removeOldRenders } from "../render/old-renders.js";
 import { getDb, type DB } from "../storage/db.js";
 import { createPost, findPost, updatePost } from "../storage/posts.js";
 import { recordRender, sourceHash } from "../storage/renders.js";
@@ -103,5 +104,53 @@ describe("a publish stops at the second slide, and Publish is pressed again", ()
 
   it("the first slide is made smaller once", () => {
     expect(firstSlide.equals(expected)).toBe(true);
+  });
+});
+
+describe("a render of the same post ends while its slides are made smaller for a publish", () => {
+  let output: string;
+  let outputBefore: string | undefined;
+
+  beforeEach(() => {
+    output = join(dir, "output");
+    outputBefore = process.env["OUTPUT_DIR"];
+    process.env["OUTPUT_DIR"] = output;
+  });
+
+  afterEach(() => {
+    if (outputBefore === undefined) delete process.env["OUTPUT_DIR"];
+    else process.env["OUTPUT_DIR"] = outputBefore;
+  });
+
+  function renderInto(name: string, post: Post, slideCount: number): string[] {
+    const outputDir = join(output, name);
+    mkdirSync(outputDir, { recursive: true });
+    const slides = Array.from({ length: slideCount }, (_, i) => join(outputDir, `slide-0${i + 1}.jpg`));
+    for (const path of slides) writeFileSync(path, jpeg);
+    recordRender(db, { postId: post.id, outputDir, slideCount, sourceHash: sourceHash(post) });
+    expect(removeOldRenders(db, post.id)).toEqual([]);
+    return slides;
+  }
+
+  it.each([
+    ["between two slides", 2],
+    ["at the last slide", 1],
+  ])("%s: the published slides are there", async (_when, slideCount) => {
+    const post = save("T");
+    const slides = renderInto("first", post, slideCount);
+    const publishing = publishPost(db, post.id);
+    renderInto("second", post, slideCount);
+
+    const { post: after, render: published, reencoded } = await publishing;
+    expect(after.status).toBe("published");
+    expect(published.outputDir).toBe(join(output, "first"));
+    expect(reencoded).toBe(slideCount);
+    const expected = await madeSmallerOnce();
+    expect(slides.map((path) => existsSync(path) && readFileSync(path).equals(expected))).toEqual(
+      slides.map(() => true),
+    );
+
+    renderInto("third", post, slideCount);
+    expect(readdirSync(output).sort()).toEqual(["first", "third"]);
   });
 });

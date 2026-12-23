@@ -5,6 +5,7 @@ import {
   findPost,
   latestRender,
   recordRender,
+  removeOldRenders,
   sourceHash,
   loadTheme,
   parseOrThrow,
@@ -22,6 +23,7 @@ import {
   type WzdDocument,
   todayLocal,
   outputRoot,
+  whileInUse,
 } from "@newspapper/core";
 import { db } from "../../lib/db.js";
 import { renderParamsSchema } from "./schemas.js";
@@ -79,6 +81,17 @@ function inTurn(postId: number, render: () => Promise<void>): Promise<void> {
     });
   lastTurnOfPost.set(postId, ended);
   return turn;
+}
+
+function removeOlderRenders(reply: FastifyReply, postId: number): void {
+  try {
+    for (const { render, reason } of removeOldRenders(db(), postId)) {
+      const { id: renderId, outputDir: folder } = render;
+      reply.log.warn({ err: reason, renderId, folder }, "render: an older render can't be removed");
+    }
+  } catch (err) {
+    reply.log.error({ err }, "render: the older renders weren't looked at");
+  }
 }
 
 async function renderPost(reply: FastifyReply, id: number, port: number): Promise<void> {
@@ -156,6 +169,7 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
 
     const { id: renderId, postId, slideCount, optimized, createdAt } = render;
     sseDone(reply, { post, render: { id: renderId, postId, slideCount, optimized, createdAt }, files });
+    removeOlderRenders(reply, post.id);
   } catch (err) {
     reply.log.error({ err }, "render failed");
     const timedOut = err instanceof Error && err.name === "RenderTimeoutError";
@@ -182,7 +196,7 @@ export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (f
       return reply.status(404).send({ error: "Output directory no longer exists" });
     }
 
-    const buf = await zipRun(render.outputDir);
+    const buf = await whileInUse(render.id, () => zipRun(render.outputDir));
     reply.header("Content-Type", "application/zip");
     reply.header("Content-Disposition", `attachment; filename="newspapper-post-${post.id}.zip"`);
     return reply.send(buf);

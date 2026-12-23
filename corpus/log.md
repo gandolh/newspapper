@@ -2259,7 +2259,7 @@ again in the code, and the search's speed was measured. Nothing was built.
   saved elsewhere meanwhile opens as "Edit note", and a typed note goes under the stored one.
 - [Task 58](briefs/done/58-deleting-in-the-editor-offers-undo.md), Deleting in the editor offers Undo: a toast with
   "Undo" for 8 seconds after a slide or a block is deleted.
-- [Task 59](briefs/todo/59-a-new-render-removes-the-older-ones.md), A new render removes the older ones: the newest,
+- [Task 59](briefs/done/59-a-new-render-removes-the-older-ones.md), A new render removes the older ones: the newest,
   the published one and one in use stay.
 - [Task 60](briefs/todo/60-an-old-tab-does-not-replace-a-newer-text.md), An old tab doesn't replace a newer text:
   a save made from an old copy is refused, and the person chooses which text stays. It waits for the owner's yes to
@@ -2328,3 +2328,10 @@ The owner answered on 2026-12-23: yes to the drawing as drawn, with "Load the ne
   drawing. Task 58, which it depends on, is built.
 
 Moved from `blocked/` to `todo/`.
+
+## [2026-12-23] done | A new render removes the older ones (brief 59)
+
+[Brief 59](briefs/done/59-a-new-render-removes-the-older-ones.md): when a render has ended, the post's older renders go,
+folder and row. The newest, the published one and one that Publish or Export ZIP is using stay. The checked model got the
+removal and the rule `ThePublishedSlidesExist` first: it breaks when a render in use may go, and when the newest smaller
+render is taken for the published one. See [api-renders.md](wiki/api-renders.md#render-sse).

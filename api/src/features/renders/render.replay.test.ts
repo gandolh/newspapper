@@ -1,16 +1,35 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createPost, findPost, latestRender, updatePost, type RenderSlidesOptions } from "@newspapper/core";
+import { basename, join } from "node:path";
+import { inflateRawSync } from "node:zlib";
+import sharp from "sharp";
+import {
+  createPost,
+  findPost,
+  latestRender,
+  listRenders,
+  recordRender,
+  updatePost,
+  type RenderSlidesOptions,
+} from "@newspapper/core";
+import { publishPost } from "@newspapper/core/publish";
+import { buildApp } from "../../app.js";
+import { loadConfig } from "../../config.js";
 import { buildTestApp } from "../../testing/buildTestApp.js";
 import { db, resetDb } from "../../lib/db.js";
 import { signInCookie } from "../../testing/ward.js";
 
 const chromium = vi.hoisted(() => ({ outputRoot: "", running: [] as ((failure?: Error) => void)[] }));
+const zip = vi.hoisted(() => ({ mayRead: Promise.resolve(), started: 0 }));
 
 vi.mock("@newspapper/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@newspapper/core")>()),
+  zipRun: async (dir: string) => {
+    zip.started += 1;
+    await zip.mayRead;
+    return (await importOriginal<typeof import("@newspapper/core")>()).zipRun(dir);
+  },
   renderSlides: async (_html: string[], options: RenderSlidesOptions) => {
     const dir = mkdtempSync(join(chromium.outputRoot, "run-"));
     await new Promise<void>((finish, fail) => {
@@ -147,5 +166,171 @@ describe("renders that wait for each other", () => {
     chromium.running.splice(0).forEach((finish) => finish());
     expect(await first.body).toContain("event: done");
     expect(await second.body).toContain("event: done");
+  });
+});
+
+describe("the older renders of a post", () => {
+  let output: string;
+  let cookies: Record<string, string>;
+  let outputBefore: string | undefined;
+
+  beforeEach(async () => {
+    output = mkdtempSync(join(tmp, "output-"));
+    chromium.outputRoot = output;
+    outputBefore = process.env["OUTPUT_DIR"];
+    process.env["OUTPUT_DIR"] = output;
+    ({ cookies } = await signInCookie());
+  });
+
+  afterEach(() => {
+    chromium.outputRoot = tmp;
+    if (outputBefore === undefined) delete process.env["OUTPUT_DIR"];
+    else process.env["OUTPUT_DIR"] = outputBefore;
+  });
+
+  const newPost = (title: string) => createPost(db(), { title, markup: markup(title) }).id;
+  const edit = (id: number, title: string) => updatePost(db(), id, { title, markup: markup(title) });
+  const rowFolders = (id: number) => listRenders(db(), id).map(({ outputDir }) => basename(outputDir));
+  const folders = () => readdirSync(output).sort();
+
+  async function startRender(id: number, server = app) {
+    const running = chromium.running.length;
+    const body = server.inject({ method: "POST", url: `/api/posts/${id}/render`, cookies }).then((res) => res.body);
+    await vi.waitFor(() => expect(chromium.running).toHaveLength(running + 1));
+    return { body, finish: chromium.running.pop()! };
+  }
+
+  async function render(id: number, server = app): Promise<string> {
+    const { body, finish } = await startRender(id, server);
+    finish();
+    expect(await body).toMatch(/^event: done$/m);
+    return basename(latestRender(db(), id)!.outputDir);
+  }
+
+  const exportZip = (id: number) => app.inject({ method: "GET", url: `/api/posts/${id}/export.zip`, cookies });
+  const titleIn = (zipped: Buffer) => {
+    const name = "slides.json";
+    const header = zipped.subarray(zipped.indexOf(name) - 30);
+    const start = 30 + name.length + header.readUInt16LE(28);
+    const slidesJson = inflateRawSync(header.subarray(start, start + header.readUInt32LE(18)));
+    return (JSON.parse(slidesJson.toString()) as { title: string }).title;
+  };
+
+  it("go when a render has ended, and the export has the newest text", async () => {
+    const post = newPost("May");
+    const other = newPost("Another post");
+    const others = await render(other);
+    await render(post);
+    edit(post, "June");
+    await render(post);
+    edit(post, "July");
+    const newest = await render(post);
+    expect(folders()).toEqual([others, newest].sort());
+    expect(rowFolders(post)).toEqual([newest]);
+    expect(rowFolders(other)).toEqual([others]);
+    expect(titleIn((await exportZip(post)).rawPayload)).toBe("July");
+  });
+
+  it("leave the published one until the post is a draft again", async () => {
+    const post = newPost("May");
+    const published = await render(post);
+    expect((await app.inject({ method: "POST", url: `/api/posts/${post}/publish`, cookies })).statusCode).toBe(200);
+    edit(post, "June");
+    await render(post);
+    const newest = await render(post);
+    expect(folders()).toEqual([published, newest].sort());
+    expect(rowFolders(post)).toEqual([newest, published]);
+
+    const url = `/api/posts/${post}/status`;
+    expect((await app.inject({ method: "PUT", url, cookies, payload: { status: "draft" } })).statusCode).toBe(200);
+    const last = await render(post);
+    expect(folders()).toEqual([last]);
+    expect(rowFolders(post)).toEqual([last]);
+  });
+
+  it("leave one that is being published, and its slides are published", async () => {
+    const post = newPost("May");
+    const used = await render(post);
+    const picture = await sharp({ create: { width: 400, height: 400, channels: 3, background: "#884422" } })
+      .jpeg()
+      .toBuffer();
+    for (const name of ["slide-01.jpg", "slide-02.jpg"]) writeFileSync(join(output, used, name), picture);
+
+    const next = await startRender(post);
+    const publishing = publishPost(db(), post);
+    next.finish();
+    expect(await next.body).toContain("event: done");
+    expect(await publishing).toMatchObject({ post: { status: "published" }, reencoded: 2 });
+    const newest = basename(latestRender(db(), post)!.outputDir);
+    expect(folders()).toEqual([newest, used].sort());
+    expect(readdirSync(join(output, used)).sort()).toEqual(["slide-01.jpg", "slide-02.jpg", "slides.json"]);
+  });
+
+  it("leave one that is being exported, and it goes with the next render", async () => {
+    const post = newPost("May");
+    const used = await render(post);
+    let read!: () => void;
+    zip.mayRead = new Promise((resolve) => (read = resolve));
+    zip.started = 0;
+    const exporting = exportZip(post);
+    void exporting.catch(() => undefined);
+    await vi.waitFor(() => expect(zip.started).toBe(1));
+    edit(post, "June");
+    const newer = await render(post);
+    expect(folders()).toEqual([used, newer].sort());
+
+    read();
+    const file = await exporting;
+    expect(file.statusCode).toBe(200);
+    expect(titleIn(file.rawPayload)).toBe("May");
+    const newest = await render(post);
+    expect(folders()).toEqual([newest]);
+  });
+
+  it("go one render after the other when two start at the same moment", async () => {
+    const post = newPost("May");
+    const url = `/api/posts/${post}/render`;
+    const answers = [0, 1].map(() => app.inject({ method: "POST", url, cookies }).then((res) => res.body));
+    for (let ended = 0; ended < 2; ended += 1) {
+      await vi.waitFor(() => expect(chromium.running).toHaveLength(1));
+      chromium.running.pop()!();
+    }
+    for (const body of await Promise.all(answers)) expect(body).toContain("event: done");
+    expect(folders()).toEqual([basename(latestRender(db(), post)!.outputDir)]);
+    expect(rowFolders(post)).toEqual(folders());
+  });
+
+  it("all stay when the render fails", async () => {
+    const post = newPost("May");
+    for (const name of ["from-before-1", "from-before-2"]) {
+      mkdirSync(join(output, name));
+      recordRender(db(), { postId: post, outputDir: join(output, name) });
+    }
+    const { body, finish } = await startRender(post);
+    finish(new Error("Chromium went away"));
+    expect(await body).toContain("event: error");
+    expect(folders()).toEqual(expect.arrayContaining(["from-before-1", "from-before-2"]));
+    expect(rowFolders(post)).toEqual(["from-before-2", "from-before-1"]);
+  });
+
+  it("stay with their row when the folder can't be removed, and the log says so", async () => {
+    const lines: string[] = [];
+    const stream = { write: (line: string) => void lines.push(line) };
+    const server = await buildApp(loadConfig({}), { server: { logger: { level: "warn", stream } }, wardClient: null });
+    const post = newPost("May");
+    const locked = await render(post, server);
+    chmodSync(join(output, locked), 0o555);
+    try {
+      const newest = await render(post, server);
+      expect(folders()).toEqual([locked, newest].sort());
+      expect(rowFolders(post)).toEqual([newest, locked]);
+      const [row] = listRenders(db(), post).slice(-1);
+      expect(lines.map((line) => JSON.parse(line) as unknown)).toMatchObject([
+        { renderId: row!.id, folder: join(output, locked), err: { code: "EACCES" } },
+      ]);
+    } finally {
+      chmodSync(join(output, locked), 0o755);
+      await server.close();
+    }
   });
 });

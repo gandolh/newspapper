@@ -100,6 +100,22 @@ export function listRenders(db: DB, postId: number): RenderRecord[] {
   return rows.map(rowToRender);
 }
 
+export function publishedRender(db: DB, postId: number): RenderRecord | undefined {
+  const row = db
+    .prepare(
+      `SELECT r.* FROM renders r JOIN posts p ON p.id = r.post_id
+       WHERE r.post_id = ? AND p.status = 'published' AND r.optimized = 1
+       ORDER BY (r.created_at <= p.published_at) DESC, r.id DESC LIMIT 1`,
+    )
+    .get(postId) as RenderDbRow | undefined;
+  return row ? rowToRender(row) : undefined;
+}
+
+export function rendersInFolder(db: DB, outputDir: string): RenderRecord[] {
+  const rows = db.prepare("SELECT * FROM renders WHERE output_dir = ?").all(outputDir) as RenderDbRow[];
+  return rows.map(rowToRender);
+}
+
 export function findRender(db: DB, id: number): RenderRecord | undefined {
   const row = db.prepare("SELECT * FROM renders WHERE id = ?").get(id) as RenderDbRow | undefined;
   return row ? rowToRender(row) : undefined;

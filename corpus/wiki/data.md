@@ -75,7 +75,8 @@ rows in one transaction.
 | `created_at` | TEXT ISO-8601 | |
 | `source_hash` | TEXT \| NULL | SHA-256 of the theme's name, a new line and the markup, as the render route read them. NULL for a render from before v7, which counts as older |
 
-One row per render run; a post's export and thumbnail read the newest.
+One row per render that is still there; a post's export and thumbnail read the newest. The next render removes the older
+ones, but for the published one: [api-renders.md](./api-renders.md#render-sse).
 
 No app-owned `users` table since v5 (2026-09-06). Accounts came back on
 2026-10-13 as the **shared library's** tables, in this same file but outside
@@ -151,7 +152,7 @@ output/
     slides.json
     caption.txt             (present only if a caption was set before render)
     thumb.jpg               (220×220 grid thumbnail of slide 1; not exported, not a slide)
-  YYYY-MM-DD-2/             (same-day re-render → increments N; reserved by mkdir when picked)
+  YYYY-MM-DD-2/             (the next N after the highest that is there; reserved by mkdir when picked)
 ```
 
 The name is made from the post's `<date>`, which is free text and stays as
@@ -165,4 +166,5 @@ dir. `POST /api/posts/:id/publish` (`core/src/publish`) re-encodes at
 ~85, renames the result over each slide, and flags the render `optimized`, guarding a repeat publish from
 re-degrading the image.
 
-Each directory is recorded as a row in `renders`.
+Each directory is recorded as a row in `renders`, and goes with it when the post is rendered again: the newest and the
+published one stay ([api-renders.md](./api-renders.md#render-sse)).

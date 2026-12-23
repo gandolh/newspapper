@@ -132,4 +132,5 @@ export { installUploadsRoute, localUploadFile, UPLOADS_ROUTE_GLOB } from "./uplo
 export type { HtmlToPngOptions, HtmlToJpegOptions } from "./screenshot.js";
 export { nextOutputDir, reserveOutputDir, writeRun } from "./output.js";
 export type { OutputFile } from "./output.js";
+export { removeOldRenders, whileInUse } from "./old-renders.js";
 export { resolveImageUrls } from "./resolve-images.js";
