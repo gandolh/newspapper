@@ -1,6 +1,7 @@
 # Task 60: An old tab doesn't replace a newer text
 
-**Blocked by:** the owner's yes to the drawing
+**Drawing:** design/60-an-old-tab-does-not-replace-a-newer-text/, approved 2026-12-23. Where a number here and the
+drawing differ, the drawing wins.
 
 **Depends on:** 58, which changes `EditorIsland.tsx` and makes the toast with "Undo".
 
@@ -20,10 +21,17 @@ are in the model, and 'the last save wins' is not a rule here."
 
 ## The drawing
 
-The editor at 390 px and at 1280 px with the line that asks, over the text and under the bar, and today's screen beside
-it. It shows the words, the two buttons, and what the save status says meanwhile. The line:
+Drawn and approved on 2026-12-23: the editor at 390 px and at 1280 px with the line that asks, over the text and under
+the bar, and the screen as it was beside it. The line:
 
 > This post was changed somewhere else. **Load the newer text** · **Keep mine**
+
+What the owner approved with it:
+
+- "Load the newer text" is the filled button, because it can be undone. "Keep mine" is the outlined one.
+- The line has the outline and the warning sign the app uses for a problem, and it is an `alert`.
+- While it asks, the save status says "Not saved, waiting for you", in the colour of "Save failed".
+- On a phone the sentence stands on one row and the two buttons side by side under it.
 
 ## Decisions
 

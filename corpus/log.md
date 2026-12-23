@@ -2261,7 +2261,7 @@ again in the code, and the search's speed was measured. Nothing was built.
   "Undo" for 8 seconds after a slide or a block is deleted.
 - [Task 59](briefs/todo/59-a-new-render-removes-the-older-ones.md), A new render removes the older ones: the newest,
   the published one and one in use stay.
-- [Task 60](briefs/blocked/60-an-old-tab-does-not-replace-a-newer-text.md), An old tab doesn't replace a newer text:
+- [Task 60](briefs/todo/60-an-old-tab-does-not-replace-a-newer-text.md), An old tab doesn't replace a newer text:
   a save made from an old copy is refused, and the person chooses which text stays. It waits for the owner's yes to
   its drawing.
 
@@ -2317,3 +2317,14 @@ a feed's entries deletes read items that are older than that, and the whole feed
 ## [2026-12-23] fix | The browser specs load the page again
 
 Since brief 53 the specs in `e2e/` saw an empty page: the stub answered every address with `/uploads/` in it, and the page's own module `core/src/uploads/ref.ts` is one when Vite serves it. `counts.spec.ts` failed with 0 items. The stub's pattern now starts at the address's path, and `counts` and `floor` pass, 52 of 52. The specs are in no gate, so nothing said so: run them after a change to what the page imports.
+
+## [2026-12-23] unblocked | Task 60: the owner's yes to the drawing, free to build
+
+The owner answered on 2026-12-23: yes to the drawing as drawn, with "Load the newer text" as the filled button and
+"Not saved, waiting for you" as the save status.
+
+- [Task 60](briefs/todo/60-an-old-tab-does-not-replace-a-newer-text.md): an old tab doesn't replace a newer text. The
+  pictures and their README are in `design/60-an-old-tab-does-not-replace-a-newer-text/`, and the task names the
+  drawing. Task 58, which it depends on, is built.
+
+Moved from `blocked/` to `todo/`.
