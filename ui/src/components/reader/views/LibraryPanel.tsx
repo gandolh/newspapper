@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 import type { Article, ArticleSummary, Source } from "@/lib/types";
 import {
@@ -9,6 +9,7 @@ import {
   Mark,
   Skeleton,
   EmptyState,
+  LoadError,
   PageHeader,
   Textarea,
   useToast,
@@ -28,20 +29,31 @@ export function LibraryPanel() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
   const [savingNote, setSavingNote] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const shownRef = useRef(0);
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    shownRef.current = articles.length;
+  }, [articles]);
 
   const load = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (sourceFilter) params.set("sourceId", sourceFilter);
       if (search.trim()) params.set("search", search.trim());
       const data = await api<ArticleSummary[]>(`/api/articles?${params.toString()}`);
+      if (request !== requestRef.current) return;
       setArticles(data);
-    } catch {
-      addToast("Failed to load the library", "error");
-    } finally {
-      setLoading(false);
+      setFailure(null);
+    } catch (err) {
+      if (request !== requestRef.current) return;
+      setFailure((err as Error).message);
+      if (shownRef.current > 0) addToast("Failed to load the library", "error");
     }
+    setLoading(false);
   }, [sourceFilter, search, addToast]);
 
   useEffect(() => {
@@ -111,6 +123,8 @@ export function LibraryPanel() {
           <Skeleton height={78} />
           <Skeleton height={78} />
         </div>
+      ) : failure !== null && articles.length === 0 ? (
+        <LoadError title="The library didn't load" reason={failure} onRetry={() => void load()} />
       ) : articles.length === 0 ? (
         <EmptyState
           title="Nothing saved yet"

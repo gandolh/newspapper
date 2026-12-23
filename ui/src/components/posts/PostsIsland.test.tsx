@@ -88,3 +88,91 @@ describe("a card on Posts", () => {
     expect(button("Publish").disabled).toBe(false);
   }, 15_000);
 });
+
+async function mount(): Promise<void> {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => root!.render(<PostsIsland />));
+}
+
+const shows = (text: string) => document.body.textContent.includes(text);
+
+async function type(label: string, value: string): Promise<void> {
+  const input = [...container!.querySelectorAll("label")].find((l) => l.textContent === label)!;
+  const field = document.getElementById(input.htmlFor) as HTMLInputElement;
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  await act(async () => {
+    set.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+const failed = (error: string) =>
+  new Response(JSON.stringify({ error }), { status: 500, headers: { "content-type": "application/json" } });
+
+function serve(state: { posts: boolean; renders: boolean; rows?: unknown[] }): void {
+  const row = { id: 9, postId: 3, slideCount: 3, optimized: false, current: true, createdAt: post.createdAt };
+  vi.stubGlobal("fetch", async (input: unknown) => {
+    const url = String(input);
+    if (url.includes("/api/renders")) {
+      return state.renders ? json([{ ...row, files: ["/output/x/slide-01.jpg"], thumb: null }]) : failed("no renders");
+    }
+    return state.posts ? json(state.rows ?? [post]) : failed("the database is busy");
+  });
+}
+
+describe("Posts when a load fails", () => {
+  it("shows an error instead of No posts yet after a failed first load, and Try again loads them", async () => {
+    const state = { posts: false, renders: true };
+    serve(state);
+    await mount();
+    await until(() => shows("Your posts didn't load"));
+    expect(shows("the database is busy")).toBe(true);
+    expect(shows("No posts yet")).toBe(false);
+
+    state.posts = true;
+    await act(async () => button("Try again").click());
+    await until(() => shows("Fares go up"));
+    expect(shows("Fares go up")).toBe(true);
+    expect(shows("Your posts didn't load")).toBe(false);
+  });
+
+  it("keeps the list and says why in the corner when a later load fails", async () => {
+    const state = { posts: true, renders: true };
+    serve(state);
+    await openPosts();
+
+    state.posts = false;
+    state.renders = false;
+    await type("Search", "fares");
+    await until(() => shows("the database is busy"));
+    expect(shows("Fares go up")).toBe(true);
+    expect(shows("3 slides")).toBe(true);
+    expect(button("Export ZIP").disabled).toBe(false);
+  });
+
+  it("does not say No posts yet when the kept list was empty and the next load fails", async () => {
+    const state = { posts: true, renders: true, rows: [] as unknown[] };
+    serve(state);
+    await mount();
+    await until(() => shows("No posts yet"));
+
+    state.posts = false;
+    await type("Search", "fares");
+    await until(() => shows("Your posts didn't load"));
+    expect(shows("Nothing matches")).toBe(false);
+    expect(shows("No posts yet")).toBe(false);
+  });
+
+  it("shows the posts with an unknown render state when only the renders failed", async () => {
+    serve({ posts: true, renders: false });
+    await mount();
+    await until(() => shows("Fares go up"));
+    expect(shows("Render unknown")).toBe(true);
+    expect(shows("Not rendered")).toBe(false);
+    expect(shows("no renders")).toBe(true);
+    expect(button("Export ZIP").disabled).toBe(true);
+    expect(button("Publish").disabled).toBe(true);
+  });
+});

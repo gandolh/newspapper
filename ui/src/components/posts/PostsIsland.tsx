@@ -9,6 +9,7 @@ import {
   DocBar,
   Icon,
   Input,
+  LoadError,
   Mark,
   ProgressBar,
   Select,
@@ -62,8 +63,11 @@ function PostsPage() {
   const { addToast } = useToast();
 
   const [posts, setPosts] = useState<PostSummary[]>([]);
-  const [renders, setRenders] = useState<Map<number, RenderSummary>>(new Map());
+  const [renders, setRenders] = useState<Map<number, RenderSummary> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
+  const shownRef = useRef(0);
+  const requestRef = useRef(0);
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
@@ -82,26 +86,43 @@ function PostsPage() {
   const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const params = new URLSearchParams();
-      if (status !== "all") params.set("status", status);
-      if (search.trim()) params.set("search", search.trim());
-      if (keyword) params.set("keyword", keyword);
-      const qs = params.toString();
+  useEffect(() => {
+    shownRef.current = posts.length;
+  }, [posts]);
 
-      const [postList, renderList] = await Promise.all([
-        api<PostSummary[]>(`/api/posts${qs ? `?${qs}` : ""}`),
-        api<RenderSummary[]>("/api/renders").catch(() => [] as RenderSummary[]),
-      ]);
-      setPosts(postList);
-      setRenders(new Map(renderList.map((r) => [r.postId, r])));
-    } catch (err) {
-      addToast((err as Error).message, "error");
-    } finally {
-      setLoading(false);
+  const load = useCallback(async () => {
+    const request = ++requestRef.current;
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+    if (search.trim()) params.set("search", search.trim());
+    if (keyword) params.set("keyword", keyword);
+    const qs = params.toString();
+
+    const [postList, renderList] = await Promise.allSettled([
+      api<PostSummary[]>(`/api/posts${qs ? `?${qs}` : ""}`),
+      api<RenderSummary[]>("/api/renders"),
+    ]);
+    if (request !== requestRef.current) return;
+
+    if (postList.status === "fulfilled") {
+      setPosts(postList.value);
+      setFailure(null);
+    } else {
+      const reason = (postList.reason as Error).message;
+      setFailure(reason);
+      if (shownRef.current > 0) addToast(reason, "error");
     }
+    if (renderList.status === "fulfilled") setRenders(new Map(renderList.value.map((r) => [r.postId, r])));
+    else if (postList.status === "fulfilled") {
+      addToast(`Couldn't load the renders: ${(renderList.reason as Error).message}`, "error");
+    }
+    setLoading(false);
   }, [status, search, keyword, addToast]);
+
+  function retry() {
+    setLoading(true);
+    void load();
+  }
 
   useEffect(() => {
     const id = setTimeout(() => void load(), 200);
@@ -296,6 +317,8 @@ function PostsPage() {
             <Skeleton height={312} />
             <Skeleton height={312} />
           </div>
+        ) : failure !== null && posts.length === 0 ? (
+          <LoadError title="Your posts didn't load" reason={failure} onRetry={retry} />
         ) : posts.length === 0 ? (
           <Card padding="none" className="flex flex-col items-start gap-tight p-[20px]">
             <h2 className="font-chrome text-head leading-head font-extrabold text-graphite-deep wdth-head">
@@ -315,7 +338,7 @@ function PostsPage() {
             role="list"
           >
             {posts.map((post) => {
-              const render = renders.get(post.id);
+              const render = renders?.get(post.id);
               const thumb = render?.thumb ?? null;
               const rendered = (render?.files.length ?? 0) > 0;
               const edited = rendered && render?.current === false;
@@ -340,7 +363,7 @@ function PostsPage() {
                           <img className="block size-full object-cover" src={withBase(thumb)} alt="" loading="lazy" />
                         ) : (
                           <span className="font-chrome text-label leading-label font-semibold text-graphite-soft">
-                            Not set
+                            {renders === null ? "Unknown" : "Not set"}
                           </span>
                         )}
                         <CropMarks small />
@@ -366,6 +389,10 @@ function PostsPage() {
                           {rendered ? (
                             <Mark icon="layers" className="[&>svg]:size-[14px]">
                               {render?.slideCount} slides
+                            </Mark>
+                          ) : renders === null ? (
+                            <Mark icon="alert" className="[&>svg]:size-[14px]">
+                              Render unknown
                             </Mark>
                           ) : (
                             <Mark className="[&>svg]:size-[14px]">

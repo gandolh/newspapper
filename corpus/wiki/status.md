@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-07) of Newspapper, per area — the Wizard rebuild (2026-08-27 to 09-01), the 2026-09-27 improvements sweep (fixed 2026-10-02/03), local accounts with Ward as a second way in (2026-10-13), the Reader (2026-10-09, schema v6), the docs site on Docusaurus and the wax fix (2026-10-19), the API on built JavaScript under node (2026-11-04), the galley painting its own text selection (2026-11-05), feed fetches connecting only to the address they checked and text selections in non-photo blue (2026-11-06), the README's editing GIF retaken (2026-11-07), the API in the house code structure (2026-11-11); what is deployed (the accounts) and what may not be (the Reader), the owner's next steps, the green-because-nothing-ran thread, and the known strays. The Contact sheet redesign (brief 12, built 2026-11-13: a paper band, one working slide over a contact strip, a phone bottom bar, 12px sentence-case labels, the grid under the stage only) awaits a deploy.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Status — 2026-11-06
@@ -31,6 +31,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
   `/builder` and the AI surface are gone; three slide themes form one family
   ([design-systems.md](./design-systems.md)).
 - **Saving, rendering and publishing have a checked model** (2026-12-22, [brief 37](../briefs/done/37-a-checked-model-of-saving-rendering-and-publishing-a-post.md)): the `verify-publish` skill. The code broke seven rules, each replayed. [Brief 42](../briefs/done/42-publish-refuses-slides-with-an-older-text.md) fixed the first (Publish refuses slides with an older text, awaiting `node cli.ts newspapper all`), and [brief 44](../briefs/done/44-a-post-that-was-written-once-exists-once.md) another (a first save whose answer is lost no longer makes a second post, same deploy). [Brief 43](../briefs/done/43-a-save-refused-by-a-closed-session-keeps-the-text.md): a save refused by an ended session stays in the editor (same deploy as 42 and 44). [Brief 45](../briefs/done/45-a-failed-save-is-tried-again.md): a failed save is tried again by itself (same deploy). [Brief 38](../briefs/done/38-leaving-the-editor-saves-what-you-typed.md): a link, Back and Sign out save first, and a dialog asks when that fails ([decision](./decisions-ui.md#leaving-the-editor-saves-first); same deploy). [Brief 48](../briefs/done/48-a-post-that-did-not-open-is-not-a-new-post.md): a post that fails to load shows why, with "Try again", and saves nothing (awaiting `node cli.ts newspapper deploy`). [Brief 46](../briefs/done/46-renders-of-one-post-take-turns.md): renders of one post take turns (awaiting `node cli.ts newspapper server`). [Brief 47](../briefs/done/47-a-slide-is-made-smaller-once.md): a slide is made smaller once (same deploy). All seven are fixed. The main flows are charts in [user-flows.md](../../docs/user-flows.md).
+- **A failed load keeps the list you see** (2026-12-23, [brief 40](../briefs/done/40-a-failed-load-keeps-the-list-you-see.md), awaiting `node cli.ts newspapper deploy`): Posts, the sources and the library show an error with "Try again" when the first load fails, and keep the old list when a later one does. With only the renders failed, a card reads "Render unknown" and Export and Publish stay off.
 - **A deleted source stays deleted** (2026-12-22, [brief 49](../briefs/done/49-a-deleted-source-stays-deleted.md), awaiting `node cli.ts newspapper server`): the first sources are inserted only into a new database or one older than version 3.
 - **The chrome** (2026-08-31, finished 2026-09-01). The Mechanical: a paste-up
   board with a two-course tray under 640px ([chrome.md](./chrome.md)). Since
@@ -166,26 +167,9 @@ through a hoisted optional dependency.
 Most of this project's real defects were not in the code. They were in the
 things that were supposed to be checking it.
 
-## What the pivot removed
+## The Wizard pivot
 
-Compose and the whole Ollama client · the `/prompt` page and `data/prompt.md` ·
-slide-level AI · generated captions · `TemplateDoc`, the nine template JSON
-files, the registry, and `/builder` · PNG output · the four-step wizard ·
-Astro.
-
-## What it added
-
-The `.wzd` language, its parser, formatter, and linter · a split-screen editor
-(source · preview · inspector + component palette) · a fixed semantic component
-library · image upload and processing via Sharp · username/password auth ·
-keyword-filtered RSS with a saved-article library · `draft`/`published` states ·
-two more themes · The Mechanical · a hand-rolled router.
-
-## What carried over untouched
-
-`TNode` and the template interpreter (now a compile target, not an authoring
-surface) · the theme token system · Playwright Chromium rendering · SQLite
-storage · the npm workspace layout · the shared UI primitives on Base UI.
+What it removed, added and carried over: [status-wizard-pivot.md](./status-wizard-pivot.md).
 
 ## Known strays
 

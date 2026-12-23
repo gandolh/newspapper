@@ -44,3 +44,18 @@ All settled. None is open.
 
 - No view shows its empty text after a failed load, and "Try again" loads it.
 - `npm run check` exits 0. Deploy step: the UI, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written, with these calls:
+
+- **No new component.** `LoadError` from brief 48 is the shared one.
+- **An empty list that was kept shows the error too.** After a good load with nothing to show, a failed one showed "No
+  posts yet" again, which the Acceptance rules out.
+- **`useToast` was fixed, outside the files listed.** `addToast` changed on every toast, so a load that depended on it
+  ran again after each one, and a failed load toasted and reloaded without end. It now depends on the manager's `add`.
+- **Only the newest request writes** in Posts and the library.
+- **The sources load once,** so they have no "failed second load" to test.
+
+`PostsIsland.tsx` is listed in the `verify-publish` model. Its publish and render steps did not change; the models and
+replays gave their recorded results and the files were recorded again.

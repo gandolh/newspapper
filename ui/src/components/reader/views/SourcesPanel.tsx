@@ -7,6 +7,7 @@ import {
   Mark,
   Skeleton,
   EmptyState,
+  LoadError,
   Modal,
   PageHeader,
   useToast,
@@ -269,6 +270,7 @@ export function SourcesPanel() {
   const { addToast } = useToast();
   const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
   const [pings, setPings] = useState<PingMap>({});
   const [pingAllLoading, setPingAllLoading] = useState(false);
 
@@ -283,16 +285,22 @@ export function SourcesPanel() {
     try {
       const data = await api<Source[]>("/api/sources");
       setSources(data);
-    } catch {
-      addToast("Failed to load sources", "error");
+      setFailure(null);
+    } catch (err) {
+      setFailure((err as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, []);
 
   useEffect(() => {
     void loadSources();
   }, [loadSources]);
+
+  function retry() {
+    setLoading(true);
+    void loadSources();
+  }
 
   const categories = useMemo(
     () => [...new Set(sources.map((s) => s.category?.trim()).filter((c): c is string => !!c))].sort(),
@@ -356,6 +364,7 @@ export function SourcesPanel() {
         method: "DELETE",
       });
       setSources(result);
+      setFailure(null);
       addToast(`"${deleteTarget.name}" deleted`, "success");
       setDeleteTarget(null);
     } catch (err) {
@@ -394,7 +403,9 @@ export function SourcesPanel() {
         }
       />
 
-      {sources.length === 0 ? (
+      {failure !== null && sources.length === 0 ? (
+        <LoadError title="Your sources didn't load" reason={failure} onRetry={retry} />
+      ) : sources.length === 0 ? (
         <EmptyState
           title="No sources yet"
           hint="Add your first RSS feed. The Reader stores what it publishes; Search reads it live."
@@ -479,7 +490,10 @@ export function SourcesPanel() {
         source={editTarget}
         categories={categories}
         onClose={() => setModalOpen(false)}
-        onSaved={(updated) => setSources(updated)}
+        onSaved={(updated) => {
+          setSources(updated);
+          setFailure(null);
+        }}
       />
 
       <ConfirmDialog

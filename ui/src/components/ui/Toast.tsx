@@ -29,17 +29,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export function useToast(): ToastContextValue {
-  const manager = Toast.useToastManager();
+  const { add } = Toast.useToastManager();
   const addToast = useCallback(
     (message: string, variant: ToastVariant = "info", duration = 4000) => {
-      manager.add({
+      add({
         title: message,
         type: variant,
         timeout: variant === "error" ? 0 : duration,
         priority: variant === "error" ? "high" : "low",
       });
     },
-    [manager],
+    [add],
   );
   return useMemo(() => ({ addToast }), [addToast]);
 }
