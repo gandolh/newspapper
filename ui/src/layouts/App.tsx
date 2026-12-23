@@ -19,7 +19,7 @@ export function App({
   const [slot, setSlot] = useBandSlot();
 
   return (
-    <div className={cn("flex min-h-dvh flex-col", width === "fluid" && "h-dvh min-h-[720px] phone:h-auto")}>
+    <div className={cn("flex min-h-dvh flex-col", width === "fluid" && "h-dvh min-h-[max(720px,100dvh)] phone:h-auto")}>
       <header className="relative z-sticky border-b border-rule bg-paper text-graphite shadow-waxed">
         <Sidebar />
         <div ref={setSlot} />

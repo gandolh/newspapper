@@ -1,6 +1,7 @@
 import { cn } from "../../lib/cn";
 import { leavePage, Link } from "@/router";
 import { useLogout, useSession } from "@/lib/auth";
+import { ToastProvider, useToast } from "../ui";
 import { withBase } from "@/lib/base";
 
 const SESSION =
@@ -9,6 +10,15 @@ const LINK =
   "shrink-0 cursor-pointer border-none bg-transparent p-0 [font:inherit] text-graphite underline decoration-1 underline-offset-[3px] hover:not-disabled:text-graphite-deep phone:flex phone:min-h-[44px] phone:items-center";
 
 export function SessionMenu() {
+  return (
+    <ToastProvider>
+      <SessionLinks />
+    </ToastProvider>
+  );
+}
+
+function SessionLinks() {
+  const { addToast } = useToast();
   const session = useSession();
   const { logout, pending } = useLogout();
 
@@ -26,6 +36,7 @@ export function SessionMenu() {
   async function signOut() {
     const ended = await logout();
     if (ended) window.location.assign(withBase("/login"));
+    else addToast("Couldn't sign out. You are still signed in.", "error");
     return ended;
   }
 

@@ -119,7 +119,7 @@ export async function zipRun(dir: string): Promise<Buffer> {
   const entries = readdirSync(dir);
   const zipInput: Record<string, Uint8Array> = {};
   for (const name of entries) {
-    if (name === THUMB_FILE) continue;
+    if (name === THUMB_FILE || name.endsWith(".next")) continue;
     const data = readFileSync(join(dir, name));
     zipInput[name] = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   }

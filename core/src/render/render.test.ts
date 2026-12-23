@@ -291,6 +291,22 @@ describe("zipRun", () => {
   });
 });
 
+describe("zipRun while the slides are being optimised", () => {
+  it("leaves out the half-made copy beside a slide", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "zip-next-"));
+    try {
+      await writeFile(join(dir, "slide-01.jpg"), "one");
+      await writeFile(join(dir, "slide-01.jpg.next"), "half");
+
+      const names = Object.keys(unzipSync(new Uint8Array(await zipRun(dir))));
+
+      expect(names).toEqual(["slide-01.jpg"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the grid thumbnail", () => {
   it("a render writes a 220 px thumb.jpg, far smaller than the slide, and the export leaves it out", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
