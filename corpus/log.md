@@ -2311,7 +2311,7 @@ The controller's review of brief 57: when the save answered with another note an
 
 From the build of task 55, which tried it: the 30 days count from the day an item was stored, so one answer with half of
 a feed's entries deletes read items that are older than that, and the whole feed brings them back unread a day later.
-[Task 61](briefs/todo/61-an-item-goes-thirty-days-after-its-feed-dropped-it.md) counts the days from the drop
+[Task 61](briefs/done/61-an-item-goes-thirty-days-after-its-feed-dropped-it.md) counts the days from the drop
 (`unlisted_at`, a database step to version 11). The code was read again. Nothing was built.
 
 ## [2026-12-23] fix | The browser specs load the page again
@@ -2348,3 +2348,11 @@ its theme and text, and a save says which one it began from. On another version 
 the post, and the editor asks: "Load the newer text", with Undo, or "Keep mine". A save whose answer was lost asks nobody.
 The checked model got the two rules first and found a second way to lose a text: the repeat of a first save. See
 [decisions-ui.md](wiki/decisions-ui.md#an-old-window-asks-before-it-replaces-a-newer-text).
+
+## [2026-12-24] done | An item goes thirty days after its feed dropped it (brief 61)
+
+[Brief 61](briefs/done/61-an-item-goes-thirty-days-after-its-feed-dropped-it.md): `feed_items.unlisted_at` has the refresh
+that found an item gone from its feed, and the purge counts its days from there, where it counted from the day the item
+was stored. Of 60 read items, one answer with half of them deletes none now; it deleted ten, which came back unread.
+Schema version 11 gives the items that are not listed the day they were stored. What the code before it does on that
+database is in [migrations.md](wiki/migrations.md). See [data-reader.md](wiki/data-reader.md#feed_items).

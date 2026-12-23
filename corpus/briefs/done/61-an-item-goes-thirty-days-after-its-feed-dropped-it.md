@@ -91,3 +91,28 @@ All settled. None is open.
 - The purge tests of task 55 pass, changed only where they stored a date the new rule reads.
 - The upgrade of step 7 changes no count, and a second start changes no row.
 - `bash corpus/lint.sh` is clean. `npm run check` exits 0. Deploy step: `newspapper server`, the owner's.
+
+## Outcome (2026-12-24)
+
+Built in the commit that ends in `(brief 61)`.
+
+- **The case above, before and after.** 60 read items stored on day 0, an answer with 30 of them on day 40, the whole feed
+  on day 41. Before: ten deleted on day 40, ten back unread on day 41. Now: none deleted, none unread. When the feed drops
+  the 30 for good, the ten that aren't among the newest 50 are there on day 70 and gone on day 71.
+- **The step** gives an item that is not listed its `fetched_at`. A database without `feed_items` passes, and where the
+  column is there already the step fills in only what is missing, and clears the day of a listed item.
+- **The upgrade, on a throwaway database** made by the code before it, with 11 invented feeds: 638 items, 426 read, 16
+  saved and 120 not listed, before and after, every other column the same, the integrity check clean. A second start
+  changed no row. The first purge deleted the same items by the old rule and by the new one, on four different days (0 on
+  day 26, 35 from day 31).
+- **The way back.** The server before this one runs on the upgraded file, with the same list and counts, and its purge
+  has the old fault: ten of 60 gone after half an answer. It writes `listed` without the day, so an item it drops has none,
+  and one it lists again keeps an old one. The purge asks for both `listed = 0` and an old `unlisted_at`, so neither is
+  deleted, and `recordListedItems` puts both right at the next answer with entries. The task didn't name this. Without it,
+  an item that the old code dropped would have stayed for good.
+- **Tests of task 55 that changed.** Where they stored a date the new rule reads: the purge tests give the drop a day, and
+  the refresh tests look a day or two later. Three needed more than a date, because a purge right after a drop deletes
+  nothing any more and they would have passed without checking anything: the empty and failed answers come twice, 31 days
+  apart, the aborted refresh has items that are due, and the refresh that couldn't be stored is followed by a purge 31
+  days later.
+- **`corpus/wiki/modules-reader.md`** has the new argument of `recordListedItems`.

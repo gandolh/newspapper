@@ -166,7 +166,7 @@ async function runRefresh(
       db.transaction(() => {
         if (result.status === "ok") {
           inserted = insertFeedItems(db, source.id, result.items, fetchedAt);
-          recordListedItems(db, source.id, result.items);
+          recordListedItems(db, source.id, result.items, fetchedAt);
         }
         recordSourceFetched(db, source.id, {
           fetchedAt,

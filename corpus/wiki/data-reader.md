@@ -1,6 +1,6 @@
 ---
 summary: The reading side's SQLite tables — sources (with the Reader's category, conditional-GET validators and last refresh outcome), saved articles (with the note), and feed_items, the Reader's stored entries — plus how an item is keyed, dated, capped and purged. The posts side and the rest of the schema are in data.md.
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Data — sources, articles and feed items
@@ -71,6 +71,7 @@ item saved?" is a lookup.
 | `sort_at` | TEXT ISO-8601 NOT NULL | the timeline position: the earlier of `published_at` and `fetched_at` |
 | `read_at` | TEXT ISO-8601 | NULL = unread |
 | `listed` | INTEGER NOT NULL DEFAULT 1 | 1 while the source's feed still holds the item (v10) |
+| `unlisted_at` | TEXT ISO-8601 | the refresh that found the item gone from its feed; NULL exactly while `listed` is 1 (v11) |
 | | | UNIQUE `(source_id, guid)` |
 
 Indexes: `idx_feed_items_sort` on `(sort_at DESC, id DESC)`, the list's keyset;
@@ -93,15 +94,20 @@ Indexes: `idx_feed_items_sort` on `(sort_at DESC, id DESC)`, the list's keyset;
   again, which plain `INTEGER PRIMARY KEY` does not promise.
 - **Listed or not.** A refresh that got the feed's entries sets `listed` to 0
   for the stored items the feed no longer holds and to 1 for those it holds, in
-  the transaction that stores the new ones (`recordListedItems`). A 304, a
-  failed or aborted fetch and a feed that comes back empty change nothing, and
+  the transaction that stores the new ones (`recordListedItems`).
+  `unlisted_at` gets that refresh's time when the item goes, keeps it for as
+  long as the item stays away, and is NULL again once the feed lists it. A 304,
+  a failed or aborted fetch and a feed that comes back empty change nothing, and
   a source that is switched off keeps what it had. A refresh never touches
   `read_at`.
-- **Purged after each refresh.** An item older than `READER_RETENTION_DAYS`
-  (by `fetched_at`) that its feed no longer lists is deleted, except each
-  source's newest 50 by `sort_at`, so a quiet feed never empties. Until
-  2026-12-23 the purge didn't ask about the feed: a blog that lists all of its
-  posts lost the oldest every month and got them back unread at the next
-  refresh. An item that left its feed, was purged and is listed again later is
-  a new, unread item. Saved articles are untouched: they are their own rows.
-  Deleting a source deletes its items.
+- **Purged after each refresh.** An item goes once its feed dropped it more than
+  `READER_RETENTION_DAYS` ago (by `unlisted_at`), except each source's newest 50
+  by `sort_at`, so a quiet feed never empties. An item that left its feed, was
+  purged and is listed again later is a new, unread item. Saved articles are
+  untouched: they are their own rows. Deleting a source deletes its items.
+- **Why the days count from the drop** (2026-12-24). They counted from
+  `fetched_at` before, so an item older than 30 days went the moment its feed
+  missed it: of 60 read items, one answer with half of them deleted ten, and the
+  whole feed brought those ten back unread the day after. Until 2026-12-23 the
+  purge didn't ask about the feed at all, and a blog that lists all of its posts
+  lost the oldest every month and got them back the same way.

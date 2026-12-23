@@ -5,7 +5,13 @@ import { join } from "node:path";
 import Parser from "rss-parser";
 import { getDb, type DB } from "../storage/db.js";
 import { addSource, getSource, saveSources, updateSource } from "../storage/sources.js";
-import { getFeedItem, insertFeedItems, listFeedItems, markFeedItemsRead } from "../storage/feed-items.js";
+import {
+  getFeedItem,
+  insertFeedItems,
+  listFeedItems,
+  markFeedItemsRead,
+  recordListedItems,
+} from "../storage/feed-items.js";
 import { isRefreshing, refreshSources, type RefreshProgressEvent } from "./refresh.js";
 
 const fixture = (name: string) => readFileSync(new URL(`../scrape/fixtures/${name}`, import.meta.url), "utf8");
@@ -223,6 +229,7 @@ describe("refreshSources", () => {
       publishedAt: new Date(Date.parse("2026-07-01T00:00:00.000Z") + i * 60_000).toISOString(),
     }));
     insertFeedItems(db, "rss", old, "2026-07-01T00:00:00.000Z");
+    recordListedItems(db, "rss", [{ url: "https://feeds.example/newer" }], "2026-07-02T00:00:00.000Z");
     const result = await refreshSources(db, { deps, now, retentionDays: 30 });
     expect(result.purged).toBe(9);
     expect(db.prepare(`SELECT COUNT(*) AS n FROM feed_items WHERE source_id = 'rss'`).get()).toEqual({ n: 50 });
@@ -329,6 +336,12 @@ describe("an item its feed still lists", () => {
   const urls = (sourceId = "blog") => stored(sourceId).map((item) => item.url);
   const readAll = () => markFeedItemsRead(db, { upToId: Number.MAX_SAFE_INTEGER }, clock);
 
+  const whole = () => new Response(feed(range(1, 60)));
+  const half = () => new Response(feed(range(31, 60)));
+  const dayOf = (day: number) => new Date(Date.parse("2026-10-05T12:00:00.000Z") + day * DAY_MS).toISOString();
+  const unlistedAt = (sourceId: string, n: number) =>
+    db.prepare("SELECT unlisted_at FROM feed_items WHERE source_id = ? AND url = ?").pluck().get(sourceId, urlOf(n));
+
   async function refreshOnDay(day: number, answer?: () => Response) {
     clock = new Date(Date.parse("2026-10-05T12:00:00.000Z") + day * DAY_MS);
     if (answer) routes[BLOG] = answer;
@@ -365,20 +378,20 @@ describe("an item its feed still lists", () => {
     expect(listFeedItems(db, { scope: "unread" }).items).toEqual([]);
   });
 
-  it("is gone 30 days after it was stored once the feed drops it and 50 newer ones are there", async () => {
+  it("is gone 30 days after the feed dropped it once 50 newer ones are there", async () => {
     await refreshOnDay(0, () => new Response(feed(range(1, 51))));
     await refreshOnDay(1, () => new Response(feed(range(2, 51))));
-    expect((await refreshOnDay(29)).purged).toBe(0);
+    expect((await refreshOnDay(30)).purged).toBe(0);
     expect(urls()).toContain(urlOf(1));
 
-    expect((await refreshOnDay(31)).purged).toBe(1);
+    expect((await refreshOnDay(32)).purged).toBe(1);
     expect(urls()).toEqual(range(2, 51).reverse().map(urlOf));
   });
 
   it("does not hold the others: a feed that drops its entries shrinks to its newest 50", async () => {
     await refreshOnDay(0);
     await refreshOnDay(1, () => new Response(feed(range(56, 60))));
-    expect((await refreshOnDay(31)).purged).toBe(10);
+    expect((await refreshOnDay(32)).purged).toBe(10);
     expect(urls()).toEqual(range(11, 60).reverse().map(urlOf));
   });
 
@@ -392,8 +405,8 @@ describe("an item its feed still lists", () => {
       () => new Response(feed([])),
       () => new Response(feed(range(1, 60), { link: () => "no address" })),
     ];
-    for (const [i, answer] of answers.entries()) {
-      expect((await refreshOnDay(31 + i, answer)).purged).toBe(0);
+    for (const [i, answer] of [...answers, ...answers].entries()) {
+      expect((await refreshOnDay(31 * (i + 1), answer)).purged).toBe(0);
       expect(stored()).toEqual(all);
     }
   });
@@ -402,15 +415,74 @@ describe("an item its feed still lists", () => {
     await refreshOnDay(0);
     await refreshOnDay(1, () => new Response(feed(range(31, 60))));
     await refreshOnDay(2, () => new Response(feed(range(1, 60))));
-    expect((await refreshOnDay(31)).purged).toBe(0);
+    expect((await refreshOnDay(33)).purged).toBe(0);
     expect(stored()).toHaveLength(60);
+  });
+
+  it("stays read when its feed answers once with half its entries, long after it was stored", async () => {
+    await refreshOnDay(0, whole);
+    readAll();
+    const read = stored();
+
+    expect(await refreshOnDay(40, half)).toEqual({ newCount: 0, errors: [], purged: 0 });
+    for (const day of [41, 71, 100]) {
+      expect(await refreshOnDay(day, whole)).toEqual({ newCount: 0, errors: [], purged: 0 });
+    }
+    expect(stored()).toEqual(read);
+    expect(listFeedItems(db, { scope: "unread" }).items).toEqual([]);
+  });
+
+  it("goes when more than 30 days have passed since its feed dropped it, except the newest 50", async () => {
+    await refreshOnDay(0, whole);
+    await refreshOnDay(40, half);
+    for (const day of [69, 70]) {
+      expect((await refreshOnDay(day)).purged).toBe(0);
+      expect(stored()).toHaveLength(60);
+    }
+    expect((await refreshOnDay(71)).purged).toBe(10);
+    expect(urls()).toEqual(range(11, 60).reverse().map(urlOf));
+    expect((await refreshOnDay(200)).purged).toBe(0);
+  });
+
+  it("counts its days from the last drop when its feed listed it again in between", async () => {
+    await refreshOnDay(0, whole);
+    await refreshOnDay(1, half);
+    await refreshOnDay(20, whole);
+    await refreshOnDay(25, half);
+    for (const day of [32, 51, 54]) expect((await refreshOnDay(day)).purged).toBe(0);
+    expect((await refreshOnDay(56)).purged).toBe(10);
+    expect(urls()).toEqual(range(11, 60).reverse().map(urlOf));
+  });
+
+  it("keeps the day it was dropped through a 304, a failed answer and an empty feed", async () => {
+    await refreshOnDay(0, whole);
+    await refreshOnDay(40, half);
+    const answers = [
+      () => new Response(null, { status: 304 }),
+      () => new Response("down", { status: 503 }),
+      () => new Response(feed([])),
+    ];
+    for (const [i, answer] of answers.entries()) {
+      await refreshOnDay(41 + i, answer);
+      expect([unlistedAt("blog", 1), unlistedAt("blog", 30)]).toEqual([dayOf(40), dayOf(40)]);
+      expect([unlistedAt("blog", 31), unlistedAt("blog", 60)]).toEqual([null, null]);
+    }
+    expect((await refreshOnDay(71)).purged).toBe(10);
+  });
+
+  it("has no day of its own while its feed lists it, whatever another feed with the same address does", async () => {
+    updateSource("paper", { enabled: true }, db);
+    await refreshOnDay(0, whole);
+    await refreshOnDay(40, half);
+    expect(range(1, 60).filter((n) => unlistedAt("blog", n) === dayOf(40))).toEqual(range(1, 30));
+    expect(range(1, 60).filter((n) => unlistedAt("paper", n) === null)).toEqual(range(1, 60));
   });
 
   it("belongs to one feed: another feed that drops the same address loses its own item only", async () => {
     updateSource("paper", { enabled: true }, db);
     await refreshOnDay(0);
     await refreshOnDay(1, () => new Response(feed(range(56, 60))));
-    expect((await refreshOnDay(31)).purged).toBe(10);
+    expect((await refreshOnDay(32)).purged).toBe(10);
     expect(stored("blog")).toHaveLength(50);
     expect(stored("paper")).toHaveLength(60);
   });
@@ -430,20 +502,20 @@ describe("an item its feed still lists", () => {
   it("is untouched in the feed that an aborted refresh was fetching", async () => {
     updateSource("paper", { enabled: true }, db);
     await refreshOnDay(0);
+    await refreshOnDay(1, () => new Response(feed(range(56, 60))));
     const controller = new AbortController();
-    routes[BLOG] = () => new Response(feed(range(56, 60)));
     routes[PAPER] = async () => {
       await vi.waitFor(() => expect(getSource("blog", db)?.lastFetchedAt).toBe(clock.toISOString()));
       controller.abort();
       throw new DOMException("aborted", "AbortError");
     };
-    clock = new Date("2026-11-05T12:00:00.000Z");
+    clock = new Date("2026-11-06T12:00:00.000Z");
     const result = await refreshSources(db, { deps, now, retentionDays: 30, signal: controller.signal });
     expect(result).toEqual({ newCount: 0, errors: [], purged: 0 });
     expect(stored("blog")).toHaveLength(60);
 
     routes[PAPER] = () => new Response(null, { status: 304 });
-    expect((await refreshOnDay(32)).purged).toBe(10);
+    expect((await refreshOnDay(63)).purged).toBe(10);
     expect(stored("blog")).toHaveLength(50);
     expect(stored("paper")).toHaveLength(60);
   });
@@ -454,6 +526,8 @@ describe("an item its feed still lists", () => {
              BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
     const failed = await refreshOnDay(31, () => new Response(feed(range(56, 60))));
     expect(failed).toEqual({ newCount: 0, errors: [{ sourceId: "blog", error: "disk full" }], purged: 0 });
+    db.exec("DROP TRIGGER full_disk");
+    expect((await refreshOnDay(62, () => new Response(null, { status: 304 }))).purged).toBe(0);
     expect(stored()).toHaveLength(60);
   });
 });

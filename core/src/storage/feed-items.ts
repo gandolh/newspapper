@@ -95,23 +95,32 @@ export function insertFeedItems(db: DB, sourceId: string, items: readonly NewFee
 }
 
 /**
- * Record what a source's feed holds now: its stored items that are among
- * `items` count as listed, its others don't. Items with no absolute http(s)
- * link are never stored, so a feed of nothing else counts as empty, and an
- * empty feed changes nothing. Read state is never touched.
+ * Record what a source's feed held at `fetchedAt`: its stored items that are
+ * among `items` count as listed, its others don't. `unlisted_at` is the refresh
+ * that first missed the item, and NULL for as long as the feed lists it. Items
+ * with no absolute http(s) link are never stored, so a feed of nothing else
+ * counts as empty, and an empty feed changes nothing. Read state is never
+ * touched.
  */
-export function recordListedItems(db: DB, sourceId: string, items: ReadonlyArray<Pick<NewFeedItem, "url">>): void {
+export function recordListedItems(
+  db: DB,
+  sourceId: string,
+  items: ReadonlyArray<Pick<NewFeedItem, "url">>,
+  fetchedAt: string,
+): void {
   const urls = items.map((item) => item.url).filter(isHttpUrl);
   if (urls.length === 0) return;
-  const params = { sourceId, urls: JSON.stringify(urls) };
+  const params = { sourceId, urls: JSON.stringify(urls), fetchedAt };
   const held = "(SELECT value FROM json_each(@urls))";
   db.transaction(() => {
     db.prepare(
-      `UPDATE feed_items SET listed = 0 WHERE source_id = @sourceId AND listed = 1 AND guid NOT IN ${held}`,
+      `UPDATE feed_items SET listed = 0, unlisted_at = @fetchedAt
+        WHERE source_id = @sourceId AND (listed = 1 OR unlisted_at IS NULL) AND guid NOT IN ${held}`,
     ).run(params);
-    db.prepare(`UPDATE feed_items SET listed = 1 WHERE source_id = @sourceId AND listed = 0 AND guid IN ${held}`).run(
-      params,
-    );
+    db.prepare(
+      `UPDATE feed_items SET listed = 1, unlisted_at = NULL
+        WHERE source_id = @sourceId AND (listed = 0 OR unlisted_at IS NOT NULL) AND guid IN ${held}`,
+    ).run(params);
   })();
 }
 
@@ -382,7 +391,7 @@ export function getReaderCounts(db: DB): ReaderCounts {
 }
 
 export interface PurgeOptions {
-  /** Items fetched longer ago than this are deleted once their feed drops them. */
+  /** Items whose feed dropped them longer ago than this are deleted. */
   retentionDays: number;
   /** Except each source's newest this-many by `sort_at`. Default 50. */
   keepPerSource?: number;
@@ -390,12 +399,12 @@ export interface PurgeOptions {
 }
 
 /**
- * Delete items whose `fetched_at` is older than the retention window, except
- * those their feed still lists (`recordListedItems`), which the next refresh
- * would bring back unread, and each source's newest `keepPerSource` in
- * timeline (`sort_at`) order, so a quiet feed never empties. Saved items live
- * on in `articles`, so purging one loses nothing. Returns how many rows were
- * deleted.
+ * Delete items that their feed dropped (`recordListedItems`) longer ago than
+ * the retention window, except each source's newest `keepPerSource` in timeline
+ * (`sort_at`) order, so a quiet feed never empties. The days count from the
+ * drop, so an old item that one short answer missed is still there, and read,
+ * when the feed lists it again. Saved items live on in `articles`, so purging
+ * one loses nothing. Returns how many rows were deleted.
  */
 export function purgeFeedItems(db: DB, opts: PurgeOptions): number {
   const now = opts.now ?? new Date();
@@ -404,7 +413,7 @@ export function purgeFeedItems(db: DB, opts: PurgeOptions): number {
     .prepare(
       `DELETE FROM feed_items
         WHERE listed = 0
-          AND fetched_at < @cutoff
+          AND unlisted_at < @cutoff
           AND id NOT IN (
             SELECT id FROM (
               SELECT id, ROW_NUMBER() OVER (

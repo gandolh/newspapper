@@ -17,7 +17,7 @@ function defaultSourcesPath(): string {
   return sourcesSeedPath();
 }
 
-const CURRENT_SCHEMA_VERSION = 10;
+const CURRENT_SCHEMA_VERSION = 11;
 
 export function getDb(dbPath?: string): DB {
   const p = resolve(dbPath ?? defaultDbPath());
@@ -49,6 +49,7 @@ const FEED_ITEMS_SCHEMA = `
     sort_at      TEXT NOT NULL,
     read_at      TEXT,
     listed       INTEGER NOT NULL DEFAULT 1,
+    unlisted_at  TEXT,
     UNIQUE (source_id, guid)
   );
 
@@ -338,6 +339,16 @@ function migrateV9ToV10(db: DB): void {
   db.exec(`ALTER TABLE feed_items ADD COLUMN listed INTEGER NOT NULL DEFAULT 1`);
 }
 
+function migrateV10ToV11(db: DB): void {
+  const cols = columnNames(db, "feed_items");
+  if (cols.length === 0) return;
+  if (!cols.includes("unlisted_at")) db.exec(`ALTER TABLE feed_items ADD COLUMN unlisted_at TEXT`);
+  db.exec(`
+    UPDATE feed_items SET unlisted_at = NULL WHERE listed = 1 AND unlisted_at IS NOT NULL;
+    UPDATE feed_items SET unlisted_at = fetched_at WHERE listed = 0 AND unlisted_at IS NULL;
+  `);
+}
+
 /**
  * Run one migration step as a unit: its schema work and the `user_version` bump
  * commit together or not at all.
@@ -392,6 +403,7 @@ export function migrate(db: DB): void {
   if (version <= 7) runMigrationStep(db, 8, migrateV7ToV8);
   if (version <= 8) runMigrationStep(db, 9, migrateV8ToV9);
   if (version <= 9) runMigrationStep(db, 10, migrateV9ToV10);
+  if (version <= 10) runMigrationStep(db, 11, migrateV10ToV11);
 
   if (version <= 2) seedSourcesFromJson(db);
 }

@@ -70,8 +70,8 @@ function idOf(url: string): number {
   return (db.prepare("SELECT id FROM feed_items WHERE url = ?").get(url) as { id: number }).id;
 }
 
-function feedDropsAllBut(source: string, ...kept: NewFeedItem[]) {
-  recordListedItems(db, source, [...kept, { url: "https://news.example/not-stored" }]);
+function feedDropsAllBut(source: string, droppedAt: string, ...kept: NewFeedItem[]) {
+  recordListedItems(db, source, [...kept, { url: "https://news.example/not-stored" }], droppedAt);
 }
 
 describe("insertFeedItems", () => {
@@ -325,7 +325,7 @@ describe("read state", () => {
   it("a purged id is never reused, so upToId stays honest", () => {
     insertFeedItems(db, "bbc", [item("a", 1)], "2026-01-01T00:00:00.000Z");
     const first = idOf("https://news.example/a");
-    feedDropsAllBut("bbc");
+    feedDropsAllBut("bbc", "2026-01-01T00:00:00.000Z");
     purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: new Date(FETCHED) });
     insertFeedItems(db, "bbc", [item("b", 2)], FETCHED);
     expect(idOf("https://news.example/b")).toBeGreaterThan(first);
@@ -340,6 +340,59 @@ describe("read state", () => {
       all: 3,
       unreadBySource: { bbc: 1, hot: 1, blog: 0 },
     });
+  });
+});
+
+describe("recordListedItems", () => {
+  const DAY_1 = "2026-10-06T12:00:00.000Z";
+  const DAY_2 = "2026-10-07T12:00:00.000Z";
+  const DAY_3 = "2026-10-08T12:00:00.000Z";
+  const DAY_4 = "2026-10-09T12:00:00.000Z";
+  const [a, b, c] = [item("a", 1), item("b", 2), item("c", 3)];
+
+  const state = (source: string) =>
+    db.prepare("SELECT title, listed, unlisted_at FROM feed_items WHERE source_id = ? ORDER BY id").raw().all(source);
+
+  it("gives an item the day its feed dropped it, and none while the feed lists it", () => {
+    insertFeedItems(db, "bbc", [a, b, c], FETCHED);
+    insertFeedItems(db, "hot", [a, b, c], FETCHED);
+    const all = [
+      ["Item a", 1, null],
+      ["Item b", 1, null],
+      ["Item c", 1, null],
+    ];
+    expect(state("bbc")).toEqual(all);
+
+    recordListedItems(db, "bbc", [a, b], DAY_1);
+    expect(state("bbc")).toEqual([all[0], all[1], ["Item c", 0, DAY_1]]);
+
+    recordListedItems(db, "bbc", [a], DAY_2);
+    expect(state("bbc")).toEqual([all[0], ["Item b", 0, DAY_2], ["Item c", 0, DAY_1]]);
+
+    recordListedItems(db, "bbc", [a, c], DAY_3);
+    expect(state("bbc")).toEqual([all[0], ["Item b", 0, DAY_2], all[2]]);
+
+    recordListedItems(db, "bbc", [], DAY_4);
+    recordListedItems(db, "bbc", [{ url: "no address" }], DAY_4);
+    expect(state("bbc")).toEqual([all[0], ["Item b", 0, DAY_2], all[2]]);
+    expect(state("hot")).toEqual(all);
+  });
+
+  it("puts right what older code left behind: an item it dropped, and one it listed again", () => {
+    insertFeedItems(db, "bbc", [a, b, c], FETCHED);
+    recordListedItems(db, "bbc", [a, c], DAY_1);
+    db.exec("UPDATE feed_items SET listed = 1 WHERE title = 'Item b'");
+    db.exec("UPDATE feed_items SET listed = 0 WHERE title = 'Item c'");
+    const years = { retentionDays: 30, keepPerSource: 0, now: new Date("2030-01-01T00:00:00.000Z") };
+    expect(purgeFeedItems(db, years)).toBe(0);
+
+    recordListedItems(db, "bbc", [a, b], DAY_3);
+    expect(state("bbc")).toEqual([
+      ["Item a", 1, null],
+      ["Item b", 1, null],
+      ["Item c", 0, DAY_3],
+    ]);
+    expect(purgeFeedItems(db, years)).toBe(1);
   });
 });
 
@@ -367,7 +420,9 @@ describe("purgeFeedItems", () => {
     many("bbc", 60, OLD);
     many("hot", 5, OLD);
     many("blog", 3, RECENT);
-    for (const source of ["bbc", "hot", "blog"]) feedDropsAllBut(source);
+    feedDropsAllBut("bbc", OLD);
+    feedDropsAllBut("hot", OLD);
+    feedDropsAllBut("blog", RECENT);
 
     const deleted = purgeFeedItems(db, { retentionDays: 30, now: NOW });
 
@@ -380,9 +435,12 @@ describe("purgeFeedItems", () => {
     expect(titles("blog")).toHaveLength(3);
   });
 
-  it("keeps everything inside the window, however many", () => {
-    many("bbc", 60, RECENT);
-    feedDropsAllBut("bbc");
+  it.each([
+    ["stored and dropped", RECENT],
+    ["dropped, stored long before", OLD],
+  ])("keeps everything %s inside the window, however many", (_, storedAt) => {
+    many("bbc", 60, storedAt);
+    feedDropsAllBut("bbc", RECENT);
     expect(purgeFeedItems(db, { retentionDays: 30, now: NOW })).toBe(0);
     expect(titles("bbc")).toHaveLength(60);
   });
@@ -390,7 +448,7 @@ describe("purgeFeedItems", () => {
   it("keeps an old item its feed still lists, and only that one", () => {
     const listed = item("listed", 1, { url: "https://news.example/știre?a=1&b='2'" });
     insertFeedItems(db, "bbc", [listed, item("dropped", 2)], OLD);
-    feedDropsAllBut("bbc", listed);
+    feedDropsAllBut("bbc", OLD, listed);
     expect(purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: NOW })).toBe(1);
     expect(titles("bbc")).toEqual(["Item listed"]);
   });
@@ -398,7 +456,7 @@ describe("purgeFeedItems", () => {
   it("a purged item that was saved lives on in the library", () => {
     insertFeedItems(db, "bbc", [item("kept", 1)], OLD);
     const article = saveFeedItemToLibrary(db, idOf("https://news.example/kept"))!;
-    feedDropsAllBut("bbc");
+    feedDropsAllBut("bbc", OLD);
     purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: NOW });
     expect(db.prepare("SELECT COUNT(*) AS n FROM feed_items").get()).toEqual({ n: 0 });
     expect(findArticle(db, article.id)?.title).toBe("Item kept");

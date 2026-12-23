@@ -8,8 +8,8 @@
 /** Minutes between background refreshes. `0` turns the loop off. */
 export const READER_REFRESH_MINUTES_DEFAULT = 30;
 
-/** Days an item is kept after it was fetched (one its feed still lists and the
- * newest 50 per source are kept regardless). */
+/** Days an item is kept after its feed dropped it (one its feed still lists and
+ * the newest 50 per source are kept regardless). */
 export const READER_RETENTION_DAYS_DEFAULT = 30;
 
 function nonNegative(raw: string | undefined, fallback: number): number {
