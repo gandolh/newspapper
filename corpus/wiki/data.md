@@ -1,5 +1,5 @@
 ---
-summary: On-disk and in-DB shapes — the v9 SQLite schema for authored posts (posts, keywords, renders, uploads, settings), the TNode compile target, and the output/YYYY-MM-DD-N convention. Sources, saved articles and the Reader's feed_items are in data-reader.md; the .wzd document is in markup.md.
+summary: On-disk and in-DB shapes — the v10 SQLite schema for authored posts (posts, keywords, renders, uploads, settings), the TNode compile target, and the output/YYYY-MM-DD-N convention. Sources, saved articles and the Reader's feed_items are in data-reader.md; the .wzd document is in markup.md.
 updated: 2026-12-23
 ---
 

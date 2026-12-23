@@ -6,7 +6,7 @@ updated: 2026-12-23
 # Data — sources, articles and feed items
 
 Split out of [data.md](./data.md) on 2026-10-09, when the Reader work (2026-10-09) added
-`feed_items`. Same database, same schema version (6); the routes over these
+`feed_items`. Same database, same schema version; the routes over these
 tables are in [api-reader.md](./api-reader.md).
 
 ## `sources`
@@ -70,6 +70,7 @@ item saved?" is a lookup.
 | `fetched_at` | TEXT ISO-8601 NOT NULL | |
 | `sort_at` | TEXT ISO-8601 NOT NULL | the timeline position: the earlier of `published_at` and `fetched_at` |
 | `read_at` | TEXT ISO-8601 | NULL = unread |
+| `listed` | INTEGER NOT NULL DEFAULT 1 | 1 while the source's feed still holds the item (v10) |
 | | | UNIQUE `(source_id, guid)` |
 
 Indexes: `idx_feed_items_sort` on `(sort_at DESC, id DESC)`, the list's keyset;
@@ -90,7 +91,17 @@ Indexes: `idx_feed_items_sort` on `(sort_at DESC, id DESC)`, the list's keyset;
 - **AUTOINCREMENT on purpose.** Mark all read takes an `upToId`. That only
   means "everything the list had loaded" if a purged id is never handed out
   again, which plain `INTEGER PRIMARY KEY` does not promise.
+- **Listed or not.** A refresh that got the feed's entries sets `listed` to 0
+  for the stored items the feed no longer holds and to 1 for those it holds, in
+  the transaction that stores the new ones (`recordListedItems`). A 304, a
+  failed or aborted fetch and a feed that comes back empty change nothing, and
+  a source that is switched off keeps what it had. A refresh never touches
+  `read_at`.
 - **Purged after each refresh.** An item older than `READER_RETENTION_DAYS`
-  (by `fetched_at`) is deleted, except each source's newest 50 by `sort_at`, so
-  a quiet feed never empties. Saved articles are untouched: they are their own
-  rows. Deleting a source deletes its items.
+  (by `fetched_at`) that its feed no longer lists is deleted, except each
+  source's newest 50 by `sort_at`, so a quiet feed never empties. Until
+  2026-12-23 the purge didn't ask about the feed: a blog that lists all of its
+  posts lost the oldest every month and got them back unread at the next
+  refresh. An item that left its feed, was purged and is listed again later is
+  a new, unread item. Saved articles are untouched: they are their own rows.
+  Deleting a source deletes its items.

@@ -160,7 +160,8 @@ POST /api/articles       → saves the one you picked into the library
 
 POST /api/reader/refresh (SSE), or the background loop
                          → fetch each enabled feed (conditional GET), store new
-                           items in feed_items, purge past the retention window
+                           items in feed_items, purge what the feeds dropped
+                           past the retention window
 POST /api/reader/items/:id/save → the item becomes an article, guid = its URL
 ```
 

@@ -2197,7 +2197,7 @@ brief. Nothing was built.
   picture isn't uploaded stops the render with its name, and a web address as a picture is an error in the editor.
 - [Task 54](briefs/done/54-a-new-feed-is-added-once-and-read-at-once.md), A new feed is added once and read at once: a
   feed that is already there is named, ids keep their letters, and a new feed's items show as soon as it is added.
-- [Task 55](briefs/todo/55-an-old-item-does-not-come-back-unread.md), An old item doesn't come back unread: the Reader
+- [Task 55](briefs/done/55-an-old-item-does-not-come-back-unread.md), An old item doesn't come back unread: the Reader
   keeps an item for as long as its feed lists it, so a purged item is no longer stored again as new.
 
 Tasks 38, 39 and 41 were extended the same day: "Sign out" saves first, titles lose their codes too and the text is read
@@ -2284,3 +2284,9 @@ first slide. See [markup.md](wiki/markup.md).
 [Brief 54](briefs/done/54-a-new-feed-is-added-once-and-read-at-once.md): a taken feed address answers 409 with the
 feed's name, ids keep the Romanian letters and take no `/`, `?` or `#`, and a saved feed is refreshed alone, after a
 running refresh that didn't list it. See [api-reader.md](wiki/api-reader.md).
+
+## [2026-12-23] done | An old item doesn't come back unread (brief 55)
+
+[Brief 55](briefs/done/55-an-old-item-does-not-come-back-unread.md): schema v10 gives `feed_items` a `listed` column,
+each refresh that got entries sets it, and the purge deletes only items their feed no longer lists. See
+[data-reader.md](wiki/data-reader.md).

@@ -46,11 +46,11 @@ function sourceIds(db: ReturnType<typeof getDb>): string[] {
 }
 
 describe("getDb — fresh install", () => {
-  it("sets user_version to 9", () => {
+  it("sets user_version to 10", () => {
     const db = getDb(join(tmpDir, "fresh.db"));
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
   });
 
   it("defaults posts.theme to the renamed theme", () => {
@@ -134,6 +134,7 @@ describe("getDb — fresh install", () => {
       "fetched_at",
       "sort_at",
       "read_at",
+      "listed",
     ]);
     expect(sources).toEqual([
       "id",
@@ -220,7 +221,7 @@ describe("migrate — idempotence", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const rows = db.prepare("SELECT title FROM posts").all() as Array<{ title: string }>;
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.title).toBe("Kept");
   });
@@ -318,7 +319,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     after.exec("DROP VIEW post_titles");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(9);
+    expect(db.pragma("user_version", { simple: true })).toBe(10);
     expect(db.prepare("SELECT COUNT(*) AS n FROM posts").get()).toEqual({ n: 2 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM renders").get()).toEqual({ n: 1 });
     db.close();
@@ -334,7 +335,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     }>;
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
     expect(rows).toEqual([
       { title: "Legacy", theme: "warm-industrial-1" },
       { title: "Already moved", theme: "warm-industrial-2" },
@@ -417,7 +418,7 @@ describe("migrate — v3 → v4 (the warm-industrial rename)", () => {
     migrate(fresh);
     const ver = fresh.pragma("user_version", { simple: true }) as number;
     fresh.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
   });
 });
 
@@ -486,7 +487,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const db = getDb(dbPath);
     const ver = db.pragma("user_version", { simple: true }) as number;
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
   });
 
   it("drops every payload post — they carry no markup to derive from", () => {
@@ -547,7 +548,7 @@ describe("migrate — v2 schema (payload posts) with existing rows", () => {
     const ver = db.pragma("user_version", { simple: true }) as number;
     const tables = tableNames(db);
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
     expect(tables).toContain("post_keywords");
   });
 });
@@ -595,7 +596,7 @@ describe("migrate — v1 schema (old CLI era)", () => {
     const cols = columns(db, "posts");
     const rows = db.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
     db.close();
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
     expect(cols).toContain("markup");
     expect(rows.n).toBe(0);
   });
@@ -710,7 +711,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     const violations = db.pragma("foreign_key_check");
     db.close();
 
-    expect(ver).toBe(9);
+    expect(ver).toBe(10);
     expect(sources).toEqual([
       {
         id: "bbc",
@@ -789,7 +790,7 @@ describe("migrate — v5 → v6 (the Reader)", () => {
     after.exec("DROP TABLE feed_items");
     after.close();
     const db = getDb(dbPath);
-    expect(db.pragma("user_version", { simple: true })).toBe(9);
+    expect(db.pragma("user_version", { simple: true })).toBe(10);
     expect(columns(db, "sources")).toContain("category");
     expect(db.prepare("SELECT note FROM articles").get()).toEqual({ note: "" });
     db.close();
@@ -905,6 +906,70 @@ describe("the v8 to v9 step", () => {
     });
     expect(db.prepare("SELECT title, body FROM articles").get()).toEqual({ title: "Guvern –", body: "oraș &lt;" });
     db.close();
+  });
+});
+
+describe("the v9 to v10 step", () => {
+  function buildV9Db(dbPath: string) {
+    const db = getDb(dbPath);
+    db.exec(`
+      DROP TABLE feed_items;
+      CREATE TABLE feed_items (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_id    TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+        guid         TEXT NOT NULL,
+        title        TEXT NOT NULL DEFAULT '',
+        url          TEXT NOT NULL,
+        author       TEXT,
+        content_html TEXT NOT NULL DEFAULT '',
+        content_text TEXT NOT NULL DEFAULT '',
+        published_at TEXT,
+        fetched_at   TEXT NOT NULL,
+        sort_at      TEXT NOT NULL,
+        read_at      TEXT,
+        UNIQUE (source_id, guid)
+      );
+      CREATE INDEX idx_feed_items_sort ON feed_items(sort_at DESC, id DESC);
+      CREATE INDEX idx_feed_items_source_read ON feed_items(source_id, read_at);
+      INSERT INTO sources (id, name, rss_url, created_at) VALUES ('s', 'S', 'https://s.example/rss', '2026-12-01');
+      INSERT INTO feed_items VALUES
+        (4, 's', 'https://s.example/1', 'Read', 'https://s.example/1', 'Ana', '<p>One</p>', 'One',
+         '2026-11-01T00:00:00.000Z', '2026-11-02T00:00:00.000Z', '2026-11-01T00:00:00.000Z', '2026-11-03T00:00:00.000Z'),
+        (9, 's', 'https://s.example/2', 'Unread and saved', 'https://s.example/2', NULL, '', '',
+         NULL, '2026-12-02T00:00:00.000Z', '2026-12-02T00:00:00.000Z', NULL);
+      INSERT INTO articles (source_id, guid, title, published_at, saved_at)
+        VALUES ('s', 'https://s.example/2', 'Unread and saved', '2026-12-02', '2026-12-02');
+    `);
+    db.pragma("user_version = 9");
+    const items = db.prepare("SELECT * FROM feed_items ORDER BY id").all() as object[];
+    db.close();
+    return items;
+  }
+
+  it("keeps every item with its read and saved state, and takes each one as listed", () => {
+    const dbPath = join(tmpDir, "v9.db");
+    const before = buildV9Db(dbPath);
+    const db = getDb(dbPath);
+    expect(db.prepare("SELECT * FROM feed_items ORDER BY id").all()).toEqual(
+      before.map((item) => ({ ...item, listed: 1 })),
+    );
+    expect(listFeedItems(db).items).toMatchObject([
+      { id: 9, title: "Unread and saved", read: false, saved: true },
+      { id: 4, title: "Read", read: true, saved: false },
+    ]);
+    expect(db.pragma("user_version", { simple: true })).toBe(10);
+    db.close();
+  });
+
+  it("shapes feed_items exactly like a fresh DB", () => {
+    const dbPath = join(tmpDir, "v9.db");
+    buildV9Db(dbPath);
+    const migrated = getDb(dbPath);
+    const fresh = getDb(join(tmpDir, "fresh.db"));
+    expect(migrated.pragma("table_info(feed_items)")).toEqual(fresh.pragma("table_info(feed_items)"));
+    expect(indexNames(migrated).sort()).toEqual(indexNames(fresh).sort());
+    migrated.close();
+    fresh.close();
   });
 });
 

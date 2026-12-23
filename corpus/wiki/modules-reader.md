@@ -74,12 +74,13 @@ Shared by Search and the Reader, both at four feeds at a time.
 ```ts
 // core/src/storage/feed-items.ts — the Reader's items (schema v6)
 export function insertFeedItems(db, sourceId, items: readonly NewFeedItem[], fetchedAt: string): number  // new rows only
+export function recordListedItems(db, sourceId, items: ReadonlyArray<{ url }>): void  // what the feed holds now; empty changes nothing
 export function listFeedItems(db: DB, query?: FeedItemQuery): FeedItemPage       // keyset, newest first, no HTML
 export function getFeedItem(db: DB, id: number): FeedItem | undefined
 export function setFeedItemRead(db, id, read: boolean, now?): boolean
 export function markFeedItemsRead(db: DB, scope: MarkReadScope, now?): number    // { upToId, sourceId? | category? }
 export function getReaderCounts(db: DB): ReaderCounts
-export function purgeFeedItems(db: DB, opts: PurgeOptions): number               // { retentionDays, keepPerSource? }
+export function purgeFeedItems(db: DB, opts: PurgeOptions): number               // { retentionDays, keepPerSource? }, unlisted items only
 export function saveFeedItemToLibrary(db, id, opts?: { note? }): Article | undefined
 export function filterTerms(q: string | undefined): string[]
 export function capUtf8(html: string, maxBytes?): string

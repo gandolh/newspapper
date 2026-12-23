@@ -55,3 +55,24 @@ All settled. None is open.
 - A feed that drops its entries shrinks to its newest 50 after 30 days, as today.
 - An upgraded database keeps every item and its read state.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper server`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit that ends in `(brief 55)`.
+
+- **The step** is version 10: `feed_items` gains `listed`, 1 for the rows that exist.
+- **The two updates** are `recordListedItems` in `core/src/storage/feed-items.ts`. They write only the rows whose state
+  changes, so a feed that is the same as last time writes nothing. A feed whose entries have no usable address counts
+  as empty.
+- **The upgrade, on a copy** of a database made by the code before it, with 11 invented feeds: 603 items, 402 read and
+  14 saved, before and after, and every other column and table the same. A second start changed nothing.
+- **The way back.** The code before this one runs on the upgraded database: same list, and it refreshes, marks, saves
+  and stores. Its purge deletes listed items again. Going forward again needs no step.
+- **Tests changed on purpose.** The purge tests insert items and then have the feed drop them, since a listed item isn't
+  deleted any more. "purges after each refresh" used a source that is switched off; it uses one that is refreshed now.
+- **What still comes back unread.** An item that left its feed, was deleted and is listed again later. The 30 days
+  count from the day it was stored, so one answer with half the entries is enough once the items are older than that:
+  tried with 60 read items, a half answer on day 40 deleted ten, and the whole feed on day 41 brought them back
+  unread. A half answer in the first 30 days deletes nothing when the feed is whole again before they end. Items the
+  old purge deleted just before the deploy come back once more.
+- **`.env.example`, `core/src/reader/config.ts`:** one comment each, since both said an item goes by its age alone.

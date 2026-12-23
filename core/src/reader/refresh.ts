@@ -3,7 +3,7 @@ import { fetchFeedConditional, type FeedFetchResult } from "../scrape/rss.js";
 import type { SafeFetchDeps } from "../scrape/safe-url.js";
 import type { ScrapeProgressEvent } from "../scrape/index.js";
 import { listRefreshTargets, recordSourceError, recordSourceFetched, type RefreshTarget } from "../storage/sources.js";
-import { insertFeedItems, purgeFeedItems, KEEP_NEWEST_PER_SOURCE } from "../storage/feed-items.js";
+import { insertFeedItems, purgeFeedItems, recordListedItems, KEEP_NEWEST_PER_SOURCE } from "../storage/feed-items.js";
 import { mapWithConcurrency } from "../util/concurrency.js";
 import { readerRetentionDays } from "./config.js";
 
@@ -166,6 +166,7 @@ async function runRefresh(
       db.transaction(() => {
         if (result.status === "ok") {
           inserted = insertFeedItems(db, source.id, result.items, fetchedAt);
+          recordListedItems(db, source.id, result.items);
         }
         recordSourceFetched(db, source.id, {
           fetchedAt,

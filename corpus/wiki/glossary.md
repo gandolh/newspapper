@@ -27,7 +27,8 @@ _Avoid_: source (means a feed), draft, input, the post's article, clipping (for 
 
 **Item**:
 One feed entry the Reader has stored (a row in `feed_items`), read or unread.
-It becomes an **Article** only when saved; until then it is purged with age.
+It becomes an **Article** only when saved; until then it is purged with age, once its feed
+no longer lists it.
 _Avoid_: article (until saved), entry, story, post
 
 **Reader**:

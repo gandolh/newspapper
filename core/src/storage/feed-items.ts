@@ -94,6 +94,27 @@ export function insertFeedItems(db: DB, sourceId: string, items: readonly NewFee
   return inserted;
 }
 
+/**
+ * Record what a source's feed holds now: its stored items that are among
+ * `items` count as listed, its others don't. Items with no absolute http(s)
+ * link are never stored, so a feed of nothing else counts as empty, and an
+ * empty feed changes nothing. Read state is never touched.
+ */
+export function recordListedItems(db: DB, sourceId: string, items: ReadonlyArray<Pick<NewFeedItem, "url">>): void {
+  const urls = items.map((item) => item.url).filter(isHttpUrl);
+  if (urls.length === 0) return;
+  const params = { sourceId, urls: JSON.stringify(urls) };
+  const held = "(SELECT value FROM json_each(@urls))";
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE feed_items SET listed = 0 WHERE source_id = @sourceId AND listed = 1 AND guid NOT IN ${held}`,
+    ).run(params);
+    db.prepare(`UPDATE feed_items SET listed = 1 WHERE source_id = @sourceId AND listed = 0 AND guid IN ${held}`).run(
+      params,
+    );
+  })();
+}
+
 /** The locked keyword rule's terms: comma-separated, trimmed, blanks dropped,
  * lower-cased. */
 export function filterTerms(q: string | undefined): string[] {
@@ -361,7 +382,7 @@ export function getReaderCounts(db: DB): ReaderCounts {
 }
 
 export interface PurgeOptions {
-  /** Items fetched longer ago than this are deleted. */
+  /** Items fetched longer ago than this are deleted once their feed drops them. */
   retentionDays: number;
   /** Except each source's newest this-many by `sort_at`. Default 50. */
   keepPerSource?: number;
@@ -370,9 +391,11 @@ export interface PurgeOptions {
 
 /**
  * Delete items whose `fetched_at` is older than the retention window, except
- * each source's newest `keepPerSource` in timeline (`sort_at`) order, so a
- * quiet feed never empties. Saved items live on in `articles`, so purging one
- * loses nothing. Returns how many rows were deleted.
+ * those their feed still lists (`recordListedItems`), which the next refresh
+ * would bring back unread, and each source's newest `keepPerSource` in
+ * timeline (`sort_at`) order, so a quiet feed never empties. Saved items live
+ * on in `articles`, so purging one loses nothing. Returns how many rows were
+ * deleted.
  */
 export function purgeFeedItems(db: DB, opts: PurgeOptions): number {
   const now = opts.now ?? new Date();
@@ -380,7 +403,8 @@ export function purgeFeedItems(db: DB, opts: PurgeOptions): number {
   const r = db
     .prepare(
       `DELETE FROM feed_items
-        WHERE fetched_at < @cutoff
+        WHERE listed = 0
+          AND fetched_at < @cutoff
           AND id NOT IN (
             SELECT id FROM (
               SELECT id, ROW_NUMBER() OVER (

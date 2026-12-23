@@ -17,7 +17,7 @@ function defaultSourcesPath(): string {
   return sourcesSeedPath();
 }
 
-const CURRENT_SCHEMA_VERSION = 9;
+const CURRENT_SCHEMA_VERSION = 10;
 
 export function getDb(dbPath?: string): DB {
   const p = resolve(dbPath ?? defaultDbPath());
@@ -48,6 +48,7 @@ const FEED_ITEMS_SCHEMA = `
     fetched_at   TEXT NOT NULL,
     sort_at      TEXT NOT NULL,
     read_at      TEXT,
+    listed       INTEGER NOT NULL DEFAULT 1,
     UNIQUE (source_id, guid)
   );
 
@@ -331,6 +332,12 @@ function migrateV8ToV9(db: DB): void {
   decodeSavedArticles(db);
 }
 
+function migrateV9ToV10(db: DB): void {
+  const cols = columnNames(db, "feed_items");
+  if (cols.length === 0 || cols.includes("listed")) return;
+  db.exec(`ALTER TABLE feed_items ADD COLUMN listed INTEGER NOT NULL DEFAULT 1`);
+}
+
 /**
  * Run one migration step as a unit: its schema work and the `user_version` bump
  * commit together or not at all.
@@ -384,6 +391,7 @@ export function migrate(db: DB): void {
   if (version <= 6) runMigrationStep(db, 7, migrateV6ToV7);
   if (version <= 7) runMigrationStep(db, 8, migrateV7ToV8);
   if (version <= 8) runMigrationStep(db, 9, migrateV8ToV9);
+  if (version <= 9) runMigrationStep(db, 10, migrateV9ToV10);
 
   if (version <= 2) seedSourcesFromJson(db);
 }

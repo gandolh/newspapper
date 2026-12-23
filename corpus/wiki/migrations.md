@@ -21,12 +21,13 @@ note pushed that page past the cap.
 | 7 | A render remembers its text (2026-12-22): `renders` gains `source_hash`, NULL for the renders already there, so a post rendered before this step needs one more render before it can be published. |
 | 8 | A post is named before it is sent (2026-12-22): `posts` gains `client_key`, NULL for the posts already there, with a unique index. |
 | 9 | Stored text shows letters, not codes (2026-12-23): `feed_items.content_text` is computed again from `content_html`; `articles`, which keep no HTML, have the codes in `title` and `body` decoded once. No table changes. |
+| 10 | An item knows whether its feed still lists it (2026-12-23): `feed_items` gains `listed`, 1 for the items already there. |
 
 The library's `auth_*` tables are not versioned here: it keeps its own
 `auth_migrations` table and applies it on boot (2026-10-13), leaving
 `user_version` alone.
 
-A fresh database is created at version 9 directly; an existing one walks every
+A fresh database is created at version 10 directly; an existing one walks every
 step in one boot. `migrate()` (`core/src/storage/db.ts`) keys on
 `PRAGMA user_version` and uses `IF NOT EXISTS` throughout, so re-running is a
 no-op. **Each step is one transaction** together with its `user_version` bump
@@ -52,6 +53,10 @@ table and a fresh one have the same column order. The step's test builds a v5
 database from the schema as it shipped, with a source and a saved article. The
 one real database on hand (2026-10-09, a local v4 with six sources, two posts
 and no saved articles) walked v4 → v6 on a copy with every row intact.
+
+**The code before version 10 runs on a version 10 database.** It opens a file from a later version as it is and names
+its columns when it stores an item, so `listed` gets its 1. Tried on 2026-12-23 on a copy with 603 items. Its purge
+deletes listed items again, as it used to, and the current code takes the file back with no step.
 
 **An index on a new column stays out of `SCHEMA_CURRENT`.** v5 → v6 runs that whole text, on a `posts` table that
 doesn't have `client_key` yet, so its index is made by v7 → v8 and, for a new database, right after the schema.

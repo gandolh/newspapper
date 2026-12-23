@@ -15,6 +15,7 @@ import {
   markFeedItemsRead,
   MAX_CONTENT_HTML_BYTES,
   purgeFeedItems,
+  recordListedItems,
   saveFeedItemToLibrary,
   setFeedItemRead,
   type NewFeedItem,
@@ -67,6 +68,10 @@ function item(slug: string, day: number, extra: Partial<NewFeedItem> = {}): NewF
 
 function idOf(url: string): number {
   return (db.prepare("SELECT id FROM feed_items WHERE url = ?").get(url) as { id: number }).id;
+}
+
+function feedDropsAllBut(source: string, ...kept: NewFeedItem[]) {
+  recordListedItems(db, source, [...kept, { url: "https://news.example/not-stored" }]);
 }
 
 describe("insertFeedItems", () => {
@@ -320,6 +325,7 @@ describe("read state", () => {
   it("a purged id is never reused, so upToId stays honest", () => {
     insertFeedItems(db, "bbc", [item("a", 1)], "2026-01-01T00:00:00.000Z");
     const first = idOf("https://news.example/a");
+    feedDropsAllBut("bbc");
     purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: new Date(FETCHED) });
     insertFeedItems(db, "bbc", [item("b", 2)], FETCHED);
     expect(idOf("https://news.example/b")).toBeGreaterThan(first);
@@ -361,6 +367,7 @@ describe("purgeFeedItems", () => {
     many("bbc", 60, OLD);
     many("hot", 5, OLD);
     many("blog", 3, RECENT);
+    for (const source of ["bbc", "hot", "blog"]) feedDropsAllBut(source);
 
     const deleted = purgeFeedItems(db, { retentionDays: 30, now: NOW });
 
@@ -375,13 +382,23 @@ describe("purgeFeedItems", () => {
 
   it("keeps everything inside the window, however many", () => {
     many("bbc", 60, RECENT);
+    feedDropsAllBut("bbc");
     expect(purgeFeedItems(db, { retentionDays: 30, now: NOW })).toBe(0);
     expect(titles("bbc")).toHaveLength(60);
+  });
+
+  it("keeps an old item its feed still lists, and only that one", () => {
+    const listed = item("listed", 1, { url: "https://news.example/știre?a=1&b='2'" });
+    insertFeedItems(db, "bbc", [listed, item("dropped", 2)], OLD);
+    feedDropsAllBut("bbc", listed);
+    expect(purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: NOW })).toBe(1);
+    expect(titles("bbc")).toEqual(["Item listed"]);
   });
 
   it("a purged item that was saved lives on in the library", () => {
     insertFeedItems(db, "bbc", [item("kept", 1)], OLD);
     const article = saveFeedItemToLibrary(db, idOf("https://news.example/kept"))!;
+    feedDropsAllBut("bbc");
     purgeFeedItems(db, { retentionDays: 30, keepPerSource: 0, now: NOW });
     expect(db.prepare("SELECT COUNT(*) AS n FROM feed_items").get()).toEqual({ n: 0 });
     expect(findArticle(db, article.id)?.title).toBe("Item kept");
