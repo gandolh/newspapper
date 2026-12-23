@@ -2306,3 +2306,10 @@ each refresh that got entries sets it, and the purge deletes only items their fe
 ## [2026-12-23] fix | A note typed just before another item is opened is kept
 
 The controller's review of brief 57: when the save answered with another note and another item was open by then, the typed note was dropped with a toast. Now the Reader stores both, the typed one under the stored one; only if that fails does the toast say it wasn't added. A late answer no longer closes a note form that was opened in the other item. `foldText` matches non-ASCII letters with `\P{ASCII}`, so its lint suppression is gone. See [api-reader.md](wiki/api-reader.md).
+
+## [2026-12-23] todo | Task 61 filed: an item goes thirty days after its feed dropped it
+
+From the build of task 55, which tried it: the 30 days count from the day an item was stored, so one answer with half of
+a feed's entries deletes read items that are older than that, and the whole feed brings them back unread a day later.
+[Task 61](briefs/todo/61-an-item-goes-thirty-days-after-its-feed-dropped-it.md) counts the days from the drop
+(`unlisted_at`, a database step to version 11). The code was read again. Nothing was built.
