@@ -1,6 +1,6 @@
 ---
 summary: Dated snapshot (2026-11-07) of Newspapper, per area — the Wizard rebuild (2026-08-27 to 09-01), the 2026-09-27 improvements sweep (fixed 2026-10-02/03), local accounts with Ward as a second way in (2026-10-13), the Reader (2026-10-09, schema v6), the docs site on Docusaurus and the wax fix (2026-10-19), the API on built JavaScript under node (2026-11-04), the galley painting its own text selection (2026-11-05), feed fetches connecting only to the address they checked and text selections in non-photo blue (2026-11-06), the README's editing GIF retaken (2026-11-07), the API in the house code structure (2026-11-11); what is deployed (the accounts) and what may not be (the Reader), the owner's next steps, the green-because-nothing-ran thread, and the known strays. The Contact sheet redesign (brief 12, built 2026-11-13: a paper band, one working slide over a contact strip, a phone bottom bar, 12px sentence-case labels, the grid under the stage only) awaits a deploy.
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Status — 2026-11-06
@@ -37,6 +37,7 @@ element shows was settled on 2026-11-06 (non-photo blue) and built the same day.
 - **A render needs all of its pictures** (2026-12-23, [brief 53](../briefs/done/53-a-render-needs-all-of-its-pictures.md), awaiting `node cli.ts newspapper all`): a missing picture is named with its slide, and a web address as `src` is an error in the editor.
 - **A search finds letters with and without marks** (2026-12-23, [brief 56](../briefs/done/56-a-search-finds-letters-with-and-without-marks.md), awaiting `node cli.ts newspapper all`): `stiri` finds `știri` in every search, and Posts has a chip for every keyword.)
 - **A note already in the library stays** (2026-12-23, [brief 57](../briefs/done/57-a-note-already-in-the-library-stays.md), awaiting `node cli.ts newspapper deploy`): saving an item that was saved elsewhere never replaces its note unseen.)
+- **An old window asks before it replaces a newer text** (2026-12-24, [brief 60](../briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md), awaiting `node cli.ts newspapper all`): a save names the version it began from, and on another one the editor asks: "Load the newer text" or "Keep mine".
 - **Deleting in the editor offers Undo** (2026-12-23, [brief 58](../briefs/done/58-deleting-in-the-editor-offers-undo.md), awaiting `node cli.ts newspapper deploy`): a delete can be taken back for 8 seconds.)
 - **An old item doesn't come back unread** (2026-12-23, [brief 55](../briefs/done/55-an-old-item-does-not-come-back-unread.md), awaiting `node cli.ts newspapper server`): an item stays, read or unread, for as long as its feed lists it. Schema v10 runs at the first boot, and the code before it runs on a v10 database.
 - **A new feed is added once and read at once** (2026-12-23, [brief 54](../briefs/done/54-a-new-feed-is-added-once-and-read-at-once.md), awaiting `node cli.ts newspapper all`): a feed you already have is named, and a new one shows its items without waiting for the next round.

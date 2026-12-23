@@ -17,6 +17,7 @@ import {
 import { guardLeaving, navigate } from "@/router";
 import { api, ApiError, loginUrl, sse } from "@/lib/api";
 import type { Post, Settings } from "@/lib/types";
+import { ChangedElsewhere } from "./ChangedElsewhere";
 import { SourcePane } from "./SourcePane.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { InspectorPane } from "./InspectorPane.js";
@@ -48,7 +49,7 @@ import { starterDocument } from "./starter.js";
 import { withBase } from "@/lib/base";
 import { createLeaving, type LeaveQuestion, type Leaving } from "./leaving";
 import { LeaveDialog } from "./LeaveDialog";
-import { createSaveQueue, type SaveBody, type SaveQueue } from "./saveQueue";
+import { createSaveQueue, type SaveBody, type SaveQueue, type StoredPost } from "./saveQueue";
 import { ErrorBoundary } from "../ErrorBoundary";
 
 export function previewCompileOptions(): { uploadBaseUrl: string } {
@@ -91,7 +92,12 @@ function postIdFromUrl(): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function sendPost(path: string, method: "POST" | "PUT", body: SaveBody & { key?: string }): Promise<Post> {
+interface PostRequest extends SaveBody {
+  key?: string;
+  basedOn: string | null | undefined;
+}
+
+function sendPost(path: string, method: "POST" | "PUT", body: PostRequest): Promise<Post> {
   const bytes = new TextEncoder().encode(JSON.stringify(body)).length;
   return api<Post>(path, {
     method,
@@ -122,6 +128,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("clean");
   const [leaveQuestion, setLeaveQuestion] = useState<LeaveQuestion | null>(null);
+  const [newer, setNewer] = useState<StoredPost | null>(null);
   const unsaved = useRef(false);
 
   const [themes, setThemes] = useState<ThemeRecord[]>([]);
@@ -181,6 +188,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
   }, [save]);
 
   const offerRef = useRef<string | null>(null);
+  const newerOfferRef = useRef<string | null>(null);
   const endOffer = useCallback(() => {
     if (offerRef.current !== null) closeToast(offerRef.current);
     offerRef.current = null;
@@ -344,8 +352,8 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     let open = true;
     const queue = createSaveQueue({
       read: () => ({ markup: sourceRef.current, theme: themeRef.current }),
-      create: (body, key) => sendPost("/api/posts", "POST", { ...body, key }),
-      update: (id, body) => sendPost(`/api/posts/${id}`, "PUT", body),
+      create: (body, key) => sendPost("/api/posts", "POST", { ...body, key, basedOn: null }),
+      update: (id, body, basedOn) => sendPost(`/api/posts/${id}`, "PUT", { ...body, basedOn }),
       onStart: () => setSaveState("saving"),
       onSaved: (body, id, created) => {
         if (!open) return;
@@ -362,6 +370,13 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setSaveState(current ? "saved" : "dirty");
         leaving.saved();
       },
+      onChangedElsewhere: (post) => {
+        if (!open) return;
+        saidRef.current = null;
+        setSaveState("dirty");
+        setNewer(post);
+        leaving.failed("failed");
+      },
       onError: (err) => {
         const signedOut = err instanceof ApiError && err.status === 401;
         leaving.failed(signedOut ? "signed-out" : "failed");
@@ -377,7 +392,10 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     });
     const leaving = createLeaving({
       unsaved: () => unsaved.current,
-      save: () => void queue.save(),
+      save: () => {
+        if (queue.asking) leaving.failed("failed");
+        else void queue.save();
+      },
       ask: setLeaveQuestion,
     });
     saveQueue.current = queue;
@@ -409,20 +427,49 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     };
   }, []);
 
+  const showPost = useCallback((post: StoredPost) => {
+    sourceRef.current = post.markup;
+    setSource(post.markup);
+    setPreviewSource(post.markup);
+    setPostId(post.id);
+    saveQueue.current?.open(post);
+    if (post.theme) setThemeName(post.theme);
+    unsaved.current = false;
+    setDirty(false);
+    setSaveState("clean");
+  }, []);
+
+  const loadNewer = (post: StoredPost): void => {
+    const mine = { markup: sourceRef.current, theme: themeName };
+    endOffer();
+    setNewer(null);
+    showPost(post);
+    setSelectedPath(null);
+    if (postId === null) navigate(`/?post=${post.id}`, { replace: true });
+    const offer = addToast("The newer text is here", "info", UNDO_MS, {
+      label: "Undo",
+      onClick: () => {
+        saveQueue.current?.askAgain();
+        setNewer(post);
+        setThemeName(mine.theme);
+        onSourceChange(mine.markup);
+        endOffer();
+      },
+    });
+    offerRef.current = offer;
+    newerOfferRef.current = offer;
+  };
+
+  const keepMine = (): void => {
+    setNewer(null);
+    void saveQueue.current?.keepMine();
+  };
+
   useEffect(() => {
     if (openId === null) return;
     void (async () => {
       try {
-        const post = await api<Post>(`/api/posts/${openId}`);
-        sourceRef.current = post.markup;
-        setSource(post.markup);
-        setPreviewSource(post.markup);
-        setPostId(post.id);
-        saveQueue.current?.setId(post.id);
-        if (post.theme) setThemeName(post.theme);
-        unsaved.current = false;
-        setDirty(false);
-        setSaveState("clean");
+        showPost(await api<Post>(`/api/posts/${openId}`));
       } catch (err) {
         setFailure(
           err instanceof ApiError && err.status === 404
@@ -433,7 +480,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         setLoading(false);
       }
     })();
-  }, [openId, attempt]);
+  }, [openId, attempt, showPost]);
 
   useEffect(() => {
     if (!dirty || loading) return;
@@ -474,7 +521,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
 
   const ready = !loading && failure === null;
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
-  const saveFailed = saveState === "error" || saveState === "signed-out";
+  const saveFailed = newer !== null || saveState === "error" || saveState === "signed-out";
 
   const sourcePane = (
     <SourcePane
@@ -548,7 +595,9 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
                 {errorCount ? `${errorCount} ${errorCount === 1 ? "error" : "errors"}` : "Compiles"}
               </Mark>
               <Mark tone={saveFailed ? "rubylith" : "dim"} icon={saveFailed ? "alert" : "disk"}>
-                {saveState === "signed-out" ? (
+                {newer ? (
+                  "Not saved, waiting for you"
+                ) : saveState === "signed-out" ? (
                   <>
                     Signed out, not saved
                     <a
@@ -587,6 +636,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
               placeholder="Theme"
               onValueChange={(value) => {
                 setThemeName(value);
+                if (offerRef.current === newerOfferRef.current) endOffer();
                 markUnsaved();
               }}
               className="min-w-[190px]"
@@ -604,7 +654,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
               variant="secondary"
               className="disabled:border-solid disabled:border-field-edge disabled:bg-none disabled:text-graphite-soft"
               onClick={() => void save()}
-              disabled={!dirty || saveState === "saving"}
+              disabled={!dirty || saveState === "saving" || newer !== null}
             >
               Save
             </Button>
@@ -642,6 +692,8 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
           )}
         </div>
       )}
+
+      {ready && newer && <ChangedElsewhere onLoad={() => loadNewer(newer)} onKeep={keepMine} />}
 
       {ready && phone && (
         <Tabs

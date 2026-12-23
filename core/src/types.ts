@@ -56,6 +56,7 @@ export interface Post {
   title: string;
   description: string;
   markup: string;
+  version: string;
   theme: string;
   status: PostStatus;
   keywords: string[];
@@ -176,7 +177,7 @@ export interface Settings {
 
 /** A post as a list shows it: everything but the markup, which only the editor
  * needs. `GET /api/posts` returns these. */
-export type PostSummary = Omit<Post, "markup">;
+export type PostSummary = Omit<Post, "markup" | "version">;
 
 /** A saved article as the library lists it: the body is cut to an excerpt,
  * which is all the list shows. */

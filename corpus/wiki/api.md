@@ -82,18 +82,26 @@ tells the author their title is missing.
 
 | Method | Path | Query / Body | Response |
 |--------|------|---------------|----------|
-| GET | `/api/posts` | query `status?` (`draft`\|`published`; anything else is no filter), `keyword?`, `search?`, `limit?`, `offset?` (integers; 400 otherwise) | `PostSummary[]`: every post field except `markup` (two queries for any N). `GET /api/posts/:id` has the markup. |
-| POST | `/api/posts` | `{ markup, theme?, key? }`: a string markup, a string (or null) theme, a UUID the page made for this post | 201 `PostRow` · 400 missing or non-string markup, a non-string or unknown theme, a `key` that is no UUID |
+| GET | `/api/posts` | query `status?` (`draft`\|`published`; anything else is no filter), `keyword?`, `search?`, `limit?`, `offset?` (integers; 400 otherwise) | `PostSummary[]`: every post field except `markup` (two queries for any N). `GET /api/posts/:id` has the markup and the `version`. |
+| POST | `/api/posts` | `{ markup, theme?, key?, basedOn? }`: a string markup, a string (or null) theme, a UUID the page made for this post, `null` for a text that began from no post | 201 `PostRow` · 400 missing or non-string markup, a non-string or unknown theme, a `key` that is no UUID · 409 with `basedOn: null` when the key's post is there |
 | GET | `/api/posts/:id` | — | `PostRow` · 404 |
-| PUT | `/api/posts/:id` | `{ markup, theme? }` | `PostRow` · 400 · 404. An omitted theme keeps the post's current one. |
+| PUT | `/api/posts/:id` | `{ markup, theme?, basedOn? }` | `PostRow` · 400 · 404 · 409 on another version. An omitted theme keeps the post's current one. |
 | PUT | `/api/posts/:id/status` | `{ status: 'draft' }`: Unpublish. Publishing goes through `/publish` | `PostRow` · 400 · 404 |
 | DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away |
 | GET | `/api/keywords` | — | `string[]`: the name of every keyword a post has, sorted with `localeCompare`. Posts makes its chips from it |
 
+**A save says which version it began from** (since 2026-12-24, [brief 60](../briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md)).
+Every full post carries `version`, the hash of its theme and its text, the one a render remembers, so Publish, Unpublish
+and a render don't change it. A save sends it back as `basedOn`. When the post has another version, nothing is stored and
+the 409 is `{ error, post }`, with the post as it is. A save without `basedOn` is stored whatever is there, as from a page
+of an older release. The comparison runs inside the update's transaction. What the editor does with the 409:
+[decisions-ui.md](decisions-ui.md#an-old-window-asks-before-it-replaces-a-newer-text).
+
 **A repeated `key` writes the same post** (since 2026-12-22,
-[brief 44](../briefs/done/44-a-post-that-was-written-once-exists-once.md)): when the answer to a first save is lost, the
-editor sends the next text with the same key, and the 201 carries the post that is there, holding that text. Import .wzd
-sends no key.
+[brief 44](../briefs/done/44-a-post-that-was-written-once-exists-once.md)): without `basedOn`,
+the 201 carries the post that is there, holding the repeat's text. The editor sends `basedOn: null`: when the answer to a
+first save was lost, the repeat gets the 409 with the post it made, and the editor goes on with a PUT. Import .wzd sends
+no key.
 
 An unknown `theme` is rejected at save time, not render time — it would
 otherwise reach `loadTheme` and throw two steps later.

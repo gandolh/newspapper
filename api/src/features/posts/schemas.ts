@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { queryInteger, queryString } from "../../lib/schemas.js";
+import { errorSchema, queryInteger, queryString } from "../../lib/schemas.js";
 
 const postFields = {
   id: z.number(),
@@ -13,7 +13,9 @@ const postFields = {
   publishedAt: z.string().nullable(),
 };
 
-export const postSchema = z.object({ ...postFields, markup: z.string() });
+export const postSchema = z.object({ ...postFields, markup: z.string(), version: z.string() });
+
+export const postChangedSchema = errorSchema.extend({ post: postSchema });
 
 export const postSummaryListSchema = z.array(z.object(postFields));
 
@@ -35,6 +37,7 @@ export const postInputSchema = z.object(
   {
     markup: z.string({ error: markup }),
     theme: z.string({ error: "theme must be a string" }).nullish(),
+    basedOn: z.string({ error: "basedOn must be a string or null" }).nullish(),
   },
   { error: markup },
 );

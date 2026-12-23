@@ -6,6 +6,7 @@
     "ui/src/router.tsx",
     "ui/src/components/posts/PostsIsland.tsx",
     "ui/src/lib/api.ts",
+    "api/src/features/posts/routes.ts",
     "api/src/features/renders/render.ts",
     "core/src/storage/posts.ts",
     "core/src/storage/renders.ts",
@@ -22,6 +23,10 @@
     "Saving.no-retry.cfg": "AFailedSaveIsTriedAgain",
     "Saving.today-left.cfg": "holds",
     "Saving.leaves-unsaved.cfg": "ALeftTextIsStored",
+    "Saving.today-newer.cfg": "holds",
+    "Saving.last-save-wins.cfg": "ANewerTextIsReplacedOnlyWhenAsked",
+    "Saving.first-save-twice.cfg": "ANewerTextIsReplacedOnlyWhenAsked",
+    "Saving.asks-about-its-own.cfg": "NobodyIsAskedAboutTheirOwnText",
     "Saving.key-finds.cfg": "AFailedSaveIsSaid",
     "Saving.retry-first.cfg": "APostExistsOnce",
     "Saving.fixed.cfg": "holds",
@@ -41,19 +46,20 @@
   },
   "confirmed": {
     "code": {
-      "ui/src/components/editor/saveQueue.ts": "2b2b8802c7457a98b8235cfd3a157c2a1a42445c",
-      "ui/src/components/editor/EditorIsland.tsx": "883a49839775ec712503b2565226b3f37fc2f990",
+      "ui/src/components/editor/saveQueue.ts": "adb583ded4696c4a354e9622ececd955a60b58f1",
+      "ui/src/components/editor/EditorIsland.tsx": "85c259d4d78e0d1a3c7e008b5212ddf867fea2be",
       "ui/src/components/editor/leaving.ts": "804b89867a54525166a1a0b8bca5fcab68c83176",
       "ui/src/router.tsx": "ed09c63060e38b3c4b9db3f7ea41c1c279284981",
       "ui/src/components/posts/PostsIsland.tsx": "93c2b38c2a41ef1a4b10a832e194487f1058dd7f",
-      "ui/src/lib/api.ts": "7b40d001b12cc693bb0f08045a35bfc3129efd82",
+      "ui/src/lib/api.ts": "536635d6f48e1781159402d0ce05f9727927cf69",
+      "api/src/features/posts/routes.ts": "2f70e6fd878333e7a9d72ff0be18f78df4d6b621",
       "api/src/features/renders/render.ts": "d1a621147580e728cd4c3b8b7fdb03eb1238fbc0",
-      "core/src/storage/posts.ts": "3ffbec4525bf48fac6bbfd0e04500c3a91059f94",
+      "core/src/storage/posts.ts": "b98c8f0fd2a6bf2b8c983e5f02548dce4eea8ada",
       "core/src/storage/renders.ts": "9331a5459d02cc4d82e7951b34a794ff08984859",
       "core/src/publish/index.ts": "d35d33da1ae4faa4f3fe02a9a07aa23121106ca1",
       "core/src/publish/optimize.ts": "78740159d31a143be4a6d04ab11f92fa6a9dc0f4",
       "core/src/render/old-renders.ts": "5b32d9c68b2786804247281268c91f983b9ae487"
     },
-    "model": "cf521cc0eafaba02e1956456f90b337813a3797593eaa60a5fc8e521e75ad40f"
+    "model": "74cb8350c8c4ee52d84e659463fba2cbe0103aa7f0a67b47eb301fae2c87891f"
   }
 }

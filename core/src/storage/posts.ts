@@ -1,6 +1,7 @@
 import type { DB } from "./db.js";
 import type { Post, PostPayload, PostRow, PostStatus, PostSummary } from "../types.js";
 import { keywordsForPost, keywordsForPosts, setPostKeywords } from "./keywords.js";
+import { sourceHash } from "./renders.js";
 import { containsClause } from "./text-match.js";
 
 interface PostDbRow {
@@ -37,8 +38,18 @@ export interface PostFilter {
 
 const DEFAULT_THEME = "warm-industrial-1";
 
+export class PostChangedError extends Error {
+  readonly post: Post;
+
+  constructor(post: Post) {
+    super("This post was changed somewhere else.");
+    this.name = "PostChangedError";
+    this.post = post;
+  }
+}
+
 function rowToPost(db: DB, r: PostDbRow, keywords?: string[]): Post {
-  return { ...rowToSummary(r, keywords ?? keywordsForPost(db, r.id)), markup: r.markup };
+  return { ...rowToSummary(r, keywords ?? keywordsForPost(db, r.id)), markup: r.markup, version: sourceHash(r) };
 }
 
 function rowToSummary(r: Omit<PostDbRow, "markup">, keywords: string[]): PostSummary {
@@ -55,7 +66,7 @@ function rowToSummary(r: Omit<PostDbRow, "markup">, keywords: string[]): PostSum
   };
 }
 
-export function createPost(db: DB, input: PostInput, clientKey?: string): Post {
+export function createPost(db: DB, input: PostInput, clientKey?: string, basedOn?: string | null): Post {
   const now = new Date().toISOString();
   const insert = db.prepare(`
     INSERT INTO posts (title, description, markup, theme, status, created_at, updated_at, client_key)
@@ -66,7 +77,7 @@ export function createPost(db: DB, input: PostInput, clientKey?: string): Post {
   const create = db.transaction((): number => {
     const known = clientKey === undefined ? undefined : (findByKey.get(clientKey) as number | undefined);
     if (known !== undefined) {
-      updatePost(db, known, input);
+      updatePost(db, known, input, basedOn);
       return known;
     }
     const r = insert.run({
@@ -155,8 +166,13 @@ function selectPostRows(db: DB, filter: PostFilter, columns: string): unknown[] 
     .all(params);
 }
 
+function refuseAnotherVersion(db: DB, id: number, basedOn: string | null): void {
+  const post = findPost(db, id);
+  if (post && post.version !== basedOn) throw new PostChangedError(post);
+}
+
 /** Replace a post's markup and re-derive its index columns and keywords. */
-export function updatePost(db: DB, id: number, input: PostInput): Post | undefined {
+export function updatePost(db: DB, id: number, input: PostInput, basedOn?: string | null): Post | undefined {
   const now = new Date().toISOString();
   const update = db.prepare(`
     UPDATE posts
@@ -166,6 +182,7 @@ export function updatePost(db: DB, id: number, input: PostInput): Post | undefin
   `);
 
   const apply = db.transaction((): boolean => {
+    if (basedOn !== undefined) refuseAnotherVersion(db, id, basedOn);
     const r = update.run({
       id,
       title: input.title,

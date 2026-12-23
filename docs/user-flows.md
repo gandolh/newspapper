@@ -42,6 +42,9 @@ old text can't go out as published.
 A link, the browser's Back and Sign out save first and then go on. When that save fails, or takes over five seconds, a
 dialog asks: Stay, or Leave without saving. Closing the tab with something unsaved brings up the browser's own question.
 
+When the post was changed in another window since you opened it, your text isn't saved over it. A line asks: Load the
+newer text, which you can undo, or Keep mine.
+
 Left out: Unpublish and editing a published post, a save that fails after the first render, and exporting before
 publishing. Export ZIP only downloads the slides. You post them yourself.
 

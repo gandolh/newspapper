@@ -2261,7 +2261,7 @@ again in the code, and the search's speed was measured. Nothing was built.
   "Undo" for 8 seconds after a slide or a block is deleted.
 - [Task 59](briefs/done/59-a-new-render-removes-the-older-ones.md), A new render removes the older ones: the newest,
   the published one and one in use stay.
-- [Task 60](briefs/todo/60-an-old-tab-does-not-replace-a-newer-text.md), An old tab doesn't replace a newer text:
+- [Task 60](briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md), An old tab doesn't replace a newer text:
   a save made from an old copy is refused, and the person chooses which text stays. It waits for the owner's yes to
   its drawing.
 
@@ -2323,7 +2323,7 @@ Since brief 53 the specs in `e2e/` saw an empty page: the stub answered every ad
 The owner answered on 2026-12-23: yes to the drawing as drawn, with "Load the newer text" as the filled button and
 "Not saved, waiting for you" as the save status.
 
-- [Task 60](briefs/todo/60-an-old-tab-does-not-replace-a-newer-text.md): an old tab doesn't replace a newer text. The
+- [Task 60](briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md): an old tab doesn't replace a newer text. The
   pictures and their README are in `design/60-an-old-tab-does-not-replace-a-newer-text/`, and the task names the
   drawing. Task 58, which it depends on, is built.
 
@@ -2340,3 +2340,11 @@ render is taken for the published one. See [api-renders.md](wiki/api-renders.md#
 
 Left by the build of brief 59 and read again: deleting a post removes its rows and leaves its render folders, which
 nothing names afterwards. See [the todo](todos/a-deleted-post-leaves-its-renders-on-disk.md).
+
+## [2026-12-24] done | An old window asks before it replaces a newer text (brief 60)
+
+[Brief 60](briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md): every full post carries a `version`, the hash of
+its theme and text, and a save says which one it began from. On another version nothing is stored, the answer is 409 with
+the post, and the editor asks: "Load the newer text", with Undo, or "Keep mine". A save whose answer was lost asks nobody.
+The checked model got the two rules first and found a second way to lose a text: the repeat of a first save. See
+[decisions-ui.md](wiki/decisions-ui.md#an-old-window-asks-before-it-replaces-a-newer-text).

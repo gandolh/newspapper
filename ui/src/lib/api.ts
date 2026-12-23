@@ -2,10 +2,12 @@ import { stripBase, withBase } from "./base";
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly payload: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, payload?: unknown) {
     super(message);
     this.status = status;
+    this.payload = payload;
     this.name = "ApiError";
   }
 }
@@ -49,15 +51,16 @@ export async function api<T = unknown>(
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
     let reason: string | undefined;
+    let payload: { error?: string; reason?: unknown } | undefined;
     try {
-      const payload = (await res.json()) as { error?: string; reason?: unknown };
+      payload = (await res.json()) as { error?: string; reason?: unknown };
       if (payload.error) message = payload.error;
       reason = reasonOf(payload);
     } catch {
       // ignore parse failure
     }
     if (res.status === 401 && !skipAuthRedirect) redirectToLogin(reason);
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, payload);
   }
 
   if (res.status === 204) return undefined as T;

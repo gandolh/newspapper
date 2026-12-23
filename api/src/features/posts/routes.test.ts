@@ -121,6 +121,66 @@ describe("POST /api/posts with a key", () => {
   });
 });
 
+describe("a save that says which version it is based on", () => {
+  const wzd = (words: string) => `<head><title>${words}</title></head><body>${words}</body>`;
+  const key = "7c1b5e0e-2f0a-4c59-8f43-0f6d1f7f9a11";
+
+  const create = (words: string, more: object = {}) =>
+    inject({ method: "POST", url: "/api/posts", payload: { markup: wzd(words), ...more } });
+  const read = async (id: number) => (await inject({ method: "GET", url: `/api/posts/${id}` })).json();
+  const update = (id: number, words: string, basedOn?: string | null) =>
+    inject({ method: "PUT", url: `/api/posts/${id}`, payload: { markup: wzd(words), basedOn } });
+  const remove = (id: number) => inject({ method: "DELETE", url: `/api/posts/${id}` });
+
+  it("answers 409 with the post as it is, when another window saved meanwhile", async () => {
+    const { id, version } = (await create("opened")).json();
+    const newer = (await update(id, "first window", version)).json();
+    expect(newer.title).toBe("first window");
+
+    const refused = await update(id, "second window", version);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: "This post was changed somewhere else.", post: newer });
+    expect(await read(id)).toEqual(newer);
+
+    const kept = await update(id, "second window", refused.json().post.version);
+    expect(kept.statusCode).toBe(200);
+    expect((await read(id)).title).toBe("second window");
+    await remove(id);
+  });
+
+  it("is stored without a version, as from a page of an older release", async () => {
+    const { id } = (await create("opened")).json();
+    await update(id, "first window");
+    expect((await update(id, "second window")).statusCode).toBe(200);
+    expect((await read(id)).title).toBe("second window");
+    await remove(id);
+  });
+
+  it("refuses the repeat of a first save, with the post it made", async () => {
+    const first = (await create("one", { key, basedOn: null })).json();
+    const repeat = await create("two", { key, basedOn: null });
+    expect(repeat.statusCode).toBe(409);
+    expect(repeat.json().post).toEqual(first);
+    expect((await read(first.id)).title).toBe("one");
+    await remove(first.id);
+  });
+
+  it("goes through after Unpublish, which changes no text", async () => {
+    const { id, version } = (await create("opened")).json();
+    await inject({ method: "PUT", url: `/api/posts/${id}/status`, payload: { status: "draft" } });
+    expect((await update(id, "next", version)).statusCode).toBe(200);
+    await remove(id);
+  });
+
+  it("400 for a version that is no string", async () => {
+    const { id } = (await create("opened")).json();
+    const res = await inject({ method: "PUT", url: `/api/posts/${id}`, payload: { markup: wzd("x"), basedOn: 5 } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "basedOn must be a string or null" });
+    await remove(id);
+  });
+});
+
 describe("DELETE /api/posts/:id", () => {
   it("404 for non-existent post", async () => {
     const res = await inject({ method: "DELETE", url: "/api/posts/999999" });
@@ -279,7 +339,7 @@ describe("the publish reply", () => {
       expect(res.body).not.toContain(dir);
 
       const published = await inject({ method: "GET", url: `/api/posts/${id}` });
-      expect(published.json()).toMatchObject({ status: "published" });
+      expect(published.json()).toMatchObject({ status: "published", version: created.json().version });
       const draft = await inject({ method: "PUT", url: `/api/posts/${id}/status`, payload: { status: "draft" } });
       expect(draft.statusCode).toBe(200);
       expect(draft.json()).toMatchObject({ status: "draft" });

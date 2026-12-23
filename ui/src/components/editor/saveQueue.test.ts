@@ -1,36 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
-import { createSaveQueue, type SaveBody } from "./saveQueue";
+import { createSaveQueue, type SaveBody, type StoredPost } from "./saveQueue";
+
+const versionOf = (body: SaveBody) => `${body.theme}/${body.markup}`;
+const versions = (body: SaveBody) => Promise.resolve({ version: versionOf(body) });
 
 function fakeServer() {
   const db = new Map<number, SaveBody>();
   let nextId = 1;
   const pending: Array<{ kind: "POST" | "PUT"; body: SaveBody; resolve: () => void }> = [];
+  const stored = (id: number): StoredPost => ({ id, ...db.get(id)!, version: versionOf(db.get(id)!) });
   return {
     db,
     pending,
     posts: () => pending.filter((p) => p.kind === "POST").length,
     create(body: SaveBody) {
-      return new Promise<{ id: number }>((resolve) => {
+      return new Promise<StoredPost>((resolve) => {
         pending.push({
           kind: "POST",
           body,
           resolve: () => {
             const id = nextId++;
             db.set(id, body);
-            resolve({ id });
+            resolve(stored(id));
           },
         });
       });
     },
-    update(id: number, body: SaveBody) {
-      return new Promise<void>((resolve) => {
+    update(id: number, body: SaveBody, basedOn: string | undefined) {
+      return new Promise<StoredPost>((resolve, reject) => {
         pending.push({
           kind: "PUT",
           body,
           resolve: () => {
+            if (basedOn !== undefined && basedOn !== versionOf(db.get(id)!)) {
+              reject(new ApiError(409, "changed", { post: stored(id) }));
+              return;
+            }
             db.set(id, body);
-            resolve();
+            resolve(stored(id));
           },
         });
       });
@@ -48,9 +56,12 @@ function harness(initialId: number | null) {
     {
       read: () => current,
       create: (b) => server.create(b),
-      update: (id, b) => server.update(id, b),
+      update: (id, b, basedOn) => server.update(id, b, basedOn),
       onStart: () => undefined,
       onSaved: (body) => shown.push(body),
+      onChangedElsewhere: () => {
+        throw new Error("One window was asked");
+      },
       onError: (e) => {
         throw e;
       },
@@ -138,11 +149,12 @@ describe("createSaveQueue", () => {
         create: async (_body, key) => {
           sent.push(key);
           if (sent.length < 3) throw new Error("the answer is lost");
-          return { id: 1 };
+          return { id: 1, version: "v" };
         },
-        update: async () => undefined,
+        update: (_id, body) => versions(body),
         onStart: () => undefined,
         onSaved: () => undefined,
+        onChangedElsewhere: () => undefined,
         onError: () => undefined,
       }),
     );
@@ -159,13 +171,15 @@ describe("createSaveQueue", () => {
     const queue = createSaveQueue(
       {
         read: () => ({ markup: "x", theme: "t" }),
-        create: async () => ({ id: 1 }),
-        update: async () => {
+        create: async () => ({ id: 1, version: "v" }),
+        update: async (_id, body) => {
           calls += 1;
           if (calls === 1) throw new Error("boom");
+          return versions(body);
         },
         onStart: () => undefined,
         onSaved: () => undefined,
+        onChangedElsewhere: () => undefined,
         onError: (e) => errors.push(e),
       },
       1,
@@ -187,14 +201,16 @@ describe("a save that failed", () => {
     const queue = createSaveQueue(
       {
         read: () => ({ markup: "x", theme: "t" }),
-        create: async () => ({ id: 1 }),
-        update: async () => {
+        create: async () => ({ id: 1, version: "v" }),
+        update: async (_id, body) => {
           sentAt.push(Date.now() / 1000);
           const failure = failures.length > 1 ? failures.shift() : failures[0];
           if (failure) throw failure;
+          return versions(body);
         },
         onStart: () => undefined,
         onSaved: () => undefined,
+        onChangedElsewhere: () => undefined,
         onError: () => undefined,
       },
       1,
@@ -266,5 +282,68 @@ describe("a save that failed", () => {
     await saved;
     await wait(600);
     expect(sentAt).toEqual([0]);
+  });
+});
+
+describe("one window whose requests and answers get lost", () => {
+  function chance(seed: number) {
+    let state = seed;
+    return (outOf: number) => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state % outOf;
+    };
+  }
+
+  async function writeAlone(seed: number) {
+    const roll = chance(seed);
+    const db = new Map<string, SaveBody>();
+    const stored = (): StoredPost => ({ id: 1, ...db.get("post")!, version: versionOf(db.get("post")!) });
+    const asked: StoredPost[] = [];
+    let refusals = 0;
+    let line = "good";
+    let text: SaveBody = { markup: "0", theme: "t" };
+
+    async function answer(body: SaveBody, basedOn: string | null | undefined): Promise<StoredPost> {
+      if (line === "lost on the way") throw new TypeError("Failed to fetch");
+      if (line === "refused") throw new ApiError(401, "unauthorized");
+      if (db.has("post") && basedOn !== stored().version) {
+        refusals += 1;
+        if (line === "good") throw new ApiError(409, "changed", { post: stored() });
+      } else {
+        db.set("post", body.theme === "" ? { ...body, theme: "default" } : body);
+      }
+      if (line === "answer lost") throw new TypeError("Failed to fetch");
+      return stored();
+    }
+
+    const queue = createSaveQueue({
+      read: () => text,
+      create: (body) => answer(body, null),
+      update: (_id, body, basedOn) => answer(body, basedOn),
+      onStart: () => undefined,
+      onSaved: () => undefined,
+      onChangedElsewhere: (post) => asked.push(post),
+      onError: () => undefined,
+    });
+    for (let step = 1; step <= 40; step++) {
+      line = ["good", "lost on the way", "answer lost", "answer lost", "refused"][roll(5)]!;
+      if (roll(3) > 0) text = { markup: String(roll(6)), theme: ["", "t", "u"][roll(3)]! };
+      await queue.save();
+    }
+    line = "good";
+    await queue.save();
+    queue.close();
+    return { asked, refusals, text, stored: db.get("post")! };
+  }
+
+  it("is never asked, and its last text is stored", async () => {
+    let refusals = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const alone = await writeAlone(seed);
+      expect(alone.asked, `seed ${seed}`).toEqual([]);
+      expect(alone.stored.markup, `seed ${seed}`).toBe(alone.text.markup);
+      refusals += alone.refusals;
+    }
+    expect(refusals).toBeGreaterThan(100);
   });
 });

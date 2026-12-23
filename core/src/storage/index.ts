@@ -28,6 +28,7 @@ export {
   deletePost,
   updatePostPayload,
   markRendered,
+  PostChangedError,
 } from "./posts.js";
 export type { PostInput, PostFilter } from "./posts.js";
 

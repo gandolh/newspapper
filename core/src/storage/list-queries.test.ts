@@ -75,9 +75,9 @@ describe("post lists", () => {
     expect(result[0]!.markup).toContain("<Slide />");
   });
 
-  it("summaries match the full posts field for field, minus markup", () => {
+  it("summaries match the full posts field for field, minus markup and version", () => {
     seed(5);
-    const full = queryPosts(db).map(({ markup: _markup, ...rest }) => rest);
+    const full = queryPosts(db).map(({ markup: _markup, version: _version, ...rest }) => rest);
     expect(queryPostSummaries(db)).toEqual(full);
   });
 

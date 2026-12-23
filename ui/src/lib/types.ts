@@ -66,6 +66,7 @@ export interface Post {
   title: string;
   description: string;
   markup: string;
+  version: string;
   theme: string;
   status: PostStatus;
   keywords: string[];
@@ -145,7 +146,7 @@ export interface Settings {
   defaultTheme: string;
 }
 
-export type PostSummary = Omit<Post, "markup">;
+export type PostSummary = Omit<Post, "markup" | "version">;
 
 export type ArticleSummary = Omit<Article, "body"> & { excerpt: string };
 

@@ -18,6 +18,8 @@ on the real code.
 | `Saving.tla` | `AFailedSaveIsSaid`: after a failed save the editor says so until the text is saved | You leave, and the text is gone |
 | `Saving.tla` | `AFailedSaveIsTriedAgain`: a failed save is planned again with nobody typing | The text stays in one tab for hours |
 | `Saving.tla` | `ALeftTextIsStored`: an editor that was left has its text stored, unless someone chose to leave without saving | The last words you typed are gone |
+| `Saving.tla` | `ANewerTextIsReplacedOnlyWhenAsked`: a tab replaces another tab's text only when someone there knew it | You change a post on the phone, and the laptop's old text is saved over it |
+| `Saving.tla` | `NobodyIsAskedAboutTheirOwnText`: the line never asks a tab about a text of its own | One tab says that the post was changed somewhere else, and nobody else was there |
 
 ## What it found
 
@@ -35,7 +37,8 @@ tense is fixed.
   editor, and the bar says "Signed out, not saved" with a link to sign in in a new tab.
 - **`APostExistsOnce`.** The first save was stored and its answer was lost, so the next save made a second post
   (`Saving.without-key.cfg`). Fixed by [task 44](../../../corpus/briefs/done/44-a-post-that-was-written-once-exists-once.md):
-  the page names the post, and a repeat stores its text in the post that is there. A server that knew the repeat but
+  the page names the post, and a repeat stores its text in the post that is there. Since task 60 the editor's repeat is
+  refused with that post, and a PUT stores the text. A server that knew the repeat but
   didn't store its text would have made the editor say "Saved" for a text nobody has (`Saving.key-finds.cfg`).
 - **`AFailedSaveIsTriedAgain`.** After a failed save nothing happened until the next edit (`Saving.no-retry.cfg`).
   Fixed by [task 45](../../../corpus/briefs/done/45-a-failed-save-is-tried-again.md): the queue tries again, after task 44,
@@ -53,13 +56,22 @@ tense is fixed.
   again and they are all written. Letting one publish run at a time left the second path open
   (`Publishing.one-at-a-time.cfg`).
 
+- **`ANewerTextIsReplacedOnlyWhenAsked`.** Two tabs opened one post, and the last save won (`Saving.last-save-wins.cfg`).
+  Fixed by [task 60](../../../corpus/briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md): a save says which version it
+  began from, and on another one the server stores nothing and the editor asks. The rule came first, and it found a second
+  way: a first save whose answer was lost was sent again and replaced what another tab had written since
+  (`Saving.first-save-twice.cfg`), so a first save says that it began from nothing.
+
+`NobodyIsAskedAboutTheirOwnText` came with that fix: a refused page looks for the server's text among those it sent
+without hearing back, or it asks a tab about itself (`Saving.asks-about-its-own.cfg`).
+
 `ThePublishedSlidesExist` came with the removal of older renders
 ([task 59](../../../corpus/briefs/done/59-a-new-render-removes-the-older-ones.md)), before its code. Two simpler removals
 break it. When a render that a publish is using may go, the post is published with nothing on the disk
 (`Publishing.goes-in-use.cfg`). When the newest render with `optimized = 1` is taken for the published one, a later
 publish that was refused has the published slides removed (`Publishing.newest-smaller.cfg`).
 
-`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all seven fixes and the removal. Each fix was also checked alone.
+`Saving.fixed.cfg` and `Publishing.fixed.cfg` hold with all eight fixes and the removal. Each fix was also checked alone.
 
 ## Run it
 
@@ -69,8 +81,8 @@ npx vitest run replay
 ```
 
 The first needs Java 11 or later and takes under a minute. The second runs `core/src/publish/publish.replay.test.ts`,
-`api/src/features/renders/render.replay.test.ts` and `ui/src/components/editor/saveQueue.replay.test.ts`. In each, a
-plain test does the steps and a second one names the rule. A new finding's rule starts as `it.fails`, which turns red
+`api/src/features/renders/render.replay.test.ts`, `ui/src/components/editor/saveQueue.replay.test.ts` and, with two
+editors on one server, `ui/src/components/editor/newerText.replay.test.ts`. In each, a plain test does the steps and a second one names the rule. A new finding's rule starts as `it.fails`, which turns red
 when the bug is gone.
 Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving.test.tsx`.
 
@@ -105,8 +117,11 @@ Leaving the editor is replayed in `ui/src/components/editor/EditorIsland.leaving
   than their renders. The next render then keeps the newer one, which was made smaller too, and removes the one that was
   published last.
 - The removal is one step, as in the code: `removeOldRenders` has no `await`. A folder that can't be removed is left out.
-- **Two tabs on one post are in the model, and "the last save wins" is not a rule here.** An older tab can replace what
-  a newer one saved, and neither says so.
+- **A version is a text, not a moment.** Tab B's save was stored and its answer was lost; tab A was asked, and "Keep mine"
+  put back the text that B had begun from. B's next try then finds the version it knows and is stored, and A is asked at
+  its next save. No text is replaced that the tab hadn't shown, so the rule holds.
+- "Load the newer text" shows the post as the refusal had it. If it changed again since, the next save is refused and the
+  line asks again.
 - A request whose answer is lost has reached the server before the page hears of the failure, or never does. A request
   that arrives after the next one is left out.
 - Left out: a tab that closes, where the browser asks and nothing waits for the save; deleting a post that is open or

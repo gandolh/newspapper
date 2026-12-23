@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { LINE, postsServer, watchForTheLine } from "./test-support/postsServer";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,7 +24,7 @@ const json = (status: number, body: unknown) =>
 type Mood = "answers" | "is down" | "is slow";
 
 function fakeServer(stored: string[]) {
-  const posts = new Map(stored.map((markup, i) => [i + 1, markup]));
+  const { posts, respond } = postsServer(stored);
   const held: (() => void)[] = [];
   const server = {
     posts,
@@ -33,11 +34,8 @@ function fakeServer(stored: string[]) {
     answerHeld: () => held.splice(0).forEach((answer) => answer()),
   };
 
-  function save(path: string, method: string, markup: string): Response {
-    if (!server.session) return json(401, { error: "unauthorized" });
-    const id = method === "PUT" ? Number(path.split("/").at(-1)) : Math.max(0, ...posts.keys()) + 1;
-    posts.set(id, markup);
-    return json(method === "PUT" ? 200 : 201, { id, markup, theme: "t" });
+  function save(path: string, method: string, body: string): Response {
+    return server.session ? respond(path, method, body) : json(401, { error: "unauthorized" });
   }
 
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
@@ -60,13 +58,11 @@ function fakeServer(stored: string[]) {
       return json(204, null);
     }
     if (path === "/api/settings") return json(200, { defaultTheme: "t" });
-    if (path.startsWith("/api/posts") && method === "GET")
-      return json(200, { id: 1, markup: posts.get(1), theme: "t" });
+    if (path.startsWith("/api/posts") && method === "GET") return respond(path, method, "");
     if (path.startsWith("/api/posts")) {
       server.saves += 1;
-      const { markup } = JSON.parse(body) as { markup: string };
       if (server.mood === "is slow") await new Promise<void>((resolve) => held.push(resolve));
-      return save(path, method, markup);
+      return save(path, method, body);
     }
     return json(200, []);
   });
@@ -77,12 +73,16 @@ let root: Root;
 let container: HTMLDivElement;
 let leftFor: string[];
 let visibility: DocumentVisibilityState;
+let line: ReturnType<typeof watchForTheLine>;
+let twoWindows: boolean;
 
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
   leftFor = [];
   visibility = "visible";
+  line = watchForTheLine();
+  twoWindows = false;
   vi.spyOn(window.location, "assign").mockImplementation((url) => void leftFor.push(String(url)));
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
 });
@@ -93,6 +93,8 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  line.stop();
+  expect(line.seen).toBe(twoWindows);
 });
 
 const wait = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
@@ -444,6 +446,64 @@ describe("the browser's Back", () => {
     await goBack();
     await press("Leave without saving");
     await wait(50);
+    expect(onPosts()).toBe(true);
+  });
+});
+
+describe("while the line asks about a newer text", () => {
+  async function beAsked() {
+    twoWindows = true;
+    const server = await editPostOne();
+    server.posts.set(1, wzd("from the other window"));
+    await type(wzd("two"));
+    await wait(1_000);
+    expect(container.textContent).toContain(LINE);
+    return server;
+  }
+
+  it("a link asks at once, as after a failed save, and Stay leaves the line and the text", async () => {
+    await beAsked();
+    await followLink("Posts");
+    expect(question()!.textContent).toContain("Your last changes aren't saved");
+    await press("Stay");
+    await wait(60_000);
+    expect(onPosts()).toBe(false);
+    expect(question()).toBeNull();
+    expect(container.textContent).toContain(LINE);
+    expect(source().value).toBe(wzd("two"));
+  });
+
+  it("Leave without saving opens the page, and the other window's text stays", async () => {
+    const server = await beAsked();
+    await followLink("Posts");
+    await press("Leave without saving");
+    expect(onPosts()).toBe(true);
+    expect(server.posts.get(1)).toBe(wzd("from the other window"));
+  });
+
+  it("a link asks when the refusal comes while it waits for the save", async () => {
+    twoWindows = true;
+    const server = await editPostOne();
+    server.posts.set(1, wzd("from the other window"));
+    await type(wzd("two"));
+    await followLink("Posts");
+    expect(question()!.textContent).toContain("Your last changes aren't saved");
+    expect(server.posts.get(1)).toBe(wzd("from the other window"));
+  });
+
+  it("a hidden page sends nothing, and the browser asks before the tab closes or loads again", async () => {
+    const server = await beAsked();
+    const sent = server.saves;
+    await hidePage();
+    expect(server.saves).toBe(sent);
+    expect(await closeTab()).toBe("the browser asks");
+  });
+
+  it("nothing asks once the newer text is loaded", async () => {
+    await beAsked();
+    await press("Load the newer text");
+    expect(await closeTab()).toBe("it closes");
+    await followLink("Posts");
     expect(onPosts()).toBe(true);
   });
 });

@@ -78,3 +78,30 @@ Settled, whatever the drawing says.
 - Publishing or unpublishing in the first window makes the second one ask nothing.
 - One window alone never shows the line, in the whole existing test suite.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-24)
+
+Built in the commit that ends in `(brief 60)`.
+
+- **The model first.** `Saving.tla` has the version, the refusal, the two answers and Undo. The rule
+  `ANewerTextIsReplacedOnlyWhenAsked` breaks on the code of before (`Saving.last-save-wins.cfg`), and
+  `NobodyIsAskedAboutTheirOwnText` breaks when a refused page asks at once (`Saving.asks-about-its-own.cfg`).
+- **The model found a case the task didn't name.** A new post is stored, its answer is lost, another window opens the post
+  and writes in it, and the first window's repeat replaces that (`Saving.first-save-twice.cfg`). So the editor's first save
+  says `basedOn: null`, and its repeat gets the 409 with the post.
+- **A lost answer costs one request more:** the repeat is refused, the page finds its own text and saves again. The replay
+  of a first save whose answer is lost counts three saves now, where it counted two.
+- **"Undo" brings back the text and the question.** The task said "brings yours back". Putting only the text back would
+  save it over the newer one a second later, unasked.
+- **What "Load the newer text" shows is the post as the refusal had it.** If it changed again since, the next save is
+  refused and the line asks again.
+- **One order of steps is left as it is.** A's "Keep mine" puts back the text that B had begun from, while B still tries
+  to send a save whose answer was lost: B's try is stored, and A is asked at its next save. The version is the text, not
+  the moment, and no text is replaced that the window hadn't shown.
+- **Behind the full-screen layout editor the line can't be seen.** Nothing is sent meanwhile, and the line is there when
+  that view closes.
+- **Tried in two real windows** on a throwaway server with invented posts, 27 checks: the line and the stored text, both
+  answers, Undo, a third change, a refusal in the middle of typing, a lost answer, Publish and Unpublish, a reload, and
+  leaving. The line has the drawing's sizes, 58 px at 1280 and 106 px at 390, also in dark.
+- `core/src/types.ts`, `core/src/storage/index.ts` and `ui/src/lib/api.ts` changed too: the post's `version`, the export
+  of the refusal, and the body of an answer that failed. `docs/user-flows.md` has the question in two lines.

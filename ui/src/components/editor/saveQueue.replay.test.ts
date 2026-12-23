@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { EditorIsland } from "./EditorIsland";
+import { postsServer, watchForTheLine } from "./test-support/postsServer";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -17,19 +18,8 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 function fakeServer(stored: string[]) {
-  const posts = new Map(stored.map((markup, i) => [i + 1, markup]));
-  const named = new Map<string, number>();
+  const { posts, respond } = postsServer(stored);
   const server = { posts, answer: "arrives" as Answer, saves: 0 };
-
-  function save(path: string, method: string, body: { markup: string; key?: string }): Response {
-    const id =
-      method === "PUT"
-        ? Number(path.split("/").at(-1))
-        : (named.get(body.key ?? "") ?? Math.max(0, ...posts.keys()) + 1);
-    if (body.key) named.set(body.key, id);
-    posts.set(id, body.markup);
-    return json(method === "PUT" ? 200 : 201, { id, markup: body.markup, theme: "t" });
-  }
 
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
     const path = new URL(input, "http://localhost").pathname;
@@ -37,12 +27,12 @@ function fakeServer(stored: string[]) {
     if (method === "GET") {
       if (path === "/api/settings") return json(200, { defaultTheme: "t" });
       if (path === "/api/themes") return json(200, []);
-      return json(200, { id: 1, markup: posts.get(1), theme: "t" });
+      return respond(path, method, "");
     }
     server.saves += 1;
     if (server.answer === "session has ended") return json(401, { error: "unauthorized" });
     if (server.answer === "server is down") throw new TypeError("Failed to fetch");
-    const response = save(path, method, JSON.parse(String(init.body)) as { markup: string; key?: string });
+    const response = respond(path, method, String(init.body));
     if (server.answer === "is lost") throw new TypeError("Failed to fetch");
     return response;
   });
@@ -52,10 +42,12 @@ function fakeServer(stored: string[]) {
 let root: Root;
 let container: HTMLDivElement;
 let leftFor: string[];
+let line: ReturnType<typeof watchForTheLine>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   leftFor = [];
+  line = watchForTheLine();
   vi.spyOn(window.location, "assign").mockImplementation((url) => void leftFor.push(String(url)));
 });
 
@@ -66,6 +58,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
+  line.stop();
+  expect(line.seen).toBe(false);
 });
 
 const wait = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
@@ -93,7 +87,7 @@ async function type(markup: string): Promise<void> {
 describe("the answer to the first save of a post is lost", () => {
   let posts: string[] = [];
 
-  it("the bar says that the save failed, and the next edit saves again", async () => {
+  it("the bar says that the save failed, and the next edit is refused once and then stored in the same post", async () => {
     const server = fakeServer([]);
     await openEditor("/");
     server.answer = "is lost";
@@ -105,7 +99,7 @@ describe("the answer to the first save of a post is lost", () => {
     server.answer = "arrives";
     await type(wzd("two"));
     await wait(AUTOSAVE_MS);
-    expect(server.saves).toBe(2);
+    expect(server.saves).toBe(3);
     expect(container.textContent).toContain("Saved");
     posts = [...server.posts.values()];
   });

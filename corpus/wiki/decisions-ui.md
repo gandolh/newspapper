@@ -1,6 +1,6 @@
 ---
-summary: The UI's styling calls - Tailwind 4 over Base UI (what was rejected, the closed theme, no Preflight, the root size on body, breakpoints, feed HTML as one named block) and the Light / Dark / System switch (kept on the device, light on a first visit, the slide canvas never follows), drag in the full-screen layout editor, and how leaving the editor saves first.
-updated: 2026-12-22
+summary: The UI's styling calls - Tailwind 4 over Base UI (what was rejected, the closed theme, no Preflight, the root size on body, breakpoints, feed HTML as one named block) and the Light / Dark / System switch (kept on the device, light on a first visit, the slide canvas never follows), drag in the full-screen layout editor, how leaving the editor saves first, and how an old window asks before it replaces a newer text.
+updated: 2026-12-24
 ---
 
 # Decisions - UI styling
@@ -106,3 +106,21 @@ every way out to it.
 
 Rejected: a copy of the text in the browser's storage ([task 45](../briefs/done/45-a-failed-save-is-tried-again.md) has
 the reason), and a guard on every page, because only the editor holds text that isn't stored.
+
+## An old window asks before it replaces a newer text
+_2026-12-24_ (brief 60), drawn first and approved on 2026-12-23: `design/60-an-old-tab-does-not-replace-a-newer-text/`.
+When the post was changed in another window, saving stops and a line under the bar says "This post was changed somewhere
+else.", with "Load the newer text" (filled, because it can be undone) and "Keep mine". The status says "Not saved, waiting
+for you". Typing goes on, and no try is planned until someone chooses.
+
+- **The version is the hash of the theme and the text,** which a render already used. `updatedAt` would ask for nothing:
+  Publish changes it and not the text. Nothing was added to the database.
+- **A lost answer isn't somebody else.** The queue keeps the texts it sent without hearing back. When the server's text is
+  one of them, it takes the version and saves again, one request more, and nobody is asked.
+- **A first save says it began from nothing.** Without that, a new post whose first answer was lost replaced what another
+  window had written in it since. The checked model found it.
+- **"Undo" brings back the question too.** It stands in the toast after "Load the newer text", for 8 seconds, and ends with
+  the next change of the text or the theme. Putting only the text back would save it over the newer one a second later,
+  and that is what "Keep mine" is for. Loading also ends an older "Undo" of a delete, whose text is the old window's.
+- **Leaving while it asks** opens the dialog of a failed save at once. A tab that closes or loads again has only the
+  browser's own question.

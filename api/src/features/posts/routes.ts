@@ -5,10 +5,12 @@ import {
   listKeywords,
   listThemes,
   parse,
+  PostChangedError,
   queryPostSummaries,
   removePost,
   setPostStatus,
   updatePost,
+  type Post,
   type PostInput,
 } from "@newspapper/core";
 import { db } from "../../lib/db.js";
@@ -16,6 +18,7 @@ import { errorSchema } from "../../lib/schemas.js";
 import {
   deletedSchema,
   keywordNamesSchema,
+  postChangedSchema,
   postCreateSchema,
   postInputSchema,
   postParamsSchema,
@@ -43,6 +46,11 @@ function deriveInput(markup: string, theme?: string): PostInput {
 function themeOf(theme: string | null | undefined): string | undefined {
   const trimmed = theme?.trim();
   return trimmed === "" ? undefined : trimmed;
+}
+
+function changedPost(error: unknown): { error: string; post: Post } {
+  if (error instanceof PostChangedError) return { error: error.message, post: error.post };
+  throw error;
 }
 
 function unknownTheme(theme: string | undefined): boolean {
@@ -75,13 +83,19 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
 
   fastify.post(
     "/api/posts",
-    { schema: { body: postCreateSchema, response: { 201: postSchema, 400: errorSchema } } },
+    { schema: { body: postCreateSchema, response: { 201: postSchema, 400: errorSchema, 409: postChangedSchema } } },
     async (req, reply) => {
       const theme = themeOf(req.body.theme);
       if (unknownTheme(theme)) {
         return reply.status(400).send({ error: `Unknown theme: "${theme}"` });
       }
-      const post = createPost(db(), deriveInput(req.body.markup, theme), req.body.key);
+      const { markup, key, basedOn } = req.body;
+      let post: Post;
+      try {
+        post = createPost(db(), deriveInput(markup, theme), key, basedOn);
+      } catch (error) {
+        return reply.status(409).send(changedPost(error));
+      }
       return reply.status(201).send(post);
     },
   );
@@ -103,7 +117,7 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
       schema: {
         params: postParamsSchema,
         body: postInputSchema,
-        response: { 200: postSchema, 400: errorSchema, 404: errorSchema },
+        response: { 200: postSchema, 400: errorSchema, 404: errorSchema, 409: postChangedSchema },
       },
     },
     async (req, reply) => {
@@ -115,7 +129,13 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
       const existing = Number.isInteger(id) ? findPost(db(), id) : undefined;
       if (!existing) return reply.status(404).send({ error: "Post not found" });
 
-      const updated = updatePost(db(), id, deriveInput(req.body.markup, theme ?? existing.theme));
+      const { markup, basedOn } = req.body;
+      let updated: Post | undefined;
+      try {
+        updated = updatePost(db(), id, deriveInput(markup, theme ?? existing.theme), basedOn);
+      } catch (error) {
+        return reply.status(409).send(changedPost(error));
+      }
       if (!updated) return reply.status(404).send({ error: "Post not found" });
       return reply.send(updated);
     },

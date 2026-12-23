@@ -3,7 +3,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getDb, type DB } from "./db.js";
-import { createPost, findPost, queryPosts, updatePost, setPostStatus, removePost, countPosts } from "./posts.js";
+import {
+  createPost,
+  findPost,
+  queryPosts,
+  updatePost,
+  setPostStatus,
+  removePost,
+  countPosts,
+  PostChangedError,
+} from "./posts.js";
 import { recordRender } from "./renders.js";
 
 let tmpDir: string;
@@ -123,6 +132,47 @@ describe("posts repository", () => {
   it("updatePost returns undefined for an unknown id and writes nothing", () => {
     expect(updatePost(db, 9999, makeInput())).toBeUndefined();
     expect(countPosts(db)).toBe(0);
+  });
+
+  it("a post's version changes with its text and its theme, and with nothing else", () => {
+    const { id, version } = createPost(db, makeInput());
+    expect(version).not.toBe("");
+    expect(findPost(db, id)!.version).toBe(version);
+    expect(setPostStatus(db, id, "published")!.version).toBe(version);
+    expect(setPostStatus(db, id, "draft")!.version).toBe(version);
+
+    const longer = updatePost(db, id, makeInput({ markup: `${MARKUP}\n` }))!.version;
+    const repainted = updatePost(db, id, makeInput({ theme: "warm-industrial-3" }))!.version;
+    expect(new Set([version, longer, repainted]).size).toBe(3);
+    expect(updatePost(db, id, makeInput())!.version).toBe(version);
+  });
+
+  it("updatePost stores nothing on another version than the one it is based on", () => {
+    const opened = createPost(db, makeInput());
+    const newer = updatePost(db, opened.id, makeInput({ title: "Newer", markup: "<body>newer</body>" }))!;
+
+    let refusal: unknown;
+    try {
+      updatePost(db, opened.id, makeInput({ title: "Older", keywords: ["old"] }), opened.version);
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(PostChangedError);
+    expect((refusal as PostChangedError).post).toEqual(newer);
+    expect(findPost(db, opened.id)).toEqual(newer);
+  });
+
+  it("updatePost stores a text that is based on the version that is there", () => {
+    const opened = createPost(db, makeInput());
+    const next = updatePost(db, opened.id, makeInput({ title: "Next", markup: "<body>next</body>" }), opened.version)!;
+    expect(next.title).toBe("Next");
+    expect(updatePost(db, opened.id, makeInput({ title: "Last" }), next.version)!.title).toBe("Last");
+  });
+
+  it("a repeated key that is based on nothing is refused, and stores nothing", () => {
+    const first = createPost(db, makeInput(), "key-1", null);
+    expect(() => createPost(db, makeInput({ title: "Second" }), "key-1", null)).toThrow(PostChangedError);
+    expect(queryPosts(db)).toEqual([first]);
   });
 
   it("setPostStatus publishes and unpublishes, stamping published_at", () => {
