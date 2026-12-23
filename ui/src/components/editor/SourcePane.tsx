@@ -25,7 +25,7 @@ export interface SourcePaneProps {
 }
 
 const GALLEY_BOX =
-  "absolute inset-0 m-0 border-0 px-card pt-[10px] pb-snug font-galley text-galley leading-[24px] break-normal whitespace-pre [tab-size:2]";
+  "absolute inset-0 m-0 border-0 px-card pt-[10px] pb-snug font-galley text-galley leading-[24px] phone:text-input-phone break-normal whitespace-pre [tab-size:2]";
 
 const KIND_INK: Record<string, string> = {
   text: "text-graphite",

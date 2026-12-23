@@ -1,6 +1,6 @@
 ---
 summary: The Mechanical as the Contact sheet shipped it, §1–§4 — the paste-up board's north star, the colour palette with measured contrast in both themes, the Archivo/Spline type hierarchy (one 12px sentence-case label), and the two shadows. Machine-readable tokens are in this page's frontmatter. §5–§9 continue in design-components.md.
-updated: 2026-11-13
+updated: 2026-12-23
 name: Newspapper
 description: A paste-up board for setting a news carousel — the workstation, not the slides it renders.
 colors:
@@ -254,6 +254,7 @@ the desk it sits on.
 - **Body** (500, 14px, 1.43): running interface text, buttons (700), field values. Cap prose at 65–75ch.
 - **Hint** (500, 13px, 1.385): the palette hint, the inspector note, small buttons, rail counts.
 - **Label** (600, 12px, 1.333, sentence case): every field label, state word and caption. It replaces the 9px mono Field and Mark capitals (reopened 2026-11-13).
+- **A field on a phone** (below 860px, 16px, the galley included): `--text-input-phone`, so an iPhone does not zoom the page on focus.
 - **Galley** (400, 13px mono, 1.846 = 24px): the `.wzd` source. The generous line height is not decoration: lint marks and wax highlights need room to sit on a line without touching its neighbours. Mono stays only here and on the measured marks (`1080 × 1080`, `1 : 4`, `post.wzd`).
 
 State is an icon beside a word, not a dash: a check for Compiles, a disk for Saved, an alert in `grease` for an error, a pencil for Draft, a dashed box for Not rendered.

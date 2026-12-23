@@ -46,3 +46,15 @@ All settled. None is open.
 - At 390 px wide every field computes to 16 px, and at 1280 px to 14 px. No field gets taller than its box.
 - In the markup editor the colours lie under their letters in both sizes, on the first and on the hundredth line.
 - `npm run check` exits 0. Deploy step: the UI, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written. The token is used by `fieldLooks` (inputs and text areas), the markup editor and the `Select`
+trigger, which is outside the files listed and looks like a field beside them. `lib/cn.ts` learned the new size's
+name, or tailwind-merge would have read it as a text colour. The other controls that don't use `fieldLooks` hold no
+typed text (the two file inputs) or are already larger than 16px (the title in the document bar). The text edited in
+place on a slide keeps the preview's font.
+
+Checked with a stubbed API at 390x844 and 1280x800: 16px against 14px on every field, the markup editor 16px against
+its usual 13px, no field taller than its box, and the colours under their letters at the top, near line 100 and far
+along a long line. Not tried in Safari on an iPhone.

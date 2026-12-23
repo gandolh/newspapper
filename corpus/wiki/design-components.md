@@ -1,6 +1,6 @@
 ---
 summary: The Mechanical as the Contact sheet shipped it, §5–§9 — the component vocabulary (board, the paper band with its tray and bottom bar, the galley and its wax ink, the stage, the full-screen editor view with the palette and the drop zones, the inspector sheet, marks, the post cards and the Reader), the two authored animations, browser surfaces (text selections in non-photo blue since 2026-11-06), the do/don't list, and what the shipped chrome does not yet carry. §1–§4 and the tokens are in design.md.
-updated: 2026-12-03
+updated: 2026-12-23
 ---
 
 # Design System: Newspapper — components, motion, rules
@@ -50,7 +50,7 @@ From 1100px the galley (400px; 560px from 1400), the stage and the right column 
 Since 2026-12-03 (brief 22) the palette lives in the editor view and the column holds the inspector alone. The **inspector** is a sheet, `rgba(251,249,241,.9)` with a 1px `tissue-edge` and the hinged shadow, headed by `Selection` alone: the selected node's name at Head size, its path, the prop fields and the grease-pencil notes. Since 2026-12-02 (brief 20) the post's head fields left the inspector: the title is renamed in place in the doc bar (a click turns it into a field, Enter or leaving commits, Esc and an empty title put the old one back; a dashed outline and a pencil show on hover and focus), and a Post details button opens a Base UI popover with Description, Keywords, Date, Caption and Hashtags. Since 2026-12-02 (brief 18) the board's helper sentences are gone: the palette has no hint, and an empty selection shows only the icon and `Nothing selected`. A scale prop's chip row carries no hint (`Inherited` for an inherited `align` only), and an empty image `src` shows the placeholder `No image chosen`. Selecting a node still hinges the sheet down (a rotation about its top edge); the Floor's reduced-motion path is the end state.
 
 ### Fields (constrained props)
-A field is paper with a 1px `field-edge` ring, Archivo 500 at 14px, 38px tall (48 on a phone), with its 12px label above. A **scale chip row** has equal chips with the same ring, 13px bold, 6px gutters; the active chip inverts to solid graphite on board. A masking value (`Hold out`) has no scale that uses it, so there is no chip for it. There is **no raw CSS field** and no "advanced" section; adding one is a regression.
+A field is paper with a 1px `field-edge` ring, Archivo 500 at 14px, 38px tall (48 on a phone, with 16px text there), with its 12px label above. A **scale chip row** has equal chips with the same ring, 13px bold, 6px gutters; the active chip inverts to solid graphite on board. A masking value (`Hold out`) has no scale that uses it, so there is no chip for it. There is **no raw CSS field** and no "advanced" section; adding one is a regression.
 
 ### Marks (the state system)
 State is carried by mark, never by a coloured badge:

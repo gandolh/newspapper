@@ -45,7 +45,7 @@ export function Select({
 }: SelectProps) {
   const selectId = id ?? label?.toLowerCase().replace(/\s+/g, "-");
   const triggerCls = cn(
-    "flex h-[38px] w-full cursor-pointer items-center justify-between gap-hair border border-field-edge bg-paper pr-[10px] pl-[12px] text-left font-chrome text-body leading-body font-semibold text-graphite transition-[border-color] duration-[120ms] ease-[ease] phone:h-(--target)",
+    "flex h-[38px] w-full cursor-pointer items-center justify-between gap-hair border border-field-edge bg-paper pr-[10px] pl-[12px] text-left font-chrome text-body leading-body font-semibold text-graphite transition-[border-color] duration-[120ms] ease-[ease] phone:h-(--target) phone:text-input-phone",
     "hover:border-graphite data-disabled:cursor-not-allowed data-disabled:bg-board data-disabled:text-graphite-soft data-popup-open:border-process-blue",
     error && FIELD_ERROR_BORDER,
     className,

@@ -2166,7 +2166,7 @@ before it became a brief. Nothing was built.
   showed as it is, and the keyword filter missed it.
 - [Task 40](briefs/done/40-a-failed-load-keeps-the-list-you-see.md), A failed load keeps the list you see: posts
   looked unrendered, and lists looked empty, when the server didn't answer.
-- [Task 41](briefs/todo/41-a-field-does-not-zoom-the-page-on-an-iphone.md), A field does not zoom the page on an
+- [Task 41](briefs/done/41-a-field-does-not-zoom-the-page-on-an-iphone.md), A field does not zoom the page on an
   iPhone: fields were 14 px, and Safari zooms in below 16.
 
 ## [2026-12-22] done | Dependencies: Vite, parse5 and semver moved past their faults
@@ -2234,3 +2234,5 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 ## [2026-12-22] done | brief 47: a publish encodes every slide before it writes any, so a second or half-done publish does not soften a slide again
 
 ## [2026-12-23] done | brief 40: a failed load of the posts, renders, sources or library keeps what is shown and says why in the corner; a failed first load offers "Try again". A toast no longer changes `addToast`, so a failed load stops reloading itself
+
+## [2026-12-23] done | brief 41: below 860px every field, the markup editor included, is 16px (`--text-input-phone`), so an iPhone does not zoom the page

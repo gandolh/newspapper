@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge<"wdth">({
   extend: {
     theme: {
-      text: ["board-title", "head", "section", "brand", "body", "hint", "label", "galley"],
+      text: ["board-title", "head", "section", "brand", "body", "hint", "label", "galley", "input-phone"],
       leading: ["board-title", "head", "section", "body", "hint", "label", "galley"],
       tracking: ["board-title", "brand", "label"],
       shadow: ["waxed", "lifted", "hinged"],
