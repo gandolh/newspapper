@@ -81,7 +81,14 @@ block is too small to aim a side drop at, and the palette card crowded the busie
 `ui/src/components/layout-editor/`, held behind its `index.ts` by two dependency-cruiser rules, so it can leave the app
 as a package later. Rejected: a palette and drag on both screens (two places to keep in step), and props in the view
 (the inspector already edits them). The palette's own rulings above (collapsed groups of working words, the open state
-remembered) moved with it unchanged. The owner may overrule the controller's calls: no undo, props in the inspector.
+remembered) moved with it unchanged. The owner may overrule the controller's call: props in the inspector. The other one, no undo, is settled below.
+
+## A delete offers Undo
+_2026-12-23_ (brief 58), the owner's answer. The toast says "Slide deleted" or "Block deleted", with Undo, for 8
+seconds. Undo puts back the whole text from right before the delete and selects what came back. The offer ends with the
+next change of the text, because the old text would take that change away. Ctrl+Z stays with the source pane. A toast may carry
+one button (`addToast`'s fourth argument, Base UI's `Toast.Action`), reached with F6 and Tab, also over a full-screen
+dialog.
 
 ## Leaving the editor saves first
 _2026-12-22_ (brief 38). A link, the browser's Back and "Sign out" wait for the save queue and go on once the text is

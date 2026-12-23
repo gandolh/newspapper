@@ -48,6 +48,7 @@ async function mount(over: Partial<LayoutEditorProps> = {}) {
     theme: THEME,
     uploadBaseUrl: "/uploads",
     onChange: vi.fn(),
+    onRemove: vi.fn(),
     onSlideChange: vi.fn(),
     requestImage: vi.fn(() => Promise.resolve(null)),
     onClose: vi.fn(),
@@ -109,19 +110,16 @@ describe("LayoutEditor", () => {
     expect(toolbar).not.toBeNull();
 
     await click(Array.from(toolbar!.querySelectorAll("button")).find((b) => b.textContent?.includes("Delete"))!);
-    const [removed, selection] = vi.mocked(props.onChange).mock.calls[0]!;
-    expect(removed).not.toContain("Second");
-    expect(removed).toContain("Body two");
-    expect(selection).toBeNull();
-
     await press(dialog()!.querySelector('[aria-label="Slide canvas"]')!, "Delete");
-    expect(vi.mocked(props.onChange).mock.calls[1]![0]).toBe(removed);
+    expect(vi.mocked(props.onRemove).mock.calls).toEqual([[SECOND_HEADING], [SECOND_HEADING]]);
+    expect(props.onChange).not.toHaveBeenCalled();
   });
 
   it("keeps the slide itself: no toolbar and no delete when the slide is selected", async () => {
     const { props } = await mount({ selection: PATHS[1] });
     expect(document.querySelector('[aria-label="Selected block"]')).toBeNull();
     await press(dialog()!.querySelector('[aria-label="Slide canvas"]')!, "Delete");
+    expect(props.onRemove).not.toHaveBeenCalled();
     expect(props.onChange).not.toHaveBeenCalled();
   });
 

@@ -70,3 +70,13 @@ All settled. None is open.
 - A picture of the toast at 390 px and at 1280 px, and in the layout view.
 - The tests that are in `ToastAndTabs.chromium.test.ts` and `EditorIsland.leaving.test.tsx` today pass unchanged.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit ending (brief 58).
+
+- Walked in Chromium on a throwaway server with invented posts: delete and Undo from the slide menu (after a reload the
+  slide is still there), the inspector and the layout view's Delete key; the button is two Tabs after F6, and focus on
+  it holds the toast past 8 seconds. Pictures at 390 and 1280 px and in the layout view.
+- A screen reader was not run. The accessibility tree has a polite region "Notifications" holding a dialog
+  "Slide deleted" with a button "Undo".

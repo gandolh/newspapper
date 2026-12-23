@@ -2257,7 +2257,7 @@ again in the code, and the search's speed was measured. Nothing was built.
   and Posts has a chip for every keyword.
 - [Task 57](briefs/done/57-a-note-already-in-the-library-stays.md), A note already in the library stays: an item
   saved elsewhere meanwhile opens as "Edit note", and a typed note goes under the stored one.
-- [Task 58](briefs/todo/58-deleting-in-the-editor-offers-undo.md), Deleting in the editor offers Undo: a toast with
+- [Task 58](briefs/done/58-deleting-in-the-editor-offers-undo.md), Deleting in the editor offers Undo: a toast with
   "Undo" for 8 seconds after a slide or a block is deleted.
 - [Task 59](briefs/todo/59-a-new-render-removes-the-older-ones.md), A new render removes the older ones: the newest,
   the published one and one in use stay.
@@ -2298,3 +2298,7 @@ each refresh that got entries sets it, and the purge deletes only items their fe
 ## [2026-12-23] done | A note already in the library stays (brief 57)
 
 [Brief 57](briefs/done/57-a-note-already-in-the-library-stays.md): Save to library asks for the item again first, and a save that answers with another note puts the typed text under it in the form instead of replacing it. See [api-reader.md](wiki/api-reader.md).
+
+## [2026-12-23] done | Deleting in the editor offers Undo (brief 58)
+
+[Brief 58](briefs/done/58-deleting-in-the-editor-offers-undo.md): "Slide deleted" and "Block deleted" toasts carry Undo for 8 seconds, from the slide menu, the inspector and the layout view; the offer ends with the next change of the text. See [decisions-ui.md](wiki/decisions-ui.md).

@@ -5,7 +5,7 @@ import { Button, CropMarks, FullScreenDialog, Icon, Mark } from "../ui";
 import { compileTraced } from "../editor/preview/compileTraced.js";
 import { SLIDE_SIZE, SlideCanvas, type SlideNodes } from "../editor/preview/SlideCanvas.js";
 import type { NodeGestures } from "../editor/preview/TNodeView.js";
-import { duplicateNode, insertComponent, removeNode } from "../editor/edits.js";
+import { duplicateNode, insertComponent } from "../editor/edits.js";
 import {
   elementAtPath,
   elementPathAtOffset,
@@ -36,6 +36,7 @@ export interface LayoutEditorProps {
   theme: Theme | null;
   uploadBaseUrl: string;
   onChange: (source: string, selection: WzdPath | null) => void;
+  onRemove: (path: WzdPath) => void;
   onSlideChange: (index: number) => void;
   requestImage: () => Promise<string | null>;
   onClose: () => void;
@@ -50,6 +51,7 @@ export function LayoutEditor({
   theme,
   uploadBaseUrl,
   onChange,
+  onRemove,
   onSlideChange,
   requestImage,
   onClose,
@@ -248,9 +250,9 @@ export function LayoutEditor({
 
   const removeBlock = useCallback(() => {
     if (!block) return;
-    onChange(removeNode(sourceRef.current, block), null);
+    onRemove(block);
     stage?.focus();
-  }, [block, onChange, stage]);
+  }, [block, onRemove, stage]);
 
   const duplicateBlock = useCallback(() => {
     if (block) onChange(duplicateNode(sourceRef.current, block), block);

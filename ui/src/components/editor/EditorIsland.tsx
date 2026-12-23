@@ -57,6 +57,7 @@ export function previewCompileOptions(): { uploadBaseUrl: string } {
 
 const PREVIEW_DEBOUNCE_MS = 200;
 const AUTOSAVE_DEBOUNCE_MS = 900;
+const UNDO_MS = 8000;
 const PHONE_PX = 860;
 const KEEPALIVE_LIMIT_BYTES = 64 * 1024;
 
@@ -106,7 +107,7 @@ function finishField(): void {
 }
 
 function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslandProps) {
-  const { addToast } = useToast();
+  const { addToast, closeToast } = useToast();
 
   const [source, setSource] = useState(() => initialMarkup ?? starterDocument());
   const [previewSource, setPreviewSource] = useState(source);
@@ -179,13 +180,20 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
     if (document.visibilityState === "hidden") void save();
   }, [save]);
 
+  const offerRef = useRef<string | null>(null);
+  const endOffer = useCallback(() => {
+    if (offerRef.current !== null) closeToast(offerRef.current);
+    offerRef.current = null;
+  }, [closeToast]);
+
   const onSourceChange = useCallback(
     (next: string) => {
+      if (next !== sourceRef.current) endOffer();
       sourceRef.current = next;
       setSource(next);
       markUnsaved();
     },
-    [markUnsaved],
+    [markUnsaved, endOffer],
   );
 
   const write = useCallback(
@@ -197,6 +205,26 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       }
     },
     [onSourceChange],
+  );
+
+  const remove = useCallback(
+    (path: WzdPath) => {
+      const before = sourceRef.current;
+      const next = removeNode(before, path);
+      if (next === before) return;
+      const slide = elementAtPath(parse(before).doc, path)?.type === "Slide";
+      write(next, null);
+      offerRef.current = addToast(slide ? "Slide deleted" : "Block deleted", "info", UNDO_MS, {
+        label: "Undo",
+        onClick: () => {
+          write(before, path);
+          const slides = slidePaths(parse(before).doc);
+          const index = slides.findIndex((s) => isAncestorPath(s, path));
+          setLayoutSlide((open) => (open === null || index < 0 ? open : index));
+        },
+      });
+    },
+    [write, addToast],
   );
 
   const onCursor = useCallback(
@@ -473,7 +501,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
       gestures={gestures}
       onEditSlide={editSlide}
       onAddSlide={addSlide}
-      onRemoveSlide={(path) => write(removeNode(sourceRef.current, path), null)}
+      onRemoveSlide={remove}
       onNudgeSlide={nudge}
     />
   );
@@ -486,7 +514,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         onSelectPath={selectFromView}
         onSetProp={(path, name, value) => write(setProp(sourceRef.current, path, name, value))}
         onSetText={(path, value) => write(setTextContent(sourceRef.current, path, value))}
-        onRemove={(path) => write(removeNode(sourceRef.current, path), null)}
+        onRemove={remove}
         onDuplicate={(path) => write(duplicateNode(sourceRef.current, path))}
         onNudge={nudge}
         onPickImage={(path) => {
@@ -681,6 +709,7 @@ function Editor({ postId: propPostId, initialMarkup, initialTheme }: EditorIslan
         theme={theme}
         uploadBaseUrl={previewCompileOptions().uploadBaseUrl}
         onChange={write}
+        onRemove={remove}
         onSlideChange={setLayoutSlide}
         requestImage={requestImage}
         editOnOpen={layoutEditing}

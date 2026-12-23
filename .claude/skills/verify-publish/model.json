@@ -38,7 +38,7 @@
   "confirmed": {
     "code": {
       "ui/src/components/editor/saveQueue.ts": "2b2b8802c7457a98b8235cfd3a157c2a1a42445c",
-      "ui/src/components/editor/EditorIsland.tsx": "5a62a386fb6374dad63fa19e62603e85af6d771a",
+      "ui/src/components/editor/EditorIsland.tsx": "883a49839775ec712503b2565226b3f37fc2f990",
       "ui/src/components/editor/leaving.ts": "804b89867a54525166a1a0b8bca5fcab68c83176",
       "ui/src/router.tsx": "ed09c63060e38b3c4b9db3f7ea41c1c279284981",
       "ui/src/components/posts/PostsIsland.tsx": "93c2b38c2a41ef1a4b10a832e194487f1058dd7f",
