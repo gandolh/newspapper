@@ -66,6 +66,14 @@ const button = (name: string) =>
   [...container!.querySelectorAll("button")].find((b) => b.textContent.trim() === name) as HTMLButtonElement;
 
 const NOTE = "Edited since the render";
+const render = {
+  id: 9,
+  postId: 3,
+  slideCount: 3,
+  optimized: false,
+  current: true,
+  createdAt: "2026-12-01T10:00:00.000Z",
+};
 
 describe("a card on Posts", () => {
   it("says that the post was edited since its render, and Publish waits for the next render", async () => {
@@ -118,6 +126,7 @@ function serve(state: { posts: boolean; renders: boolean; rows?: unknown[] }): v
     if (url.includes("/api/renders")) {
       return state.renders ? json([{ ...row, files: ["/output/x/slide-01.jpg"], thumb: null }]) : failed("no renders");
     }
+    if (url.includes("/api/keywords")) return json([]);
     return state.posts ? json(state.rows ?? [post]) : failed("the database is busy");
   });
 }
@@ -175,4 +184,37 @@ describe("Posts when a load fails", () => {
     expect(button("Export ZIP").disabled).toBe(true);
     expect(button("Publish").disabled).toBe(true);
   });
+});
+
+describe("the keyword chips", () => {
+  function serve(keywords: () => Response): void {
+    vi.stubGlobal("fetch", async (input: unknown) => {
+      const url = String(input);
+      if (url.includes("/api/keywords")) return keywords();
+      if (url.includes("/api/renders")) return json([{ ...render, files: [], thumb: null }]);
+      if (url.includes("keyword=gone")) return json([]);
+      if (url.includes("/api/posts")) return json([post]);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+  }
+
+  it("has a chip for a keyword no post on the screen has, and keeps the chosen one when its last post is gone", async () => {
+    let names = ["gone", "old"];
+    serve(() => json(names));
+    await openPosts();
+    await until(() => Boolean(button("old")));
+    expect(button("old")).toBeTruthy();
+
+    names = ["old"];
+    await act(async () => button("gone").click());
+    await until(() => container!.textContent.includes("Nothing matches"));
+    expect(button("gone")).toBeTruthy();
+  }, 15_000);
+
+  it("shows the list and says nothing when the keywords don't load", async () => {
+    serve(() => new Response("{}", { status: 500 }));
+    await openPosts();
+    expect(container!.textContent).toContain("Fares go up");
+    expect(document.body.textContent).not.toContain("Couldn't");
+  }, 15_000);
 });

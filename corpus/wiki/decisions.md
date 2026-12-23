@@ -192,3 +192,6 @@ fields). No fuzzy matching, no word-boundary requirement.
 Rejected: fuzzy/edit-distance matching (unpredictable — a person filtering
 today's news wants to know exactly why a result showed up) and AND semantics
 (too narrow for a handful of loosely related keywords).
+
+_2026-12-23_: **marks don't count**. Many people type without them, so both sides are compared with the marks
+taken off (`stiri` and `știri` are one word). The keyword chip on Posts stays a filter by the exact name.

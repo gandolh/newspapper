@@ -55,8 +55,8 @@ no box opens, since a note typed in an empty one would replace the stored note.
 ## Search (SSE)
 
 `POST /api/scrape`: a live search, not a store. It fetches the enabled sources
-and returns items matching any keyword (case-insensitive substring over title
-and body), ranked by total match count. Nothing is written; saving a result is
+and returns items matching any keyword (substring over title and body, capitals
+and marks ignored), ranked by total match count. Nothing is written; saving a result is
 a separate `POST /api/articles`. Its matching rule is locked
 ([decision](./decisions.md#keyword-matching-is-case-insensitive-or-substring-over-title--body)).
 
@@ -90,7 +90,7 @@ one. A summary carries `read`, `saved` and a ≤200-character `excerpt` and
 `category` absent means no category filter; `category=` (present, blank) means
 the uncategorized sources. `q` is the locked keyword rule: comma-separated
 terms, OR'd, each a case-insensitive substring of the title or the text. It is
-case-folded in JS, so `ș` matches `Ș`, and `%` and `_` are plain text. The
+folded in JS, capitals and marks off (`s` matches `Ș`), and `%` and `_` are plain text. The
 order stays chronological; nothing is ranked.
 
 **Mark all read.** `upToId` is the highest id the list had loaded, so an item

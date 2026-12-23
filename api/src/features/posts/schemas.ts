@@ -17,6 +17,8 @@ export const postSchema = z.object({ ...postFields, markup: z.string() });
 
 export const postSummaryListSchema = z.array(z.object(postFields));
 
+export const keywordNamesSchema = z.array(z.string());
+
 export const postQuerySchema = z.object({
   status: queryString,
   keyword: queryString,

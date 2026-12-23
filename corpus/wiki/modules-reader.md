@@ -20,7 +20,7 @@ export async function pingSource(source: SourceConfig): Promise<PingResult>
 
 `searchArticles()` fetches each enabled source (trimmed to `maxPerSource` feed
 items), fetches bodies, and keeps items matching any of `opts.keywords`
-(case-insensitive substring, title + body), ranked by total match count. It
+(substring, title + body, compared through `foldText`), ranked by total match count. It
 **persists nothing**: `SearchResult.articles` are `ScrapedArticle[]`, not DB
 rows; saving one is a separate call to `saveArticle`/`saveArticles`. Undated
 items are dropped here, not in `fetchFeed`, because the Reader keeps them.
@@ -115,7 +115,7 @@ export function recordSourceError(db: DB, id: string, error: string): void
 ```
 
 `storage/text-match.ts` (internal) has the one way to compare text, `containsClause(db, params, columns, name, text)`,
-for the Reader's filter and the searches in `articles.ts` and `posts.ts`. It returns the SQL and registers `np_lower`
+for the Reader's filter and the searches in `articles.ts` and `posts.ts`. It returns the SQL and registers `np_fold` (`util/fold.ts`, which the keyword Search uses too)
 on that connection, so a query can't use the function where it is missing.
 
 In `sources.ts`, `db` is trailing and optional on the original six: a caller

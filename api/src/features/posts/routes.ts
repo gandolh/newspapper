@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import {
   createPost,
   findPost,
+  listKeywords,
   listThemes,
   parse,
   queryPostSummaries,
@@ -14,6 +15,7 @@ import { db } from "../../lib/db.js";
 import { errorSchema } from "../../lib/schemas.js";
 import {
   deletedSchema,
+  keywordNamesSchema,
   postCreateSchema,
   postInputSchema,
   postParamsSchema,
@@ -65,6 +67,11 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
       );
     },
   );
+
+  fastify.get("/api/keywords", { schema: { response: { 200: keywordNamesSchema } } }, async (_req, reply) => {
+    const used = listKeywords(db()).filter((k) => k.postCount > 0);
+    return reply.send(used.map((k) => k.name).sort((a, b) => a.localeCompare(b)));
+  });
 
   fastify.post(
     "/api/posts",

@@ -104,7 +104,7 @@ describe("articles — the saved library", () => {
     expect(found("știrea")).toEqual(["Știrea zilei"]);
     expect(found("ȘTIREA")).toEqual(["Știrea zilei"]);
     expect(found("iași")).toEqual(["Sport"]);
-    expect(found("stirea")).toEqual([]);
+    expect(found("stirea")).toEqual(["Știrea zilei"]);
   });
 
   it("the search treats %, _ and the backslash as plain characters, and stays inside the source", () => {

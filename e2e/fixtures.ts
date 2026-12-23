@@ -192,6 +192,7 @@ export async function stubApi(page: Page, options: StubOptions = {}): Promise<St
     if (path === "/api/themes") return json(route, themes);
     if (path === "/api/settings") return json(route, { defaultTheme: "warm-industrial-1" });
     if (path === "/api/renders") return json(route, []);
+    if (path === "/api/keywords") return json(route, []);
     if (path === "/api/uploads") return json(route, []);
     if (path === "/api/articles") return json(route, []);
 

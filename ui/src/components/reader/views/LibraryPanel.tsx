@@ -117,8 +117,12 @@ export function LibraryPanel() {
         <LoadError title="The library didn't load" reason={list.failure} onRetry={list.retry} />
       ) : articles.length === 0 && !list.end.more ? (
         <EmptyState
-          title="Nothing saved yet"
-          hint="Save an item from the Reader, or a Search result, to start building your library."
+          title={text || sourceFilter ? "Nothing matches" : "Nothing saved yet"}
+          hint={
+            text || sourceFilter
+              ? "Try another word or another source."
+              : "Save an item from the Reader, or a Search result, to start building your library."
+          }
         />
       ) : (
         <div className={CLIPPING.resultList}>

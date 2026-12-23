@@ -41,7 +41,7 @@
       "ui/src/components/editor/EditorIsland.tsx": "5a62a386fb6374dad63fa19e62603e85af6d771a",
       "ui/src/components/editor/leaving.ts": "804b89867a54525166a1a0b8bca5fcab68c83176",
       "ui/src/router.tsx": "ed09c63060e38b3c4b9db3f7ea41c1c279284981",
-      "ui/src/components/posts/PostsIsland.tsx": "c80656a6cdb5b0affea705b5b6385a13e02dfc57",
+      "ui/src/components/posts/PostsIsland.tsx": "93c2b38c2a41ef1a4b10a832e194487f1058dd7f",
       "ui/src/lib/api.ts": "7b40d001b12cc693bb0f08045a35bfc3129efd82",
       "api/src/features/renders/render.ts": "64507ca1051af9f2efdc4caff8db90054aa29ba7",
       "core/src/storage/posts.ts": "3ffbec4525bf48fac6bbfd0e04500c3a91059f94",

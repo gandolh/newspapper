@@ -88,6 +88,7 @@ tells the author their title is missing.
 | PUT | `/api/posts/:id` | `{ markup, theme? }` | `PostRow` · 400 · 404. An omitted theme keeps the post's current one. |
 | PUT | `/api/posts/:id/status` | `{ status: 'draft' }`: Unpublish. Publishing goes through `/publish` | `PostRow` · 400 · 404 |
 | DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away |
+| GET | `/api/keywords` | — | `string[]`: the name of every keyword a post has, sorted with `localeCompare`. Posts makes its chips from it |
 
 **A repeated `key` writes the same post** (since 2026-12-22,
 [brief 44](../briefs/done/44-a-post-that-was-written-once-exists-once.md)): when the answer to a first save is lost, the
@@ -97,10 +98,11 @@ sends no key.
 An unknown `theme` is rejected at save time, not render time — it would
 otherwise reach `loadTheme` and throw two steps later.
 
-**`search` is one phrase**, found anywhere in the title, the description or the markup. Capitals don't matter, marked
-ones included (`știrea` finds `Știrea`; `stirea` doesn't), and `%`, `_` and `\` are plain characters. The library's
-search and the Reader's filter compare text the same way, through `core/src/storage/text-match.ts` (since 2026-12-23,
-[brief 50](../briefs/done/50-the-lists-show-everything-you-kept.md)).
+**`search` is one phrase**, found anywhere in the title, the description or the markup. Capitals and the marks on
+letters don't matter on either side (`stiri` finds `Știri` and `știri` finds `stiri`), and `%`, `_` and `\` are plain
+characters. The library's search, the Reader's filter and the keyword Search compare text the same way, with
+`foldText` (`core/src/util/fold.ts`, since 2026-12-23,
+[brief 56](../briefs/done/56-a-search-finds-letters-with-and-without-marks.md)).
 
 ## Long lists
 

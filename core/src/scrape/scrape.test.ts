@@ -53,6 +53,26 @@ describe("searchArticles", () => {
     expect(result.articles[0]!.title).toBe("Weather today");
   });
 
+  it("finds and counts a word with and without its marks", async () => {
+    const { fetchFeed } = await import("./rss.js");
+    const { fetchBody } = await import("./body.js");
+    vi.mocked(fetchFeed).mockResolvedValue([makeItem("Știri", "https://bbc.co.uk/1")]);
+    vi.mocked(fetchBody).mockResolvedValue("stiri, ŞTIRI");
+
+    for (const keyword of ["stiri", "știri"]) {
+      const result = await searchArticles([sources[0]!], { keywords: [keyword] });
+      expect(result.articles.map((a) => a.matchCount)).toEqual([3]);
+    }
+  });
+
+  it("counts nothing for a keyword that is only a mark", async () => {
+    const { fetchFeed } = await import("./rss.js");
+    vi.mocked(fetchFeed).mockResolvedValue([makeItem("Budget", "https://bbc.co.uk/1")]);
+
+    const result = await searchArticles([sources[0]!], { keywords: ["\u0326"] });
+    expect(result.articles).toEqual([]);
+  });
+
   it("ORs multiple keywords — an article matching any one of them is included", async () => {
     const { fetchFeed } = await import("./rss.js");
     const { fetchBody } = await import("./body.js");

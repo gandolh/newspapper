@@ -2252,7 +2252,7 @@ The samples render the same pixels as before in the three slide themes. Awaits `
 The owner answered the open questions the same day, and the build of task 50 left three notes. Each point was read
 again in the code, and the search's speed was measured. Nothing was built.
 
-- [Task 56](briefs/todo/56-a-search-finds-letters-with-and-without-marks.md), A search finds "știri" when you type
+- [Task 56](briefs/done/56-a-search-finds-letters-with-and-without-marks.md), A search finds "știri" when you type
   "stiri": searches take no notice of the marks on letters, a library search with no result says "Nothing matches",
   and Posts has a chip for every keyword.
 - [Task 57](briefs/todo/57-a-note-already-in-the-library-stays.md), A note already in the library stays: an item
@@ -2290,3 +2290,7 @@ running refresh that didn't list it. See [api-reader.md](wiki/api-reader.md).
 [Brief 55](briefs/done/55-an-old-item-does-not-come-back-unread.md): schema v10 gives `feed_items` a `listed` column,
 each refresh that got entries sets it, and the purge deletes only items their feed no longer lists. See
 [data-reader.md](wiki/data-reader.md).
+
+## [2026-12-23] done | A search finds letters with and without marks (brief 56)
+
+[Brief 56](briefs/done/56-a-search-finds-letters-with-and-without-marks.md): Posts, the library, the Reader's filter and the keyword Search compare through `foldText`, so `stiri` and `știri` are one word. `GET /api/keywords` gives Posts a chip for every keyword, and a search with no result says Nothing matches. See [api.md](wiki/api.md).

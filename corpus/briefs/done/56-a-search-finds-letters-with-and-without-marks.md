@@ -70,3 +70,12 @@ All settled. None is open.
 - With 150 posts and a keyword only on the oldest, its chip is there before "Load more", and choosing it shows the post.
 - An empty library still says "Nothing saved yet".
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written, in the commit ending (brief 56). No schema step.
+
+- Search of 2,000 invented posts of 4 KB with no hit: 48 ms before, 133 ms after (median of 5, on the laptop). A library
+  search of 10,000 articles of 4 KB with no hit: 232 ms before, 601 ms after, within the 1.5 s of the acceptance.
+- `fata` and `față` are one word now: either finds both.
+- Two tests that said `stirea` finds nothing now say it finds the marked title: the brief changes that rule.

@@ -289,3 +289,22 @@ describe("the publish reply", () => {
     }
   });
 });
+
+describe("GET /api/keywords", () => {
+  it("names each keyword that a post has, sorted, and none that no post has", async () => {
+    const make = (keywords: string) =>
+      inject({
+        method: "POST",
+        url: "/api/posts",
+        payload: { markup: `<head><title>K</title><keywords>${keywords}</keywords></head><body></body>` },
+      });
+    const kept = await make("zz-zebra, zz-ăsta");
+    const gone = await make("zz-gone");
+    await inject({ method: "DELETE", url: `/api/posts/${gone.json().id}` });
+
+    const res = await inject({ method: "GET", url: "/api/keywords" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<string[]>().filter((k) => k.startsWith("zz-"))).toEqual(["zz-ăsta", "zz-zebra"]);
+    await inject({ method: "DELETE", url: `/api/posts/${kept.json().id}` });
+  });
+});

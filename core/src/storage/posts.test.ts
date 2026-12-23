@@ -185,7 +185,7 @@ describe("posts repository", () => {
       expect(found("ȘTIREA")).toEqual(["Știrea zilei"]);
       expect(found("țara în alb")).toEqual(["Vremea"]);
       expect(found("Iași")).toEqual(["Sport"]);
-      expect(found("stirea")).toEqual([]);
+      expect(found("stirea")).toEqual(["Știrea zilei"]);
     });
 
     it("treats %, _ and the backslash as plain characters", () => {

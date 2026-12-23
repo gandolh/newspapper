@@ -2,6 +2,7 @@ import type { SourceConfig } from "../types.js";
 import { mapWithConcurrency } from "../util/concurrency.js";
 import { fetchFeed, type RssItem } from "./rss.js";
 import { fetchBody } from "./body.js";
+import { foldText } from "../util/fold.js";
 
 const DEFAULT_USER_AGENT = "Newspapper/3.0";
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -45,9 +46,9 @@ export interface SearchResult {
 }
 
 function countOccurrences(text: string, keyword: string): number {
-  if (!keyword) return 0;
-  const haystack = text.toLowerCase();
-  const needle = keyword.toLowerCase();
+  const haystack = foldText(text);
+  const needle = foldText(keyword);
+  if (!needle) return 0;
   let count = 0;
   let idx = haystack.indexOf(needle);
   while (idx !== -1) {

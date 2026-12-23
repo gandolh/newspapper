@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BoardTitle,
   Button,
@@ -68,6 +68,8 @@ function PostsPage() {
 
   const [renders, setRenders] = useState<Map<number, RenderSummary> | null>(null);
 
+  const [keywords, setKeywords] = useState<string[]>([]);
+
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [keyword, setKeyword] = useState<string | null>(null);
@@ -94,11 +96,13 @@ function PostsPage() {
       if (keyword) params.set("keyword", keyword);
       params.set("limit", String(limit));
 
-      const [postList, renderList] = await Promise.allSettled([
+      const [postList, renderList, keywordList] = await Promise.allSettled([
         api<PostSummary[]>(`/api/posts?${params.toString()}`, { signal }),
         api<RenderSummary[]>("/api/renders", { signal }),
+        api<string[]>("/api/keywords", { signal }),
       ]);
       signal.throwIfAborted();
+      if (keywordList.status === "fulfilled") setKeywords(keywordList.value);
       if (renderList.status === "fulfilled") setRenders(new Map(renderList.value.map((r) => [r.postId, r])));
       else if (postList.status === "fulfilled") {
         addToast(`Couldn't load the renders: ${(renderList.reason as Error).message}`, "error");
@@ -113,11 +117,7 @@ function PostsPage() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const allKeywords = useMemo(() => {
-    const seen = new Set<string>();
-    for (const p of posts) for (const k of p.keywords) seen.add(k);
-    return [...seen].sort();
-  }, [posts]);
+  const chips = keyword && !keywords.includes(keyword) ? [...keywords, keyword] : keywords;
 
   async function handleRender(post: PostSummary) {
     if (renderingId !== null) return;
@@ -279,14 +279,14 @@ function PostsPage() {
             wrapperClassName="min-w-0 flex-[1_1_300px] phone:flex-none"
             leading={<Icon name="search" className="text-graphite-soft" />}
           />
-          {allKeywords.length > 0 && (
+          {chips.length > 0 && (
             <ChipRow
               kind="filter"
               className="basis-full"
               ariaLabel="Filter by keyword"
               wrap
               pad="hair"
-              options={[{ value: ALL_KEYWORDS, label: "All keywords" }, ...allKeywords.map((k) => ({ value: k }))]}
+              options={[{ value: ALL_KEYWORDS, label: "All keywords" }, ...chips.map((k) => ({ value: k }))]}
               value={keyword ?? ALL_KEYWORDS}
               onValueChange={(v) => setKeyword(v === ALL_KEYWORDS ? null : v)}
             />

@@ -1,13 +1,14 @@
+import { foldText } from "../util/fold.js";
 import type { DB } from "./db.js";
 
-const withLower = new WeakSet<DB>();
+const withFold = new WeakSet<DB>();
 
-function ensureLower(db: DB): void {
-  if (withLower.has(db)) return;
-  db.function("np_lower", { deterministic: true }, (value: unknown) =>
-    typeof value === "string" ? value.toLowerCase() : value,
+function ensureFold(db: DB): void {
+  if (withFold.has(db)) return;
+  db.function("np_fold", { deterministic: true }, (value: unknown) =>
+    typeof value === "string" ? foldText(value) : value,
   );
-  withLower.add(db);
+  withFold.add(db);
 }
 
 export function containsClause(
@@ -17,7 +18,7 @@ export function containsClause(
   name: string,
   text: string,
 ): string {
-  ensureLower(db);
-  params[name] = text.toLowerCase();
-  return `(${columns.map((column) => `instr(np_lower(${column}), @${name}) > 0`).join(" OR ")})`;
+  ensureFold(db);
+  params[name] = foldText(text);
+  return `(${columns.map((column) => `instr(np_fold(${column}), @${name}) > 0`).join(" OR ")})`;
 }

@@ -57,7 +57,7 @@ describe("the response schemas", () => {
     await app.ready();
     await app.close();
     const routes = new Set(compiled.filter((route) => route.method !== "HEAD").map((r) => `${r.method} ${r.url}`));
-    expect(routes.size).toBe(32);
+    expect(routes.size).toBe(33);
     const oneWay = compiled.flatMap((route) =>
       oneWayNodes(route.schema).map((node) => `${route.method} ${route.url} ${route.httpStatus}: ${node}`),
     );
