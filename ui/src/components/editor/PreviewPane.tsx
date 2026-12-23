@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { WzdDocument } from "@newspapper/core/wizard";
 import type { TNode, Theme } from "@newspapper/core/templates";
 import { CropMarks, Icon, Menu, MenuItem, Mark, RegisterTargets } from "../ui";
 import { SlideCanvas } from "./preview/SlideCanvas.js";
 import type { NodeGestures } from "./preview/TNodeView.js";
 import { collectStyleProblems } from "./preview/resolve.js";
+import { useCutSlides } from "./preview/useCutSlides.js";
 import { elementAtPath, slidePaths, type WzdPath } from "./paths.js";
 import { cn } from "../../lib/cn";
 import { compile, prefersReducedMotion } from "@/lib/motion";
@@ -91,6 +92,9 @@ export function PreviewPane(props: PreviewPaneProps) {
   const scale = FACTORS.find((f) => 1080 * f <= fit) ?? SMALLEST_FACTOR;
   const size = 1080 * scale;
 
+  const cut = useCutSlides(slideEls, slides, theme);
+  const cutId = useId();
+
   const marksEls = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(() => {
     marksEls.current.forEach(compile);
@@ -98,7 +102,7 @@ export function PreviewPane(props: PreviewPaneProps) {
 
   return (
     <section aria-label="Preview" className="flex h-full min-h-0 min-w-0 flex-col bg-board stage-grid shadow-waxed">
-      <div className="flex h-[44px] shrink-0 items-center gap-snug border-b border-hairline bg-paper pr-[10px] pl-[14px] phone:h-[48px]">
+      <div className="flex h-[44px] shrink-0 flex-wrap content-center items-center gap-x-snug border-b border-hairline bg-paper pr-[10px] pl-[14px] phone:h-[48px]">
         <span className="font-chrome text-label leading-label font-semibold text-graphite">Preview</span>
         <span className="font-galley text-label leading-label text-graphite">1 : {Math.round(1 / scale)}</span>
         <span className="font-galley text-label leading-label text-graphite">1080 × 1080</span>
@@ -108,6 +112,13 @@ export function PreviewPane(props: PreviewPaneProps) {
             {problems.length} unthemed {problems.length === 1 ? "node" : "nodes"}
           </Mark>
         )}
+        <span role="status" className="flex">
+          {cut.size > 0 && (
+            <Mark tone="rubylith" icon="alert">
+              {`Text cut off on ${cut.size} ${cut.size === 1 ? "slide" : "slides"}`}
+            </Mark>
+          )}
+        </span>
       </div>
 
       {themeError && (
@@ -151,20 +162,31 @@ export function PreviewPane(props: PreviewPaneProps) {
                       type="button"
                       aria-label={`Slide ${i + 1} of ${slides.length}`}
                       aria-current={isCurrent ? "true" : undefined}
+                      aria-describedby={cut.has(i) ? `${cutId}-${i}` : undefined}
                       className={cn(
-                        "h-[26px] cursor-pointer border-0 px-[8px] font-galley text-label leading-label tabular-nums phone:h-(--target)",
+                        "h-[26px] shrink-0 cursor-pointer border-0 px-[8px] font-galley text-label leading-label tabular-nums phone:h-(--target)",
                         isCurrent ? "bg-graphite font-bold text-board" : "bg-transparent text-graphite",
                       )}
                       onClick={() => path && onSelectPath(path)}
                     >
                       {i + 1}/{slides.length}
                     </button>
+                    {cut.has(i) && (
+                      <Mark
+                        tone="rubylith"
+                        icon={scale === SMALLEST_FACTOR ? undefined : "alert"}
+                        id={`${cutId}-${i}`}
+                        className="mr-auto ml-hair whitespace-normal"
+                      >
+                        Text cut off
+                      </Mark>
+                    )}
                     <Menu
                       trigger={
                         <button
                           type="button"
                           aria-label={`Slide ${i + 1} actions`}
-                          className="grid size-[34px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite active:bg-paper data-popup-open:bg-paper phone:size-(--target) phone:size-(--target)"
+                          className="grid size-[34px] shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 text-graphite active:bg-paper data-popup-open:bg-paper phone:size-(--target) phone:size-(--target)"
                         >
                           <Icon name="more" />
                         </button>

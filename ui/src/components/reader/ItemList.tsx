@@ -145,7 +145,7 @@ export function ItemList(props: ItemListProps) {
                       <span className="sr-only">{row.read ? "Read: " : "Unread: "}</span>
                       <span
                         className={cn(
-                          "font-chrome text-body leading-[18px] text-pretty wdth-narrow",
+                          "font-chrome text-body leading-[18px] text-pretty wrap-anywhere wdth-narrow",
                           all && row.read ? "font-medium text-graphite-soft" : "font-bold",
                         )}
                       >

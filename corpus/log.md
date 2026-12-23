@@ -2189,7 +2189,7 @@ brief. Nothing was built.
   sources is read only by a database that never had a sources table.
 - [Task 50](briefs/done/50-the-lists-show-everything-you-kept.md), The lists show everything you kept: Posts, the
   library and the image picker load more, a note survives in a big library, and their search knows "ș" from "Ș".
-- [Task 51](briefs/todo/51-a-slide-says-when-its-text-does-not-fit.md), A slide says when its text doesn't fit: a long
+- [Task 51](briefs/done/51-a-slide-says-when-its-text-does-not-fit.md), A slide says when its text doesn't fit: a long
   word wraps on a slide, and the preview marks a slide whose text runs off the bottom.
 - [Task 52](briefs/todo/52-a-render-takes-any-date-and-says-why-it-failed.md), A render takes any date and says why it
   failed: a date like 22/12/2026 renders, and a failed render or search shows a sentence.
@@ -2242,3 +2242,7 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 ## [2026-12-23] done | brief 50: Posts, the library and the image picker have "Load more" to the last row, "Edit note" shows the note of any saved article, the searches know capitals with a mark and take `%` and `_` as plain characters, and only the answer to the newest question is shown
 
 "Edit note" on an article past the newest 100 opened an empty box, and what was typed there replaced the note. Awaits `node cli.ts newspapper all`: the page needs the new `GET /api/articles/:id`. See [the brief](briefs/done/50-the-lists-show-everything-you-kept.md).
+
+## [2026-12-23] done | brief 51: a long word or address goes on to the next line on a slide and in the Reader's titles, and the preview says "Text cut off" on a slide whose text runs off the bottom, with the count in its bar
+
+The samples render the same pixels as before in the three slide themes. Awaits `node cli.ts newspapper all`. See [the brief](briefs/done/51-a-slide-says-when-its-text-does-not-fit.md).

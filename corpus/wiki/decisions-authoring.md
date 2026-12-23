@@ -1,6 +1,6 @@
 ---
-summary: The locked calls about how a post is written — the .wzd document, semantic token-only components, flow layout, the markup as source of truth, formatting and linting it like JSX, and the editor's data model.
-updated: 2026-12-03
+summary: The locked calls about how a post is written — the .wzd document, semantic token-only components, flow layout, what happens to text that does not fit a slide, the markup as source of truth, formatting and linting it like JSX, and the editor's data model.
+updated: 2026-12-23
 ---
 
 # Decisions — authoring
@@ -41,6 +41,12 @@ the document. Rejected: absolute x/y/w/h on the 1080×1080 canvas — it makes
 drag-and-drop trivial to build and is a trap, because text that grows overlaps
 its neighbours instead of pushing them, so one long headline silently destroys a
 slide. Puck's data model carries no positioning either, for the same reason.
+
+## Text that does not fit is marked, not changed
+Decided 2026-12-22, built 2026-12-23 (brief 51). A `<Slide>` sets `overflow-wrap: anywhere`, which all its text inherits, so a long word or a web address goes on to the next line instead of off the slide. `anywhere` also counts in a column's smallest width; with `break-word` a `<Row>` column would stay as wide as its longest word. The app adds no hyphen and makes no text smaller: the author sees the broken word and picks a shorter one or a smaller size.
+
+Text that runs off the bottom is still cut, and the preview marks the slide. `useCutSlides` (`ui/src/components/editor/preview/`) measures the slide as it is drawn, after its fonts load and after each change. It follows the ink and not the line box, because a heading whose line box crosses the edge can still show every letter. The allowance is 1px of the 1080. `useCutSlides.chromium.test.ts` draws the same slide through the render and looks for ink under the edge, so the mark and the render can't drift apart. A picture that runs off the slide gets no mark.
+Rejected: smaller text or a hyphen by itself, which changes what the author wrote; blocking Render or Publish: it is a warning, like more than ten slides.
 
 ## A drop splits along the flow
 Decided 2026-12-02 (brief 21). A dragged block lands next to the block under the pointer, never at a position. Along the parent's flow it inserts: top and bottom in a `Slide` or `Stack`, left and right in a `Row`. Across the flow it wraps. A side drop in a column replaces the block with a `<Row>` of the two, and a top or bottom drop on a `Row` cell replaces the cell with a `<Stack>`. A `Row` with three cells offers no side inserts, because a fourth column is under 300px on a 1080px slide; the linter still accepts one typed by hand. A cell moving within its own full `Row` still takes the side inserts between its siblings, since a move adds no column (the controller's answer of 2026-12-02 to ticket 21's question, built in brief 22). A move tidies the propless `Row` or `Stack` it left. A last child takes its place, and an empty one goes. A container with a prop stays, since the prop is the author's. It is the drop model of Notion's blocks, Gutenberg's columns and VS Code's editor split. Rejected: drops only between siblings, which made a person type a `<Row>` before a second column could exist.

@@ -1,6 +1,6 @@
 ---
 summary: Newspapper Wizard (.wzd) — the JSX-like markup a post is written in: document shape, the component catalogue, the props model, and how it compiles to images.
-updated: 2026-08-31
+updated: 2026-12-23
 ---
 
 # Newspapper Wizard (`.wzd`)
@@ -107,6 +107,10 @@ system, and the Chromium renderer carry over unchanged; what changed is that
 nobody authors `TNode` by hand any more.
 
 Output is [JPEG, not PNG](./decisions.md#output-is-jpeg-not-png), at 1080×1080.
+
+A word longer than its line goes on to the next one, without a hyphen. Text that
+runs off the slide's bottom is cut in the picture, and the editor marks that slide
+([why](./decisions-authoring.md#text-that-does-not-fit-is-marked-not-changed)).
 
 ## Syntax details
 

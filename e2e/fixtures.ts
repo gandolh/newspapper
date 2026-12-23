@@ -150,6 +150,7 @@ const unreadCounts = {
 export interface StubOptions {
   signedOut?: boolean;
   posts?: typeof POSTS;
+  items?: Item[];
   failReader?: boolean;
 }
 
@@ -165,7 +166,7 @@ const json = (route: Route, body: unknown, status = 200): Promise<void> =>
 export async function stubApi(page: Page, options: StubOptions = {}): Promise<Stub> {
   const stub: Stub = { requests: [], unhandled: [], blocked: [] };
   const posts = (options.posts ?? POSTS).map((p) => ({ ...p }));
-  const items = ITEMS.map((i) => ({ ...i }));
+  const items = (options.items ?? ITEMS).map((i) => ({ ...i }));
   const themes = ["warm-industrial-1", "warm-industrial-2", "warm-industrial-3"].map((name) => ({
     name,
     tokens: JSON.parse(readFileSync(here(`../assets/design-systems/${name}.json`), "utf8")) as unknown,

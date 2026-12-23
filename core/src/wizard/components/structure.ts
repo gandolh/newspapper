@@ -17,6 +17,7 @@ export const Slide: WzdComponentRenderer = (el, ctx) => {
       display: "flex",
       flexDirection: "column",
       overflow: "hidden",
+      overflowWrap: "anywhere",
       padding: spacingToken(WZD_SLIDE_PADDING),
       gap: spacingToken(WZD_SLIDE_GAP),
       backgroundColor: colorToken("surface"),

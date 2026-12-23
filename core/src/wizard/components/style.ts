@@ -106,8 +106,8 @@ export const WZD_TEXT_ALIGN: Readonly<Record<WzdAlign, string>> = Object.freeze(
 export const WZD_IMAGE_ASPECT = "3 / 2";
 
 /**
- * Layout values a component may emit that are not theme tokens. Flex
- * keywords, percentages and `auto` — nothing with a length, a colour or a
+ * Layout values a component may emit that are not theme tokens. Flex and
+ * wrapping keywords, percentages and `auto` — nothing with a length, a colour or a
  * font in it. A test asserts that property of this list.
  */
 export const WZD_STRUCTURAL_VALUES: ReadonlySet<string> = new Set([
@@ -119,6 +119,7 @@ export const WZD_STRUCTURAL_VALUES: ReadonlySet<string> = new Set([
   "right",
   "hidden",
   "uppercase",
+  "anywhere",
   "auto",
   "cover",
   "0",

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle, stubApi } from "./fixtures";
+import { ITEMS, settle, stubApi } from "./fixtures";
 
 async function openLayout(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Slide 1 actions" }).click();
@@ -113,6 +113,25 @@ test.describe("narrow widths", () => {
         expect(widths.dialog).toBeLessThanOrEqual(0);
       });
     }
+  }
+
+  for (const width of [390, 1280]) {
+    test(`reader at ${width}: a title of 170 letters without a space ends inside the page`, async ({ page }) => {
+      const title = "nighttrams".repeat(17);
+      const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+      await page.setViewportSize({ width, height: 800 });
+      await stubApi(page, { items: ITEMS.map((item) => (item.id === 2 ? { ...item, title } : item)) });
+      await page.goto("/reader");
+      await settle(page);
+      const row = page.getByRole("button", { name: title });
+      const words = row.getByText(title);
+      await expect(words).toBeVisible();
+      expect(await words.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      expect(await pageWidth()).toBe(width);
+      await row.click();
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      expect(await pageWidth()).toBe(width);
+    });
   }
 });
 

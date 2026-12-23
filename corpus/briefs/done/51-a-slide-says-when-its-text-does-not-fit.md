@@ -63,3 +63,27 @@ All settled. None is open.
 - A slide with nine long sentences shows "Text cut off". With one sentence it doesn't.
 - At 390 px wide the Reader doesn't scroll sideways with a title of 170 letters and no space.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built as written, in the commit that ends in `(brief 51)`.
+
+- **The samples.** All 16 slides in the three slide themes, rendered before and after in the same browser: 48 PNGs, 0 of
+  55,987,200 pixels differ, and the 48 JPEGs have the same bytes.
+- **The long words.** `long-words.test.ts` renders a word in a heading and an address in a quote, a list and a column,
+  and finds no ink in the slide's right margin. `previewParity.chromium.test.ts` has the same four slides, so the preview
+  breaks the words where the render does.
+- **The mark** is `useCutSlides` in `ui/src/components/editor/preview/`. It follows the ink, not the line box: a line box
+  over the edge can still show every letter. Text moved over the bottom edge one pixel at a time, in six kinds of text and
+  at the three preview scales: the mark comes one step after the render first loses ink. That step is the 1px allowance,
+  which keeps the preview's rounding from marking a slide that just fits.
+- **Fonts.** It measures when a late font arrives. When the font doesn't load, it measures the text as it is drawn.
+- **A screen reader** hears the count when it changes, not on each letter typed. The slide's number button is described by
+  its mark.
+- **The bar** of the preview takes a second line when its marks don't fit on one. At 1 : 8 the mark has no icon.
+- **The Reader.** At 390 px a title of 170 letters made the page 1213 px wide, now 390. A browser spec guards it at 390 and
+  1280.
+
+Left as it is: a picture in a `<Stack>` or a `<Row>` can run off the bottom too, and nothing marks it. Two `xl` pictures
+in a `<Stack>` end at 1331 of 1080. Directly in a `<Slide>` a picture gets smaller and stays inside. The full-screen
+layout editor shows no mark either.

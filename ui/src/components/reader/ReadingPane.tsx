@@ -102,7 +102,7 @@ export function ReadingPane(props: ReadingPaneProps) {
       <article className="flex-1" aria-label={shown.title || "Item"}>
         <div ref={contentRef}>
           <header className="flex max-w-[70ch] flex-col gap-hair">
-            <h2 className="font-chrome text-board-title leading-board-title font-extrabold tracking-board-title break-words text-graphite-deep wdth-title phone:text-[22px] phone:leading-[26px]">
+            <h2 className="font-chrome text-board-title leading-board-title font-extrabold tracking-board-title wrap-anywhere text-graphite-deep wdth-title phone:text-[22px] phone:leading-[26px]">
               {shown.title || "Untitled"}
             </h2>
             <p className="flex flex-wrap items-center gap-x-snug gap-y-hair text-label leading-label font-semibold text-graphite-soft">

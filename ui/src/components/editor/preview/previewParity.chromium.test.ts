@@ -1,118 +1,22 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { readFile as readFileAsync } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import tailwindcss from "@tailwindcss/vite";
-import { build, type Plugin, type Rollup } from "vite";
 import { compile, parse, WZD_SAMPLES } from "@newspapper/core/wizard";
-import { renderTemplate, type Theme } from "@newspapper/core/templates";
-import { getBrowser } from "../../../../../core/src/render/browser.js";
+import { renderTemplate, type Theme, type TNode } from "@newspapper/core/templates";
 import { probeChromium, type ChromiumGuard } from "../../../../../core/src/render/test-support/chromium.js";
-
-type Page = Awaited<ReturnType<Awaited<ReturnType<typeof getBrowser>>["newPage"]>>;
-
-const ORIGIN = "http://parity.test";
-const here = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
+import { openPreviewPage, SLIDE_FONTS, type PreviewPage } from "./test-support/previewPage.js";
 
 const theme = JSON.parse(
-  readFileSync(here("../../../../../assets/design-systems/warm-industrial-1.json"), "utf8"),
+  readFileSync(new URL("../../../../../assets/design-systems/warm-industrial-1.json", import.meta.url), "utf8"),
 ) as Theme;
 
 let chromium: ChromiumGuard;
-let page: Page | null = null;
-const pageErrors: string[] = [];
-
-function entry(): Plugin {
-  const id = "virtual:parity-entry";
-  return {
-    name: "parity-entry",
-    resolveId: (source) => (source.endsWith(id) ? "\0" + id : null),
-    load: (resolved) =>
-      resolved === "\0" + id
-        ? `
-import { createElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
-import ${JSON.stringify(here("../../../styles/index.css"))};
-import { SlideCanvas } from ${JSON.stringify(here("./SlideCanvas.tsx"))};
-let root = null;
-export function mount(slide, theme) {
-  const host = document.getElementById('host');
-  if (!root) root = createRoot(host);
-  const noop = () => {};
-  flushSync(() =>
-    root.render(
-      createElement(SlideCanvas, {
-        slide,
-        theme,
-        scale: 1,
-        selectedOffset: null,
-        gestures: { onSelect: noop },
-      }),
-    ),
-  );
-}
-`
-        : null,
-  };
-}
-
-async function bundle(): Promise<{ js: string; css: string }> {
-  const result = (await build({
-    configFile: false,
-    logLevel: "silent",
-    root: here("../../../.."),
-    plugins: [tailwindcss(), entry()],
-    esbuild: { jsx: "automatic", jsxDev: false },
-    resolve: { alias: { "@": here("../../..") } },
-    define: { "process.env.NODE_ENV": '"production"' },
-    build: {
-      write: false,
-      minify: false,
-      cssCodeSplit: false,
-      lib: { entry: "virtual:parity-entry", formats: ["iife"], name: "Parity", fileName: "parity" },
-    },
-  })) as Rollup.RollupOutput[];
-  const output = result[0]!.output;
-  const js = output.find((o): o is Rollup.OutputChunk => o.type === "chunk");
-  const css = output
-    .filter((o): o is Rollup.OutputAsset => o.type === "asset" && o.fileName.endsWith(".css"))
-    .map((o) => String(o.source))
-    .join("\n");
-  if (!js) throw new Error("vite produced no chunk for SlideCanvas");
-  if (css.length === 0) throw new Error("the app's stylesheet did not make it into the bundle");
-  return { js: js.code, css };
-}
+let page: PreviewPage["page"] | null = null;
+let pageErrors: string[] = [];
 
 beforeAll(async () => {
   chromium = await probeChromium("previewParity.chromium.test", "that the preview canvas matches the render");
   if (!chromium.available) return;
-  const { js, css } = await bundle();
-  const appFonts = here("../../../../public/fonts/");
-  const slideFonts = here("../../../../../assets/fonts/");
-  page = await (await getBrowser()).newPage({ viewport: { width: 1200, height: 1200 } });
-  await page.route(`${ORIGIN}/**`, async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    for (const [prefix, dir] of [
-      ["/fonts/", appFonts],
-      ["/slide-fonts/", slideFonts],
-    ] as const) {
-      if (path.startsWith(prefix)) {
-        const body = await readFileAsync(dir + path.slice(prefix.length)).catch(() => null);
-        return body
-          ? route.fulfill({ body, contentType: path.endsWith(".ttf") ? "font/ttf" : "font/woff2" })
-          : route.fulfill({ status: 404, body: "" });
-      }
-    }
-    return route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><html><head></head><body><div id="host"></div></body></html>',
-    });
-  });
-  page.on("pageerror", (e) => pageErrors.push(e.message));
-  await page.goto(`${ORIGIN}/`);
-  await page.addStyleTag({ content: css });
-  await page.addScriptTag({ content: js });
+  ({ page, errors: pageErrors } = await openPreviewPage());
 }, 120_000);
 
 afterAll(async () => {
@@ -141,11 +45,10 @@ interface NodeFacts {
   style: Record<string, string>;
 }
 
-async function differences(slideTree: unknown, referenceHtml: string): Promise<string[]> {
+async function differences(slideTree: TNode, referenceHtml: string): Promise<string[]> {
   return page!.evaluate(
     async ({ slide, theme, html, props }) => {
-      const w = window as unknown as { Parity: { mount: (s: unknown, t: unknown) => void } };
-      w.Parity.mount(slide, theme);
+      window.Harness.mountCanvas(slide, theme);
       document.getElementById("ref")?.remove();
       const frame = document.createElement("iframe");
       frame.id = "ref";
@@ -192,7 +95,19 @@ async function differences(slideTree: unknown, referenceHtml: string): Promise<s
   );
 }
 
-const cases = WZD_SAMPLES.filter((s) => s.clean).flatMap((sample) => {
+const ADDRESS = `https://news.example.test/${"nighttrams".repeat(12)}`;
+
+const LONG_WORDS = {
+  name: "words longer than their line",
+  source: `<head><title>T</title></head><body>
+<Slide><Heading size="xl">Neconstituționalitate</Heading></Slide>
+<Slide><Quote by="${ADDRESS}">${ADDRESS}</Quote></Slide>
+<Slide><List><Item>${ADDRESS}</Item></List></Slide>
+<Slide><Row><Text>${ADDRESS}</Text><Stack><Text>${ADDRESS}</Text></Stack></Row></Slide>
+</body>`,
+};
+
+const cases = [...WZD_SAMPLES.filter((s) => s.clean), LONG_WORDS].flatMap((sample) => {
   const doc = parse(sample.source).doc;
   const { slides } = compile(doc, theme);
   return slides.map((slide, i) => ({
@@ -201,10 +116,28 @@ const cases = WZD_SAMPLES.filter((s) => s.clean).flatMap((sample) => {
     html: renderTemplate(slide, {}, theme, {
       index: i + 1,
       total: slides.length,
-      fontBaseUrl: `${ORIGIN}/slide-fonts`,
+      fontBaseUrl: SLIDE_FONTS,
     }),
   }));
 });
+
+async function wordsEnd(): Promise<{ preview: number; render: number }> {
+  return page!.evaluate(() => {
+    const endOfWords = (slide: Element): number => {
+      const texts = slide.ownerDocument.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+      const ends: number[] = [];
+      while (texts.nextNode()) {
+        const range = slide.ownerDocument.createRange();
+        range.selectNodeContents(texts.currentNode);
+        ends.push(range.getBoundingClientRect().right);
+      }
+      return Math.max(...ends) - slide.getBoundingClientRect().left;
+    };
+    const canvas = document.getElementById("host")!.firstElementChild!.firstElementChild!;
+    const frame = document.querySelector<HTMLIFrameElement>("#ref")!;
+    return { preview: endOfWords(canvas), render: endOfWords(frame.contentDocument!.body.firstElementChild!) };
+  });
+}
 
 async function canvasFacts(): Promise<string> {
   return page!.evaluate(() => {
@@ -240,6 +173,18 @@ describe("the preview canvas matches the render", () => {
       expect(pageErrors).toEqual([]);
     });
   }
+
+  it("a word longer than its line ends inside the slide's margin in both", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    const long = cases.filter((c) => c.name.startsWith(LONG_WORDS.name));
+    expect(long).toHaveLength(4);
+    for (const c of long) {
+      expect(await differences(c.slide, c.html)).toEqual([]);
+      const end = await wordsEnd();
+      expect(end.preview).toBeLessThanOrEqual(1000);
+      expect(end.render).toBeLessThanOrEqual(1000);
+    }
+  });
 
   it("control: a global rule reaching the canvas makes the comparison fail", async (ctx) => {
     if (!chromium.orSkip((note) => ctx.skip(note))) return;
