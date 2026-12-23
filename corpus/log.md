@@ -2193,7 +2193,7 @@ brief. Nothing was built.
   word wraps on a slide, and the preview marks a slide whose text runs off the bottom.
 - [Task 52](briefs/done/52-a-render-takes-any-date-and-says-why-it-failed.md), A render takes any date and says why it
   failed: a date like 22/12/2026 renders, and a failed render or search shows a sentence.
-- [Task 53](briefs/todo/53-a-render-needs-all-of-its-pictures.md), A render needs all of its pictures: a slide whose
+- [Task 53](briefs/done/53-a-render-needs-all-of-its-pictures.md), A render needs all of its pictures: a slide whose
   picture isn't uploaded stops the render with its name, and a web address as a picture is an error in the editor.
 - [Task 54](briefs/todo/54-a-new-feed-is-added-once-and-read-at-once.md), A new feed is added once and read at once: a
   feed that is already there is named, ids keep their letters, and a new feed's items show as soon as it is added.
@@ -2272,3 +2272,9 @@ Build order: 52 and 53 before 59, and 58 before 60.
 [Brief 52](briefs/done/52-a-render-takes-any-date-and-says-why-it-failed.md): the render's folder name is made from
 the post's date, `sse()` rejects with a sentence, also when a stream stops early, and the render route sends its own
 sentences only. See [sse.md](wiki/sse.md).
+
+## [2026-12-23] done | A render needs all of its pictures (brief 53)
+
+[Brief 53](briefs/done/53-a-render-needs-all-of-its-pictures.md): the linter refuses a `src` that can't be an
+upload's name, the preview draws only uploads, and the render route names the pictures that aren't here before the
+first slide. See [markup.md](wiki/markup.md).

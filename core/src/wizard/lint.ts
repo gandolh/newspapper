@@ -11,6 +11,7 @@ import { WZD_REQUIRED_HEAD_FIELDS, getComponentSpec, type WzdComponentSpec } fro
 import { bindingMessage, unresolvedBindings } from "./bindings.js";
 import { sortDiagnostics, type WzdDiagnostic, type WzdDiagnosticCode, type WzdSeverity } from "./diagnostics.js";
 import { parse } from "./parse.js";
+import { parseUploadRef } from "../uploads/ref.js";
 
 export interface WzdLintOptions {
   /** Fewer slides than this is an error. Default 1. */
@@ -258,6 +259,16 @@ class Linter {
             attr.valueLoc,
           );
         }
+        continue;
+      }
+
+      if (element.type === "Image" && attr.name === "src" && attr.value && !parseUploadRef(attr.value)) {
+        this.add(
+          "invalid-prop-value",
+          "error",
+          "This isn't an uploaded picture. Choose one from the inspector.",
+          attr.valueLoc,
+        );
         continue;
       }
 

@@ -4,7 +4,7 @@ import { loadTheme } from "../../themes/index.js";
 import { WZD_RENDERABLE_NAMES } from "../catalogue.js";
 import { parseOrThrow } from "../parse.js";
 import { compile, compileSource } from "../compile.js";
-import { WZD_RENDERERS, unthemedStyleValues } from "./index.js";
+import { WZD_RENDERERS, imageUrl, unthemedStyleValues } from "./index.js";
 
 const theme = loadTheme("warm-industrial-1");
 
@@ -318,5 +318,19 @@ describe("the token invariant", () => {
       }
     }
     expect(unthemedStyleValues([slide(parts.join(""))], theme)).toEqual([]);
+  });
+});
+
+describe("the picture an <Image> draws", () => {
+  it.each(["https://example.com/a.jpg", "//example.com/a.jpg", "pictures/door.jpg", "/assets/door"])(
+    "is nothing for %s, which names no upload",
+    (src) => {
+      expect(imageUrl(src, "/newspapper/uploads")).toBeNull();
+    },
+  );
+
+  it("puts the base in front of an upload once, also when /uploads/ is written", () => {
+    expect(imageUrl("door-1.jpg", "/newspapper/uploads")).toBe("url('/newspapper/uploads/door-1.jpg')");
+    expect(imageUrl("/uploads/door-1", "/newspapper/uploads/")).toBe("url('/newspapper/uploads/door-1')");
   });
 });

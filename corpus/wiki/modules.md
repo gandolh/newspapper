@@ -1,6 +1,6 @@
 ---
 summary: The public API of @newspapper/core — what the wizard, render, templates, posts storage, themes, util and uploads modules export and from which entry point — plus a pointer to the local CLI's modules (cli.md). Scrape, the Reader and the storage for sources, articles and feed items are in modules-reader.md; the api/src layout is modules-api.md.
-updated: 2026-12-03
+updated: 2026-12-23
 ---
 
 # Modules
@@ -143,7 +143,6 @@ export function removeUploadFiles(upload: Upload, root?: string): void
 export function uploadRef(upload: Upload): string
 export function uploadFiles(upload: Upload, root?: string): { original; normalized; served }
 export function findUploadByRef(db: DB, ref: unknown): Upload | undefined
-export function parseUploadRef(src: unknown): string | null
 export function resolveUploadSrc(src: unknown, baseUrl?: string): string | null
 export function uploadPublicPath(ref: string): string       // '/uploads/<ref>'
 export function uploadOriginalPath(ref: string): string     // '/uploads/<ref>/original'
@@ -151,10 +150,15 @@ export function uploadsBaseUrl(): string
 ```
 
 ```ts
+// core/src/uploads/ref.ts — what an upload's name looks like; no Node, so the linter and the preview use it
+export function isValidRef(ref: unknown): ref is string
+export function parseUploadRef(src: unknown): string | null
+```
+
+```ts
 // core/src/uploads/store.ts — paths, refs, containment
 export function uploadsRoot(): string          // UPLOADS_DIR, else <repo>/uploads
 export function resolveInStore(relativePath: string, root?: string): string
-export function isValidRef(ref: unknown): ref is string
 export function sanitizeDisplayName(filename: unknown): string
 export function slugifyFilename(filename: unknown): string
 export function makeRef(filename: unknown): string

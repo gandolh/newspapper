@@ -13,8 +13,8 @@ import {
   normalizeImage,
   probeImage,
 } from "./image.js";
+import { isValidRef, parseUploadRef, UPLOADS_URL_PREFIX } from "./ref.js";
 import {
-  isValidRef,
   makeRef,
   normalizedRelPath,
   originalRelPath,
@@ -28,10 +28,8 @@ import {
 
 export * from "./errors.js";
 export * from "./image.js";
+export * from "./ref.js";
 export * from "./store.js";
-
-/** URL prefix the API serves upload bytes under. */
-export const UPLOADS_URL_PREFIX = "/uploads";
 
 const REF_ATTEMPTS = 8;
 
@@ -79,20 +77,6 @@ export function findUploadByRef(db: DB, ref: unknown): Upload | undefined {
   const row = db.prepare(`SELECT id FROM uploads WHERE stored_path IN (${placeholders}) LIMIT 1`).get(...candidates) as
     { id: number } | undefined;
   return row ? findUpload(db, row.id) : undefined;
-}
-
-/**
- * Accept `harbour-9f3a1c2b`, `/uploads/harbour-9f3a1c2b`, or the same with an
- * extension, and return the bare ref. Anything else — including an absolute
- * URL — is not a reference to an upload.
- */
-export function parseUploadRef(src: unknown): string | null {
-  if (typeof src !== "string") return null;
-  let value = src.trim();
-  if (!value) return null;
-  if (value.startsWith(`${UPLOADS_URL_PREFIX}/`)) value = value.slice(UPLOADS_URL_PREFIX.length + 1);
-  value = value.replace(/\.(jpg|jpeg|png|webp)$/i, "");
-  return isValidRef(value) ? value : null;
 }
 
 export function uploadPublicPath(ref: string): string {

@@ -6,9 +6,6 @@ import { uploadsRoot as pathsUploadsRoot } from "../util/paths.js";
 export const ORIGINALS_DIR = "originals";
 export const NORMALIZED_DIR = "normalized";
 
-/** The only shape an upload reference may take, in markup or in a URL. */
-export const REF_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,94}[a-z0-9])?$/;
-
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 const COMBINING_MARKS = /[\u0300-\u036f]/g;
@@ -21,10 +18,6 @@ const MAX_DISPLAY_NAME_LENGTH = 200;
  */
 export function uploadsRoot(): string {
   return pathsUploadsRoot();
-}
-
-export function isValidRef(ref: unknown): ref is string {
-  return typeof ref === "string" && REF_PATTERN.test(ref);
 }
 
 /**

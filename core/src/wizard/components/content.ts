@@ -1,5 +1,6 @@
 import type { TNode } from "../../types.js";
 import { isElement } from "../ast.js";
+import { parseUploadRef, UPLOADS_URL_PREFIX } from "../../uploads/ref.js";
 import {
   alignOf,
   boxNode,
@@ -132,17 +133,20 @@ export const Stat: WzdComponentRenderer = (el, ctx) => {
   );
 };
 
-/** `src` names an upload; the compiler only prefixes it. */
-export function imageUrl(src: string, baseUrl: string): string {
+/** `src` names an upload; anything else draws nothing, as the render does. */
+export function imageUrl(src: string, baseUrl: string): string | null {
+  if (!parseUploadRef(src)) return null;
   const prefix = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
-  const path = /^([a-z]+:)?\/\//i.test(src) || src.startsWith("/") ? src : `${prefix}/${src}`;
-  return `url('${path.replace(/'/g, "%27")}')`;
+  const written = src.trim();
+  const name = written.startsWith(`${UPLOADS_URL_PREFIX}/`) ? written.slice(UPLOADS_URL_PREFIX.length + 1) : written;
+  return `url('${prefix}/${name}')`;
 }
 
 export const Image: WzdComponentRenderer = (el, ctx) => {
   const src = el.props["src"];
   if (!src) return null;
   const align = alignOf(el, ctx);
+  const picture = imageUrl(src, ctx.uploadBaseUrl);
   return boxNode(
     {
       width: WZD_FRACTION_BY_SIZE[sizeOf(el)],
@@ -150,7 +154,7 @@ export const Image: WzdComponentRenderer = (el, ctx) => {
       borderRadius: roundedToken("md"),
       overflow: "hidden",
       backgroundColor: colorToken("surface-container"),
-      backgroundImage: imageUrl(src, ctx.uploadBaseUrl),
+      ...(picture ? { backgroundImage: picture } : {}),
       backgroundSize: "cover",
       backgroundPosition: "center",
       marginLeft: align === "left" ? "0" : "auto",

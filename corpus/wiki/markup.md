@@ -167,7 +167,8 @@ surgical round-tripping was rejected.
 
 ## Images
 
-`<Image>` references an upload. Originals are kept; Sharp derives a normalized
+`<Image>` references an upload, and nothing else: the linter refuses a web address or a path, the preview draws an
+empty box for it, and a render stops before the first slide when an upload is not here. Originals are kept; Sharp derives a normalized
 copy on upload and runs the optimization pass when a post is
 [published](./decisions.md#publishing-is-a-manual-state-that-optimizes-the-output).
 Files live in `uploads/` — gitignored, with an env-overridable absolute path so

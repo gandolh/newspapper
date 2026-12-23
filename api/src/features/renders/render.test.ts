@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { createPost, saveUpload } from "@newspapper/core";
+import { createPost, deleteUpload, saveUpload, uploadFiles } from "@newspapper/core";
 
 import { buildTestApp } from "../../testing/buildTestApp.js";
 import { db, resetDb } from "../../lib/db.js";
@@ -156,5 +156,53 @@ describe("POST /api/posts/:id/render", () => {
     } finally {
       delete process.env["OUTPUT_DIR"];
     }
+  });
+
+  describe("a picture that isn't here", () => {
+    const upload = async (name: string) => {
+      const data = await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 0, g: 0, b: 0 } } })
+        .png()
+        .toBuffer();
+      return saveUpload(db(), { filename: `${name}.png`, data });
+    };
+    const slide = (ref: string) => `<Slide><Image src="${ref}" /></Slide>`;
+    const renderRefs = async (refs: string[]) => {
+      const created = createPost(db(), {
+        title: "P",
+        markup: `<head><title>P</title></head><body>${refs.map(slide).join("")}</body>`,
+      });
+      const output = join(tmp, "no-output-yet");
+      process.env["OUTPUT_DIR"] = output;
+      try {
+        const stream = events((await post(`/api/posts/${created.id}/render`)).body);
+        expect(existsSync(output)).toBe(false);
+        return stream;
+      } finally {
+        delete process.env["OUTPUT_DIR"];
+      }
+    };
+    const error = (message: string) => [{ event: "error", data: { message } }];
+
+    it("names the slide and the picture that was deleted, before the first slide is made", async () => {
+      const [a, b, c] = [await upload("a"), await upload("b"), await upload("c")];
+      deleteUpload(db(), c.upload.id);
+      expect(await renderRefs([a.ref, b.ref, c.ref])).toEqual(
+        error(`Slide 3 uses a picture that isn't here: ${c.ref}. Choose it again, then render.`),
+      );
+    });
+
+    it("counts a picture whose file is gone as not here", async () => {
+      const a = await upload("gone");
+      rmSync(uploadFiles(a.upload).served);
+      expect(await renderRefs([`/uploads/${a.ref}.png`])).toEqual(
+        error(`Slide 1 uses a picture that isn't here: ${a.ref}. Choose it again, then render.`),
+      );
+    });
+
+    it("names five at once, and says how many more there are", async () => {
+      const refs = ["m1", "m2", "m3", "m4", "m5", "m6", "m7"];
+      const named = refs.slice(0, 5).map((ref, i) => `Slide ${i + 1} uses a picture that isn't here: ${ref}.`);
+      expect(await renderRefs(refs)).toEqual(error(`${named.join(" ")} And 2 more. Choose them again, then render.`));
+    });
   });
 });

@@ -1,6 +1,6 @@
 ---
 summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # HTTP API — renders, publish and export
@@ -34,7 +34,9 @@ the render" and Publish is off.
 Compiles the post's markup with the strict `compileDocument` path and renders
 every slide to JPEG. Post not found, unknown theme, markup that will not
 compile, and a slideless document all arrive as an `error` event, not a status
-code — the response has already begun.
+code — the response has already begun. So does a picture whose row or file is
+gone: the render looks every one up before the first slide and names up to five
+with their slides.
 
 **Renders of one post take turns** (since 2026-12-22,
 [brief 46](../briefs/done/46-renders-of-one-post-take-turns.md)). A second one waits, sends nothing while it waits, and

@@ -104,6 +104,25 @@ describe("invalid-prop-value", () => {
   });
 });
 
+describe("an <Image> src that can't be an upload's name", () => {
+  it.each(["https://example.com/a.jpg", "//example.com/a.jpg", "pictures/door.jpg", "/assets/door", "Poza-Mea", "  "])(
+    "refuses %s",
+    (src) => {
+      const found = only(inSlide(`<Image src="${src}" />`), "invalid-prop-value");
+      expect(found.map((d) => [d.severity, d.message])).toEqual([
+        ["error", "This isn't an uploaded picture. Choose one from the inspector."],
+      ]);
+    },
+  );
+
+  it.each(["harbour-9f3a1c2b", "/uploads/harbour-9f3a1c2b", "harbour-9f3a1c2b.jpg", "/uploads/harbour-9f3a1c2b.webp"])(
+    "takes %s",
+    (src) => {
+      expect(codes(inSlide(`<Image src="${src}" />`))).toEqual([]);
+    },
+  );
+});
+
 describe("missing-prop", () => {
   it("triggers when a required prop is absent", () => {
     const found = only(inSlide('<Image alt="x" />'), "missing-prop");

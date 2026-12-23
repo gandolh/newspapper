@@ -14,6 +14,12 @@ import {
   resolveImageUrls,
   zipRun,
   uploadsBaseUrl,
+  findUploadByRef,
+  uploadFiles,
+  parseUploadRef,
+  elementChildren,
+  walk,
+  type WzdDocument,
   todayLocal,
   outputRoot,
 } from "@newspapper/core";
@@ -32,6 +38,34 @@ function formatCaption(head: Record<string, string>): string | undefined {
   if (!caption) return undefined;
   const hashtags = head["hashtags"];
   return hashtags ? `${caption}\n\n${hashtags}` : caption;
+}
+
+const PICTURES_NAMED = 5;
+
+function isHere(ref: string): boolean {
+  const upload = findUploadByRef(db(), ref);
+  return upload !== undefined && existsSync(uploadFiles(upload).served);
+}
+
+function missingPictures(doc: WzdDocument): string[] {
+  const slides = doc.bodyElement ? elementChildren(doc.bodyElement).filter((el) => el.type === "Slide") : [];
+  return slides.flatMap((slide, i) => {
+    const refs = new Set<string>();
+    walk(slide, (node) => {
+      const ref = node.kind === "element" && node.type === "Image" ? parseUploadRef(node.props["src"]) : null;
+      if (ref) refs.add(ref);
+    });
+    return [...refs]
+      .filter((ref) => !isHere(ref))
+      .map((ref) => `Slide ${i + 1} uses a picture that isn't here: ${ref}.`);
+  });
+}
+
+function missingPicturesMessage(missing: string[]): string {
+  const more = missing.length - PICTURES_NAMED;
+  const named = missing.slice(0, PICTURES_NAMED);
+  if (more > 0) named.push(`And ${more} more.`);
+  return `${named.join(" ")} Choose ${missing.length > 1 ? "them" : "it"} again, then render.`;
 }
 
 const lastTurnOfPost = new Map<number, Promise<void>>();
@@ -65,8 +99,9 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
 
   let head: Record<string, string>;
   let slides;
+  let doc: WzdDocument;
   try {
-    const doc = parseOrThrow(post.markup);
+    doc = parseOrThrow(post.markup);
     head = doc.head;
     slides = compileDocument(doc, theme);
   } catch (err) {
@@ -80,6 +115,12 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
   }
 
   try {
+    const missing = missingPictures(doc);
+    if (missing.length > 0) {
+      sseError(reply, missingPicturesMessage(missing));
+      return;
+    }
+
     const total = slides.length;
     const fontBaseUrl = `http://localhost:${port}/assets/fonts`;
     const uploadBase = uploadsBaseUrl();

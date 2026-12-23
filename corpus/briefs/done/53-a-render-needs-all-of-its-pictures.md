@@ -60,3 +60,21 @@ All settled. None is open.
 - A web address shows an error in the source pane, an empty box in the preview, and Render is off.
 - A post with uploaded pictures renders the same as before.
 - `npm run check` exits 0. Deploy step: `node cli.ts newspapper all`, the owner's.
+
+## Outcome (2026-12-23)
+
+Built in the commit that ends in `(brief 53)`.
+
+- **The pattern** and `parseUploadRef` are in `core/src/uploads/ref.ts`, which the browser loads; `store.ts` no longer
+  has them.
+- **The preview** still puts its base in front of a name as written, so `x.jpg` stays `x.jpg`; a written `/uploads/`
+  no longer skips the app's base.
+- **A web address** is refused by the linter, so a render of it answers with the linter's sentence behind "Could not
+  compile this post". The per-picture sentence is for a name that looks like an upload and isn't here.
+- **More than five** missing pictures: five are named, then "And N more."
+- **The sample `.wzd`** that names `downing-street.jpg` compiles as before and would be refused by a render, as any
+  picture that isn't uploaded.
+- **The checked model** is as it was: a render that stops here adds no row, which the model leaves out.
+- **Seen on a throwaway server**, before and after. Before: a post whose third picture was deleted, and one with a web
+  address, said "Rendered" and had an empty box in the JPEG. After: the first names slide 3 and the picture, the
+  second shows the error in the source pane with Render off, and a post with its picture renders the same.
