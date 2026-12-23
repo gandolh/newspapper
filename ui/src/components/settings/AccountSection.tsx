@@ -60,11 +60,13 @@ export function AccountSection() {
 }
 
 function SignOutRow({ viaWard }: { viaWard: boolean }) {
+  const { addToast } = useToast();
   const { logout, pending } = useLogout();
   const out = useWardSignOut();
 
   async function signOutHere() {
     if (await logout()) window.location.assign(withBase("/login"));
+    else addToast("Couldn't sign out. You are still signed in.", "error");
   }
 
   return (

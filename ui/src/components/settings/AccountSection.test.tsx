@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 const session = vi.fn();
 const local = vi.fn();
+const logout = vi.fn(async () => true);
 const idle = { pending: false, error: null, reset: () => undefined };
 const reauthenticate = vi.fn(async () => true);
 const link = vi.fn(async (_currentPassword: string) => true);
@@ -16,7 +17,7 @@ const renameState = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   useSession: () => session(),
-  useLogout: () => ({ ...idle, logout: async () => true }),
+  useLogout: () => ({ ...idle, logout }),
   useWardSignOut: () => ({ ...idle, signOut: async () => true }),
   useChangePassword: () => ({ ...idle, changePassword: async () => true, done: false }),
   useSetLocalPassword: () => local(),
@@ -101,6 +102,14 @@ describe("AccountSection", () => {
     expect(button("Unlink Ward")?.disabled).toBe(true);
     expect(button("Sign out of Ward too")).toBeDefined();
     expect(container.textContent).toContain("Set a local password above before you unlink Ward.");
+  });
+
+  it("says so in the corner when a sign-out fails", async () => {
+    signedIn({ hasPassword: true, ward: { enabled: false, linked: false } });
+    logout.mockResolvedValueOnce(false);
+    await mount();
+    await act(async () => button("Sign out")!.click());
+    expect(document.body.textContent).toContain("Couldn't sign out. You are still signed in.");
   });
 
   it("asks for a fresh Ward sign-in when the first password is refused for being stale", async () => {

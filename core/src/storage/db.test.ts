@@ -889,7 +889,7 @@ describe("the v8 to v9 step", () => {
     before.exec(`
       INSERT INTO sources (id, name, rss_url, created_at) VALUES ('s', 'S', 'https://s.example/rss', '2026-12-01');
       INSERT INTO feed_items (source_id, guid, title, url, content_html, content_text, fetched_at, sort_at)
-        VALUES ('s', 'g', 'T', 'https://s.example/1', '<p>&icirc;n ora&#x219;</p>', '&icirc;n ora&#x219;',
+        VALUES ('s', 'g', 'Prim&#x103;ria &#8211; azi', 'https://s.example/1', '<p>&icirc;n ora&#x219;</p>', '&icirc;n ora&#x219;',
                 '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z');
       INSERT INTO articles (source_id, guid, title, body, published_at, saved_at)
         VALUES ('s', 'g', 'Guvern &#8211;', 'ora&#x219; &amp;lt;', '2026-12-01', '2026-12-01');
@@ -899,7 +899,10 @@ describe("the v8 to v9 step", () => {
 
     const db = getDb(dbPath);
     expect(listFeedItems(db, { q: "în" }).items).toHaveLength(1);
-    expect(db.prepare("SELECT content_text FROM feed_items").pluck().get()).toBe("în oraș");
+    expect(db.prepare("SELECT title, content_text FROM feed_items").get()).toEqual({
+      title: "Primăria – azi",
+      content_text: "în oraș",
+    });
     expect(db.prepare("SELECT title, body FROM articles").get()).toEqual({ title: "Guvern –", body: "oraș &lt;" });
     db.close();
   });

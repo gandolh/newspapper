@@ -306,9 +306,10 @@ function migrateV7ToV8(db: DB): void {
 function recomputeFeedItemText(db: DB): void {
   if (columnNames(db, "feed_items").length === 0) return;
   const htmlOf = db.prepare("SELECT content_html FROM feed_items WHERE id = ?").pluck();
-  const setText = db.prepare("UPDATE feed_items SET content_text = ? WHERE id = ?");
-  for (const id of db.prepare("SELECT id FROM feed_items").pluck().all() as number[]) {
-    setText.run(stripHtml(htmlOf.get(id) as string), id);
+  const setText = db.prepare("UPDATE feed_items SET title = ?, content_text = ? WHERE id = ?");
+  const items = db.prepare("SELECT id, title FROM feed_items").all() as Array<{ id: number; title: string }>;
+  for (const { id, title } of items) {
+    setText.run(stripHtml(title) || title, stripHtml(htmlOf.get(id) as string), id);
   }
 }
 

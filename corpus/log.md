@@ -2237,4 +2237,4 @@ A link, the browser's Back and "Sign out" wait for the save and then go on. When
 
 ## [2026-12-23] done | brief 41: below 860px every field, the markup editor included, is 16px (`--text-input-phone`), so an iPhone does not zoom the page
 
-## [2026-12-23] done | brief 39: feed text and titles show letters, not character codes; schema v9 computes the stored feed text again and decodes saved articles once
+## [2026-12-23] done | brief 39: feed text and titles show letters, not character codes; schema v9 computes the stored feed text and titles again and decodes saved articles once. "Sign out" in Settings says when it fails
