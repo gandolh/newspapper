@@ -2313,3 +2313,7 @@ From the build of task 55, which tried it: the 30 days count from the day an ite
 a feed's entries deletes read items that are older than that, and the whole feed brings them back unread a day later.
 [Task 61](briefs/todo/61-an-item-goes-thirty-days-after-its-feed-dropped-it.md) counts the days from the drop
 (`unlisted_at`, a database step to version 11). The code was read again. Nothing was built.
+
+## [2026-12-23] fix | The browser specs load the page again
+
+Since brief 53 the specs in `e2e/` saw an empty page: the stub answered every address with `/uploads/` in it, and the page's own module `core/src/uploads/ref.ts` is one when Vite serves it. `counts.spec.ts` failed with 0 items. The stub's pattern now starts at the address's path, and `counts` and `floor` pass, 52 of 52. The specs are in no gate, so nothing said so: run them after a change to what the page imports.

@@ -172,7 +172,7 @@ export async function stubApi(page: Page, options: StubOptions = {}): Promise<St
     tokens: JSON.parse(readFileSync(here(`../assets/design-systems/${name}.json`), "utf8")) as unknown,
   }));
 
-  await page.route(/\/(api|uploads|output|assets)\//, async (route) => {
+  await page.route(/^https?:\/\/[^/]+\/(api|uploads|output|assets)\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
