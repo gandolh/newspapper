@@ -89,3 +89,23 @@ be removed.
 - The tests already in `core/src/render/old-renders.test.ts` and the existing replays pass unchanged, and
   `node vendor/house-style/bin/check-models.mjs run verify-publish` gives every recorded result.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit that ends in `(brief 63)`.
+
+- **As decided**, with the check in one function, `removeRenderFolder`, that both removals and the render route use.
+- **One thing more than the task named: a folder that a running render has made stays.** It has no row yet, and it can
+  have the name of a folder that somebody removed by hand while its row stayed. Deleting the post of that old row took the
+  folder away from the other post's render. A render now says which folder it made (`onFolder`, one option more in
+  `renderSlides`), and it is held until its row is there. `removeOldRenders` had the same gap and is covered too.
+- **Two deleted posts can name one folder.** It goes when the last use of it ends, whichever row the use began from.
+- **A folder that couldn't go is not tried again**, because no row names it any more. The log has its name.
+- **Tried on a throwaway server** with invented posts and real slides. A rendered draft left no folder; the 16 other
+  files, by checksum, and every other row were the same, a folder without a row among them. A published post left both of
+  its folders. Four deletes between 0 and 500 ms into a publish of eight slides: the publish answered 404 "Post not
+  found" as before, and the folder was gone after it. 25 deletes beside 100 exports: 99 files were whole, one export came
+  after its delete and got 404, and no folder was left. A delete during a render of six slides: the usual error, and no
+  folder. A link, a place outside, a locked folder and one that another row names all stayed, each with a line in the log.
+- **The model** gives its 28 recorded results before and after.
+- `core/src/render/render.test.ts` has one test more, for `onFolder`.

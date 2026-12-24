@@ -1,6 +1,6 @@
 ---
-summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, which older renders it removes, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
-updated: 2026-12-23
+summary: The API's render side — GET /api/renders with its `current` flag, the render route over SSE, which older renders it removes, what a deleted post leaves on the disk, Publish (when it answers 409 and why it looks at the text twice) and Export ZIP — and what the verify-publish model still finds open there. The rest of the API, and the guard every route sits behind, is in api.md.
+updated: 2026-12-25
 ---
 
 # HTTP API — renders, publish and export
@@ -57,10 +57,26 @@ removes only its own folder. Three stay:
   id in memory, so this too assumes one API process.
 
 The folder goes first, then the row. A folder is removed only when the row names it as a render would, directly in the
-output folder, when it is a real folder and not a link, and when no row that stays names it too. In every other case, and
-when the disk refuses, both stay, the server's log has a line with the reason, and the next render of the post tries
-again. Renders from before this go with the next render of their post. A Posts page that is open can miss a picture until
+output folder, when it is a real folder and not a link, and when no row that stays names it too. A folder that a running
+render has made stays as well: it has no row yet, and it can have the name of one that was removed by hand. The check is
+`removeRenderFolder`. In every other case, and when the disk refuses, both stay, the server's log has a line with the
+reason, and the next render of the post tries again. Renders from before this go with the next render of their post. A Posts page that is open can miss a picture until
 it is loaded again.
+
+## A deleted draft takes its slides with it
+
+Since 2026-12-25 ([brief 63](../briefs/done/63-a-deleted-draft-takes-its-slides-with-it.md)), `DELETE /api/posts/:id`
+removes the folders of a draft's renders, each through the check above. The post's row goes first, so a delete that the
+database refuses removes no file. A published post's folders stay.
+
+- **A folder that Publish or Export is using** goes when the last use of it ends. The delete doesn't wait, and the publish
+  answers 404 as before.
+- **A render that ends after its post was deleted** can't be recorded. It ends with the usual error and removes the folder
+  it made.
+- **A folder that can't go** stays, and the server's log names it with the reason. No row names it after that, so nothing
+  tries again. The same is true when the server stops before a use has ended.
+- **Folders that posts left behind before this** stay. Nothing looks for a folder without a row, since it can belong to a
+  render that is running.
 
 ## Publish
 

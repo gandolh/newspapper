@@ -3,10 +3,12 @@ import {
   createPost,
   findPost,
   listKeywords,
+  listRenders,
   listThemes,
   parse,
   PostChangedError,
   queryPostSummaries,
+  removeDeletedRenders,
   removePost,
   setPostStatus,
   updatePost,
@@ -163,8 +165,15 @@ export const postsRoutes: FastifyPluginAsyncZod = async (fastify) => {
     { schema: { params: postParamsSchema, response: { 200: deletedSchema, 404: errorSchema } } },
     async (req, reply) => {
       const id = Number(req.params.id);
+      const renders = Number.isInteger(id) ? listRenders(db(), id) : [];
       const deleted = Number.isInteger(id) ? removePost(db(), id) : undefined;
       if (!deleted) return reply.status(404).send({ error: "Post not found" });
+      if (deleted.status === "draft") {
+        removeDeletedRenders(db(), renders, ({ render, reason }) => {
+          const { id: renderId, outputDir: folder } = render;
+          reply.log.warn({ err: reason, renderId, folder }, "delete: a render of the deleted post can't be removed");
+        });
+      }
       return reply.send({ id, deleted: true });
     },
   );

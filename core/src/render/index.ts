@@ -46,6 +46,7 @@ export interface RenderSlidesOptions {
   quality?: number;
   /** Called after each slide is written: (done, total). */
   onProgress?: (done: number, total: number) => void;
+  onFolder?: (dir: string) => void;
   /**
    * The uploads database, so image bytes reach the render browser from disk
    * rather than over HTTP.
@@ -73,6 +74,7 @@ function slideFileName(index: number, total: number): string {
  */
 export async function renderSlides(html: string[], opts: RenderSlidesOptions): Promise<RenderedRun> {
   const dir = reserveOutputDir(opts.date, opts.outputRoot);
+  opts.onFolder?.(dir);
   const quality = opts.quality ?? DEFAULT_JPEG_QUALITY;
 
   const jpegBuffers: Buffer[] = [];
@@ -132,5 +134,11 @@ export { installUploadsRoute, localUploadFile, UPLOADS_ROUTE_GLOB } from "./uplo
 export type { HtmlToPngOptions, HtmlToJpegOptions } from "./screenshot.js";
 export { nextOutputDir, reserveOutputDir, writeRun } from "./output.js";
 export type { OutputFile } from "./output.js";
-export { removeOldRenders, whileInUse } from "./old-renders.js";
+export {
+  removeDeletedRenders,
+  removeOldRenders,
+  removeRenderFolder,
+  whileBeingMade,
+  whileInUse,
+} from "./old-renders.js";
 export { resolveImageUrls } from "./resolve-images.js";

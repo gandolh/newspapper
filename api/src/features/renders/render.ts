@@ -6,6 +6,7 @@ import {
   latestRender,
   recordRender,
   removeOldRenders,
+  removeRenderFolder,
   sourceHash,
   loadTheme,
   parseOrThrow,
@@ -23,6 +24,7 @@ import {
   type WzdDocument,
   todayLocal,
   outputRoot,
+  whileBeingMade,
   whileInUse,
 } from "@newspapper/core";
 import { db } from "../../lib/db.js";
@@ -94,6 +96,14 @@ function removeOlderRenders(reply: FastifyReply, postId: number): void {
   }
 }
 
+function removeFolderOfDeletedPost(reply: FastifyReply, postId: number, folder: string): void {
+  try {
+    if (!findPost(db(), postId)) removeRenderFolder(db(), folder);
+  } catch (err) {
+    reply.log.warn({ err, folder }, "render: the folder of a deleted post can't be removed");
+  }
+}
+
 async function renderPost(reply: FastifyReply, id: number, port: number): Promise<void> {
   const post = findPost(db(), id);
   if (!post) {
@@ -127,6 +137,7 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
     return;
   }
 
+  let folder: string | undefined;
   try {
     const missing = missingPictures(doc);
     if (missing.length > 0) {
@@ -148,24 +159,30 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
     const date = head["date"] || todayLocal();
     const caption = formatCaption(head);
 
-    const result = await renderSlides(htmlList, {
-      date,
-      slidesJson: { title: post.title, theme: post.theme, head },
-      caption,
-      db: db(),
-      onProgress: (done, doneTotal) => {
-        sseWrite(reply, "progress", { done, total: doneTotal });
-      },
+    const { made, render } = await whileBeingMade(async (hold) => {
+      const run = await renderSlides(htmlList, {
+        date,
+        slidesJson: { title: post.title, theme: post.theme, head },
+        caption,
+        db: db(),
+        onFolder: (dir) => {
+          folder = dir;
+          hold(dir);
+        },
+        onProgress: (done, doneTotal) => {
+          sseWrite(reply, "progress", { done, total: doneTotal });
+        },
+      });
+      const row = recordRender(db(), {
+        postId: post.id,
+        outputDir: run.dir,
+        slideCount: total,
+        sourceHash: sourceHash(post),
+      });
+      return { made: run.files, render: row };
     });
 
-    const render = recordRender(db(), {
-      postId: post.id,
-      outputDir: result.dir,
-      slideCount: total,
-      sourceHash: sourceHash(post),
-    });
-
-    const files = result.files.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);
+    const files = made.filter((f) => f.endsWith(".jpg")).map((f) => `/output${f.slice(outputPrefix.length)}`);
 
     const { id: renderId, postId, slideCount, optimized, createdAt } = render;
     sseDone(reply, { post, render: { id: renderId, postId, slideCount, optimized, createdAt }, files });
@@ -174,6 +191,7 @@ async function renderPost(reply: FastifyReply, id: number, port: number): Promis
     reply.log.error({ err }, "render failed");
     const timedOut = err instanceof Error && err.name === "RenderTimeoutError";
     sseError(reply, timedOut ? err.message : "The slides couldn't be made. The server's log says why.");
+    if (folder) removeFolderOfDeletedPost(reply, post.id, folder);
   }
 }
 export const renderRoutes: FastifyPluginAsyncZod<RenderRoutesOptions> = async (fastify, { port }) => {

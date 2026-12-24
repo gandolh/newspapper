@@ -1,6 +1,6 @@
 ---
 summary: The public API of @newspapper/core — what the wizard, render, templates, posts storage, themes, util and uploads modules export and from which entry point — plus a pointer to the local CLI's modules (cli.md). Scrape, the Reader and the storage for sources, articles and feed items are in modules-reader.md; the api/src layout is modules-api.md.
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Modules
@@ -32,6 +32,7 @@ export async function renderSlides(
     outputRoot?: string;
     quality?: number;
     onProgress?: (done, total) => void;
+    onFolder?: (dir: string) => void; // before the first slide
     db?: DB; // required in practice for slides with images: see below
   }
 ): Promise<{ dir: string; files: string[] }>
@@ -44,7 +45,10 @@ export async function zipRun(outputDir: string): Promise<Uint8Array>
 ```ts
 // core/src/render/old-renders.ts — which renders stay: api-renders.md, "Render (SSE)"
 export function removeOldRenders(db: DB, postId: number): { render: RenderRecord; reason: unknown }[]  // the ones that could not go
+export function removeDeletedRenders(db: DB, renders: readonly RenderRecord[], onStaying: (staying) => void): void  // after the post's row is gone
+export function removeRenderFolder(db: DB, folder: string, goingRows?: ReadonlySet<number>): void  // throws when the folder must stay
 export function whileInUse<T>(renderId: number, work: () => Promise<T>): Promise<T>
+export function whileBeingMade<T>(make: (made: (folder: string) => void) => Promise<T>): Promise<T>  // from the folder to its row
 ```
 
 ```ts

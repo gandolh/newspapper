@@ -1,11 +1,14 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recordRender, sourceHash } from "@newspapper/core";
+import { createPost, findPost, listRenders, recordRender, setPostStatus, sourceHash } from "@newspapper/core";
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../app.js";
+import { loadConfig } from "../../config.js";
 import { db as appDb } from "../../lib/db.js";
 import { useSignedInApp } from "../../testing/signedInApp.js";
+import { signInCookie } from "../../testing/ward.js";
 
 const { inject } = useSignedInApp();
 
@@ -185,6 +188,111 @@ describe("DELETE /api/posts/:id", () => {
   it("404 for non-existent post", async () => {
     const res = await inject({ method: "DELETE", url: "/api/posts/999999" });
     expect(res.statusCode).toBe(404);
+  });
+
+  describe("and the rendered slides", () => {
+    let output: string;
+    let outputBefore: string | undefined;
+
+    beforeEach(() => {
+      output = mkdtempSync(join(tmpdir(), "np-delete-"));
+      outputBefore = process.env["OUTPUT_DIR"];
+      process.env["OUTPUT_DIR"] = output;
+    });
+
+    afterEach(() => {
+      if (outputBefore === undefined) delete process.env["OUTPUT_DIR"];
+      else process.env["OUTPUT_DIR"] = outputBefore;
+      rmSync(output, { recursive: true, force: true });
+    });
+
+    function folder(name: string): string {
+      const dir = join(output, name);
+      mkdirSync(dir);
+      writeFileSync(join(dir, "slide-01.jpg"), `the slide of ${name}`);
+      return dir;
+    }
+
+    function postWith(...names: string[]): number {
+      const { id } = createPost(appDb(), { title: "Night trams", markup: "<body />" });
+      for (const name of names) recordRender(appDb(), { postId: id, outputDir: folder(name), slideCount: 1 });
+      return id;
+    }
+
+    const files = () =>
+      readdirSync(output, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"))
+        .sort();
+    const slidesOf = (...names: string[]) => names.map((name) => `the slide of ${name}`);
+    const remove = (id: number) => inject({ method: "DELETE", url: `/api/posts/${id}` });
+
+    it("go with a draft, and nothing else does", async () => {
+      const post = postWith("draft-1", "draft-2");
+      const other = postWith("other-1", "other-2");
+      folder("no row names it");
+      const others = listRenders(appDb(), other);
+      const res = await remove(post);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ id: post, deleted: true });
+      expect(findPost(appDb(), post)).toBeUndefined();
+      expect(files()).toEqual(slidesOf("no row names it", "other-1", "other-2"));
+      expect(readdirSync(output)).toHaveLength(3);
+      expect(listRenders(appDb(), other)).toEqual(others);
+    });
+
+    it("stay when the post is published", async () => {
+      const post = postWith("published-1", "published-2");
+      setPostStatus(appDb(), post, "published");
+      expect((await remove(post)).json()).toEqual({ id: post, deleted: true });
+      expect(files()).toEqual(slidesOf("published-1", "published-2"));
+    });
+
+    it("go when the post was published and is a draft again", async () => {
+      const post = postWith("published-1");
+      setPostStatus(appDb(), post, "published");
+      await inject({ method: "PUT", url: `/api/posts/${post}/status`, payload: { status: "draft" } });
+      expect((await remove(post)).statusCode).toBe(200);
+      expect(readdirSync(output)).toEqual([]);
+    });
+
+    it("stay when the database refuses the delete, and so does the post", async () => {
+      const post = postWith("draft-1");
+      appDb().exec(`CREATE TEMP TRIGGER refuse_delete BEFORE DELETE ON posts BEGIN SELECT RAISE(ABORT, 'no'); END`);
+      try {
+        expect((await remove(post)).statusCode).toBe(500);
+      } finally {
+        appDb().exec("DROP TRIGGER refuse_delete");
+      }
+      expect(findPost(appDb(), post)).toBeDefined();
+      expect(files()).toEqual(slidesOf("draft-1"));
+    });
+
+    it("don't stop the delete when a folder can't be removed, and the log says which and why", async () => {
+      const lines: string[] = [];
+      const stream = { write: (line: string) => void lines.push(line) };
+      const server = await buildApp(loadConfig({}), {
+        server: { logger: { level: "warn", stream } },
+        wardClient: null,
+      });
+      const post = postWith("draft-1", "locked", "draft-2");
+      const locked = listRenders(appDb(), post)[1]!;
+      chmodSync(locked.outputDir, 0o555);
+      try {
+        const { cookies } = await signInCookie();
+        const res = await server.inject({ method: "DELETE", url: `/api/posts/${post}`, cookies });
+        expect(res.statusCode).toBe(200);
+        expect(res.json()).toEqual({ id: post, deleted: true });
+        expect(findPost(appDb(), post)).toBeUndefined();
+        expect(files()).toEqual(slidesOf("locked"));
+        expect(lines.map((line) => JSON.parse(line) as unknown)).toMatchObject([
+          { renderId: locked.id, folder: locked.outputDir, err: { code: "EACCES" } },
+        ]);
+      } finally {
+        chmodSync(locked.outputDir, 0o755);
+        await server.close();
+      }
+    });
   });
 });
 

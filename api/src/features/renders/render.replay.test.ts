@@ -32,6 +32,7 @@ vi.mock("@newspapper/core", async (importOriginal) => ({
   },
   renderSlides: async (_html: string[], options: RenderSlidesOptions) => {
     const dir = mkdtempSync(join(chromium.outputRoot, "run-"));
+    options.onFolder?.(dir);
     await new Promise<void>((finish, fail) => {
       chromium.running.push((failure) => (failure ? fail(failure) : finish()));
     });
@@ -332,5 +333,106 @@ describe("the older renders of a post", () => {
       chmodSync(join(output, locked), 0o755);
       await server.close();
     }
+  });
+
+  describe("and the post is deleted meanwhile", () => {
+    const remove = async (id: number) => {
+      const res = await app.inject({ method: "DELETE", url: `/api/posts/${id}`, cookies });
+      expect(res.json()).toEqual({ id, deleted: true });
+    };
+
+    it("a publish between two slides ends as before, and then the folder goes", async () => {
+      const post = newPost("May");
+      const other = await render(newPost("Another post"));
+      const used = await render(post);
+      const picture = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#884422" } })
+        .jpeg()
+        .toBuffer();
+      const slides = ["slide-01.jpg", "slide-02.jpg"].map((name) => join(output, used, name));
+      for (const path of slides) writeFileSync(path, picture);
+
+      let goOn!: () => void;
+      const mayEncode = new Promise<void>((resolve) => (goOn = resolve));
+      const encode = sharp.prototype.toBuffer;
+      const encoding = vi.spyOn(sharp.prototype, "toBuffer").mockImplementation(function (
+        this: ReturnType<typeof sharp>,
+      ) {
+        const turn = encoding.mock.calls.length > 1 ? mayEncode : Promise.resolve();
+        return turn.then(() => encode.call(this)) as never;
+      });
+      try {
+        const publishing = app.inject({ method: "POST", url: `/api/posts/${post}/publish`, cookies });
+        void publishing.catch(() => undefined);
+        await vi.waitFor(() => expect(encoding).toHaveBeenCalledTimes(2));
+        await remove(post);
+        expect(slides.map((path) => readFileSync(path).equals(picture))).toEqual([true, true]);
+
+        goOn();
+        const answer = await publishing;
+        expect(answer.statusCode).toBe(404);
+        expect(answer.json()).toEqual({ error: `Post ${post} not found` });
+        expect(folders()).toEqual([other]);
+      } finally {
+        encoding.mockRestore();
+      }
+    });
+
+    it("an export ends with its slides, and then the folder goes", async () => {
+      const post = newPost("May");
+      await render(post);
+      let read!: () => void;
+      zip.mayRead = new Promise((resolve) => (read = resolve));
+      zip.started = 0;
+      const exporting = exportZip(post);
+      void exporting.catch(() => undefined);
+      await vi.waitFor(() => expect(zip.started).toBe(1));
+      await remove(post);
+      read();
+      const file = await exporting;
+      expect(file.statusCode).toBe(200);
+      expect(titleIn(file.rawPayload)).toBe("May");
+      expect(folders()).toEqual([]);
+    });
+
+    it("a render ends with the same error, and removes the folder it made", async () => {
+      const post = newPost("May");
+      const other = await render(newPost("Another post"));
+      await render(post);
+      const { body, finish } = await startRender(post);
+      await remove(post);
+      expect(folders()).toHaveLength(2);
+      finish();
+      const ended = await body;
+      expect(ended).toContain("The slides couldn't be made. The server's log says why.");
+      expect(ended).not.toContain("event: done");
+      await vi.waitFor(() => expect(folders()).toEqual([other]));
+    });
+
+    it("a render of another post keeps a folder that the deleted post's row names from before", async () => {
+      const post = newPost("May");
+      const other = newPost("Another post");
+      const { body, finish } = await startRender(other);
+      const [made] = folders();
+      recordRender(db(), { postId: post, outputDir: join(output, made!) });
+      await remove(post);
+      expect(folders()).toEqual([made]);
+      finish();
+      expect(await body).toMatch(/^event: done$/m);
+      expect(rowFolders(other)).toEqual([made]);
+      expect(folders()).toEqual([made]);
+    });
+
+    it("a render that can't be recorded for another reason leaves its folder", async () => {
+      const post = newPost("May");
+      const { body, finish } = await startRender(post);
+      db().exec("CREATE TEMP TRIGGER refuse_row BEFORE INSERT ON renders BEGIN SELECT RAISE(ABORT, 'no'); END");
+      try {
+        finish();
+        expect(await body).toContain("event: error");
+      } finally {
+        db().exec("DROP TRIGGER refuse_row");
+      }
+      expect(folders()).toHaveLength(1);
+    });
   });
 });

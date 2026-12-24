@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll, vi } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { mkdtemp, rm, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -96,6 +96,24 @@ describe("reserveOutputDir", () => {
       const { mkdirSync } = await import("node:fs");
       mkdirSync(join(tmpRoot, "2024-01-15-1"));
       expect(reserveOutputDir("2024-01-15", tmpRoot)).toMatch(/2024-01-15-2$/);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("a render names its folder before its first slide", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    const tmpRoot = await mkdtemp(join(tmpdir(), "rod-folder-"));
+    try {
+      const seen: unknown[] = [];
+      const { dir } = await renderSlides(["<html><body>A</body></html>"], {
+        date: "2024-01-15",
+        slidesJson: {},
+        outputRoot: tmpRoot,
+        onFolder: (folder) => seen.push(folder, existsSync(folder)),
+        onProgress: (done) => seen.push(done),
+      });
+      expect(seen).toEqual([dir, true, 1]);
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
     }

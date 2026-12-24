@@ -1,6 +1,6 @@
 ---
 summary: The HTTP API's ground rules (the /api prefix, the session guard and its 401, the /api/auth routes, SSE framing, every route's zod schemas and the 400 they answer) and the writing side's routes — posts, themes, settings, uploads — with how the page reads a long list to its end. Renders, publish and export are in api-renders.md; sources, articles, Search and the Reader in api-reader.md.
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # HTTP API
@@ -87,7 +87,7 @@ tells the author their title is missing.
 | GET | `/api/posts/:id` | — | `PostRow` · 404 |
 | PUT | `/api/posts/:id` | `{ markup, theme?, basedOn? }` | `PostRow` · 400 · 404 · 409 on another version. An omitted theme keeps the post's current one. |
 | PUT | `/api/posts/:id/status` | `{ status: 'draft' }`: Unpublish. Publishing goes through `/publish` | `PostRow` · 400 · 404 |
-| DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away |
+| DELETE | `/api/posts/:id` | — | `{ id, deleted: true }` · 404 — render records and keyword links cascade away, and [a draft takes its slides with it](./api-renders.md#a-deleted-draft-takes-its-slides-with-it) |
 | GET | `/api/keywords` | — | `string[]`: the name of every keyword a post has, sorted with `localeCompare`. Posts makes its chips from it |
 
 **A save says which version it began from** (since 2026-12-24, [brief 60](../briefs/done/60-an-old-tab-does-not-replace-a-newer-text.md)).
