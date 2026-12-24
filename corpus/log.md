@@ -2384,7 +2384,7 @@ code before it became a brief. Nothing was built.
 
 - [Task 63](briefs/done/63-a-deleted-draft-takes-its-slides-with-it.md), A deleted draft takes its slides with it:
   deleting a draft removes its own render folders too, and a published post is deleted as before.
-- [Task 64](briefs/todo/64-the-guide-says-which-renders-stay.md), The guide says which renders stay: the guide says
+- [Task 64](briefs/done/64-the-guide-says-which-renders-stay.md), The guide says which renders stay: the guide says
   that a new render removes the older ones and what a deleted post leaves.
 - [Task 65](briefs/todo/65-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
   moves to 9.2.2, which reads raw HTML with the forced parse5 8.
@@ -2396,3 +2396,9 @@ renders, after its row and through the check of brief 59. A published post's fol
 posts left behind before this. A folder that Publish or Export is using goes when that ends, and a render whose post is
 gone removes its own. A folder that a running render has made is never taken from it, which the older removal could do
 too. See [api-renders.md](wiki/api-renders.md#a-deleted-draft-takes-its-slides-with-it).
+
+## [2026-12-25] done | The guide says which renders stay (brief 64)
+
+[Brief 64](briefs/done/64-the-guide-says-which-renders-stay.md): `docs/making-a-post.md` says that a new render removes
+the older ones of its post, that Export ZIP keeps a set of slides, and what deleting a draft or a published post leaves.
+The guide isn't a page of the docs site; it is read in the repo.

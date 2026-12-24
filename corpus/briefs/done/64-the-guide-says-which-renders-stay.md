@@ -48,3 +48,16 @@ All settled. None is open.
 - The built page of the guide shows both, and the builder has read it in a browser.
 - What the sentences say matches a try on a throwaway server: render a post three times and look at the output folder.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit that ends in `(brief 64)`.
+
+- Step 4: "A new render removes the older ones of that post, except the published one. To keep a set of slides, use Export
+  ZIP." Step 5: "Deleting a draft removes its slides too; a published post's slides stay in the output folder."
+- **The guide isn't a page of the docs site.** The site builds `corpus/wiki/` and the log; the guide is read in the repo,
+  from the README. To see it built, a scratch copy of the site had it as a page, and both steps were read there in a
+  browser. Nothing is deployed for it.
+- **Tried on a throwaway server**, with the text "First" to "Fifth" in one post: three renders left the third folder.
+  After a publish and two more, the published one and the newest were left. Deleting a draft took its folder, and deleting
+  the published post left both.

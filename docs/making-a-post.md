@@ -55,13 +55,13 @@ The Reader (`/reader`) follows your RSS feeds and keeps what they publish. Its S
 
 ## 4. Render it
 
-Press Render in the editor, or on the post's card at `/posts`. Headless Chromium screenshots each slide at 1080×1080 into `output/YYYY-MM-DD-N/`, next to `slides.json` and `caption.txt` (your `<caption>` plus `<hashtags>`).
+Press Render in the editor, or on the post's card at `/posts`. Headless Chromium screenshots each slide at 1080×1080 into `output/YYYY-MM-DD-N/`, next to `slides.json` and `caption.txt` (your `<caption>` plus `<hashtags>`). A new render removes the older ones of that post, except the published one. To keep a set of slides, use Export ZIP.
 
 ![The four rendered slides of a made-up post about Sample City's night trams, one after another](images/slides.gif)
 
 ## 5. Publish and export
 
-Publish marks the post published and runs a JPEG optimisation pass over the render. If you change the text after rendering, the card says "Edited since the render" and Publish stays off until you render again. The pass runs once only, so the images cannot degrade from repeated re-encoding. Export ZIP downloads the whole run, ready to upload.
+Publish marks the post published and runs a JPEG optimisation pass over the render. If you change the text after rendering, the card says "Edited since the render" and Publish stays off until you render again. The pass runs once only, so the images cannot degrade from repeated re-encoding. Export ZIP downloads the whole run, ready to upload. Deleting a draft removes its slides too; a published post's slides stay in the output folder.
 
 Pick a theme per post in the editor, or set the default in `/settings`. Three ship, `warm-industrial-1`, `-2` and `-3`: one design in three primary colours.
 
