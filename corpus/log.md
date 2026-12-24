@@ -2356,3 +2356,8 @@ that found an item gone from its feed, and the purge counts its days from there,
 was stored. Of 60 read items, one answer with half of them deletes none now; it deleted ten, which came back unread.
 Schema version 11 gives the items that are not listed the day they were stored. What the code before it does on that
 database is in [migrations.md](wiki/migrations.md). See [data-reader.md](wiki/data-reader.md#feed_items).
+
+## [2026-12-24] todo | The raw HTML parser is one patch behind
+
+`hast-util-raw` 9.1.0 beside the forced `parse5` 8 drops the text that ends a raw HTML block; no page has one today.
+[Todo](todos/the-raw-html-parser-is-one-patch-behind.md).
