@@ -2360,7 +2360,7 @@ database is in [migrations.md](wiki/migrations.md). See [data-reader.md](wiki/da
 ## [2026-12-24] todo | The raw HTML parser is one patch behind
 
 `hast-util-raw` 9.1.0 beside the forced `parse5` 8 drops the text that ends a raw HTML block; no page has one today.
-[Todo](todos/the-raw-html-parser-is-one-patch-behind.md).
+[Todo](briefs/done/65-the-raw-html-parser-moves-to-9-2-2.md).
 
 ## [2026-12-24] todo | Task 62 filed: the docs build takes `domutils` 4.1 through a small layer of our own
 
@@ -2386,7 +2386,7 @@ code before it became a brief. Nothing was built.
   deleting a draft removes its own render folders too, and a published post is deleted as before.
 - [Task 64](briefs/done/64-the-guide-says-which-renders-stay.md), The guide says which renders stay: the guide says
   that a new render removes the older ones and what a deleted post leaves.
-- [Task 65](briefs/todo/65-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
+- [Task 65](briefs/done/65-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
   moves to 9.2.2, which reads raw HTML with the forced parse5 8.
 
 ## [2026-12-25] done | A deleted draft takes its slides with it (brief 63)
@@ -2402,3 +2402,9 @@ too. See [api-renders.md](wiki/api-renders.md#a-deleted-draft-takes-its-slides-w
 [Brief 64](briefs/done/64-the-guide-says-which-renders-stay.md): `docs/making-a-post.md` says that a new render removes
 the older ones of its post, that Export ZIP keeps a set of slides, and what deleting a draft or a published post leaves.
 The guide isn't a page of the docs site; it is read in the repo.
+
+## [2026-12-25] done | The raw HTML parser moves to 9.2.2 (brief 65)
+
+[Brief 65](briefs/done/65-the-raw-html-parser-moves-to-9-2-2.md): `hast-util-raw` 9.1.0 to 9.2.2, one package in the
+lockfile. The docs site keeps the text that ends a block of raw HTML, which 9.1.0 dropped beside the forced `parse5` 8.
+The built pages differ only in empty lines in front of tables and look the same.

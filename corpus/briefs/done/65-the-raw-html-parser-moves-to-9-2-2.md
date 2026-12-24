@@ -46,3 +46,15 @@ All settled. None is open.
 - A scratch Markdown file with `<div>y` built through the site's own pipeline keeps the `y`. The file isn't committed.
 - The built pages are the same before and after, apart from hashed file names.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+Built in the commit that ends in `(brief 65)`.
+
+- `npm update hast-util-raw` moved that one package, 9.1.0 to 9.2.2, and nothing else in the lockfile. The corpus pins
+  neither package: `parse5` 8 is a root override for an advisory (`log.md`, 2026-12-22), and stays.
+- **The fault, before and after**, in a scratch copy of the site: `<div>y` came out as an empty `<div>` with 9.1.0, at the
+  end of a file and in the middle of one, and as `<div>y` with 9.2.2.
+- **The pages read the same, but aren't byte for byte the same.** 20 of the 43 lost a run of empty lines that 9.1.0 left
+  in front of their tables. With runs of newlines counted as one, all 43 are equal, code blocks included, and the 39 pages
+  of the wiki are the same to the pixel in a browser. Nothing needs a deploy.
