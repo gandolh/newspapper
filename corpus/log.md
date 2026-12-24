@@ -2366,4 +2366,12 @@ database is in [migrations.md](wiki/migrations.md). See [data-reader.md](wiki/da
 
 Six advisories name `domutils` up to 4.0.2 and no package above it takes the fix. The owner chose to replace it. A
 29-line layer over the fixed 4.1.2, tried in copies of two docs builds, leaves both audits clean and every built file
-the same. [Task 62](briefs/todo/62-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
+the same. [Task 62](briefs/done/62-the-docs-build-takes-domutils-through-a-layer-of-our-own.md).
+
+## [2026-12-24] done | The docs build takes `domutils` 4.1 through a small package of our own (brief 62)
+
+[Brief 62](briefs/done/62-the-docs-build-takes-domutils-through-a-layer-of-our-own.md): `vendor/domutils-compat/` stands
+in for `domutils` over the fixed 4.1.2. Both audits go from 33 high to 0, `npm ls domutils` has every user on the folder,
+and the 109 built files of the docs site are the same byte for byte. The Dockerfile copies the folder before its
+`npm ci`. The reason, the two steps and the day it goes are in
+[decisions-hardening.md](wiki/decisions-hardening.md#the-docs-build-takes-domutils-41-through-a-package-of-our-own).

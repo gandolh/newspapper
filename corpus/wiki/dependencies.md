@@ -1,6 +1,6 @@
 ---
 summary: What each workspace depends on and why that package was chosen over the alternatives.
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Dependencies
@@ -96,12 +96,17 @@ cheerio. `npm ls cheerio` shows both paths, and both run through
 
 **The root `overrides` move packages under the docs site's build** that its
 own ranges hold back: `sockjs`'s `uuid` and `websocket-driver` (the dev
-server), `css-what`, `postcss-selector-parser`, `serialize-javascript` and
-`@docusaurus/core`'s `tinypool`. Never `npm audit fix --force`: what it offers
+server), `css-what`, `postcss-selector-parser`, `serialize-javascript`,
+`@docusaurus/core`'s `tinypool`, `parse5` and `domutils`. Never `npm audit fix --force`: what it offers
 here are downgrades.
 
 2026-12-15: `typedoc` was dropped from the docs site on the owner's call (brief 33), with the
-`@newspapper/core` reference it generated; its nested `minimatch` 10 went with it and `npm audit` reports 0.
+`@newspapper/core` reference it generated; its nested `minimatch` 10 went with it and `npm audit` reported 0.
+
+2026-12-24: `domutils` is the root's one entry under `dependencies`, a folder package of our own,
+`vendor/domutils-compat/`, over the fixed 4.1.2 (brief 62). The override points every user in the docs build at it.
+`npm audit` went from 33 high to 0. Why, how it got into the lockfile and when it goes:
+[decisions-hardening.md](./decisions-hardening.md#the-docs-build-takes-domutils-41-through-a-package-of-our-own).
 
 ## What changed from v2
 

@@ -1,6 +1,6 @@
 ---
 summary: What the Docker image holds and why its size is what it is - the browser, the install-deps list, the scoped production install - with the docker history layer sizes before and after brief 14 (2026-11-24), measured on one machine.
-updated: 2026-12-14
+updated: 2026-12-24
 ---
 
 # The Docker image
@@ -30,6 +30,9 @@ megabyte here is paid about twice on a box that gets no extra storage.
   `npm ci --omit=dev --workspace @newspapper/core --workspace @newspapper/api`.
   The UI's runtime packages (React, Base UI, DOMPurify and the rest) are not in
   the image; `ui/dist` is built files.
+- **`vendor/domutils-compat/`, four small files nothing in the image loads.** The root lockfile links to the folder
+  (2026-12-24, brief 62), so the `base` stage copies it before either `npm ci`; without it `npm ci` still exits 0 and
+  leaves a link to nothing. The production install brings in no `domutils`.
 
 ## Layer sizes (`docker history`, 2026-11-24, one machine)
 

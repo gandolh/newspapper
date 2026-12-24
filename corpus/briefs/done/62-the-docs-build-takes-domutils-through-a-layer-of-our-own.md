@@ -95,3 +95,25 @@ All settled. None is open.
   differs is named with its reason, and no page's text differs.
 - A search in the built site opens a hit.
 - `npm run check` exits 0. Nothing deploys on its own.
+
+## Outcome (2026-12-24)
+
+Built in the commit that ends in `(brief 62)`.
+
+- **Who used it before.** The docs workspace only: 3.2.2 under `svgo`'s `css-select`, under both copies of `cheerio` and
+  under `cheerio-select`, and 2.8.0 under `renderkid`. No chain outside the docs build, so no other build was compared.
+- **The lockfile.** Added: `domutils-upstream` 4.1.2 with `dom-serializer` 3.2.0, `domelementtype` 3.0.0, `domhandler`
+  6.0.1 and `entities` 9.0.0 under it, and the folder. Removed: `renderkid`'s `domutils` 2.8.0 and `dom-serializer`
+  1.4.1. `node_modules/domutils` is a link to the folder. No other entry changed but the root's own, and a third
+  `npm install` changed nothing.
+- **Step 1 needed its `npm update domutils`.** `npm install` with the override alone left both old copies in place.
+- **Before and after, each from a clean `node_modules`.** `npm audit`, with and without dev packages: 33 high, then 0.
+  The docs build exits 0 both times, and all 109 files are the same byte for byte, `search-index.json` among them. The
+  comparison was made before this note and the wiki pages were written, because the site renders the corpus.
+- **The search,** in a headless browser over a plain static server: "rebinding" gave five hits, and the first opened the
+  change log at the entry that has the word.
+- **The checkers.** knip named `domutils` as unused and got the one entry. Prettier passes the folder as it is, and
+  ESLint already ignores `vendor/`.
+- **The image.** `base` copies the folder before both `npm ci` lines. Those two installs were run in a scratch folder with
+  the files that stage has: the full one links the folder and loads it, the production one installs no `domutils`. The
+  image itself was not built here.

@@ -10,6 +10,7 @@ COPY package.json package-lock.json ./
 COPY core/package.json ./core/
 COPY api/package.json ./api/
 COPY ui/package.json ./ui/
+COPY vendor/domutils-compat ./vendor/domutils-compat
 
 FROM base AS deps
 RUN npm ci

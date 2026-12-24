@@ -31,6 +31,9 @@
     "check:fast": "npm run typecheck && node vendor/house-style/bin/check-fast.mjs",
     "check:conventions": "knip && depcruise core/src api/src ui/src cli/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs && node vendor/house-style/bin/check-models.mjs"
   },
+  "dependencies": {
+    "domutils": "file:./vendor/domutils-compat"
+  },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
@@ -64,7 +67,8 @@
     },
     "postcss-selector-parser": "^7.1.6",
     "css-what": "^8.1.0",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "domutils": "$domutils"
   },
   "repository": {
     "type": "git",
