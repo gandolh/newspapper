@@ -2375,3 +2375,16 @@ in for `domutils` over the fixed 4.1.2. Both audits go from 33 high to 0, `npm l
 and the 109 built files of the docs site are the same byte for byte. The Dockerfile copies the folder before its
 `npm ci`. The reason, the two steps and the day it goes are in
 [decisions-hardening.md](wiki/decisions-hardening.md#the-docs-build-takes-domutils-41-through-a-package-of-our-own).
+
+## [2026-12-24] todo | Tasks 63 to 65 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 63](briefs/todo/63-a-deleted-draft-takes-its-slides-with-it.md), A deleted draft takes its slides with it:
+  deleting a draft removes its own render folders too, and a published post is deleted as before.
+- [Task 64](briefs/todo/64-the-guide-says-which-renders-stay.md), The guide says which renders stay: the guide says
+  that a new render removes the older ones and what a deleted post leaves.
+- [Task 65](briefs/todo/65-the-raw-html-parser-moves-to-9-2-2.md), The raw HTML parser moves to 9.2.2: hast-util-raw
+  moves to 9.2.2, which reads raw HTML with the forced parse5 8.

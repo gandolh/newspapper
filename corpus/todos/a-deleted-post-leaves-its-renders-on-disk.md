@@ -1,10 +1,16 @@
 ---
 title: A deleted post leaves its renders on disk
 created: 2026-12-23
-status: open
+status: promoted
 ---
 
 # A deleted post leaves its renders on disk
+
+Promoted on 2026-12-24 to [task 63](../briefs/todo/63-a-deleted-draft-takes-its-slides-with-it.md) and [task
+64](../briefs/todo/64-the-guide-says-which-renders-stay.md).
+
+The folders that deleted posts left behind before this stay where they are, and a published post's delete does what it
+did: the owner's rule of 2026-12-24 for these briefs is that stored data stays as it is.
 
 Seen by the builder of [brief 59](../briefs/done/59-a-new-render-removes-the-older-ones.md) on 2026-12-23 and read again
 that day. Nothing was run. Line numbers are from that day.
