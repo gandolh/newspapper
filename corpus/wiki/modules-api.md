@@ -1,6 +1,6 @@
 ---
 summary: The layout of api/src since 2026-11-11 — server.ts and app.ts, config.ts as the one reader of the environment, the plugins (errors, sse, auth, static), a folder per feature with its routes and zod schemas, lib/ and testing/ — and what each file is for. The library's modules are in modules.md.
-updated: 2026-11-11
+updated: 2026-12-25
 ---
 
 # The API's modules (`api/src`)
@@ -14,7 +14,8 @@ api/src/
   server.ts            the entry: loadConfig, buildApp with the logger, trustProxy and timeouts,
                        close-with-grace (exit 143 on SIGTERM, 130 on SIGINT), listen on 0.0.0.0
   app.ts               buildApp(config, options): the zod compilers, then the plugins, then the
-                       features, in a fixed order; the Reader's background loop; never listens
+                       features, in a fixed order; the Reader's background loop; what the log
+                       has of a request; never listens
   config.ts            the one reader of process.env: loadConfig(env), loadSeedConfig(env),
                        resolveDbPath(env); a ConfigError names every bad variable
   seed.ts              the seed CLI (npm run seed --workspace=api)
@@ -29,7 +30,7 @@ api/src/
                        renders (+ render.ts: the render stream and export.zip), reader,
                        scrape, uploads
   lib/                 db.ts (the database handle), schemas.ts (the { error } body, query and
-                       id helpers); no Fastify import
+                       id helpers), log.ts (an address without its query); no Fastify import
   testing/             buildTestApp.ts, signedInApp.ts (a scratch database and a signed-in
                        session per test), ward.ts (signInCookie, the fake Ward)
 ```

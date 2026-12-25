@@ -2416,3 +2416,9 @@ asks `isGuardedPath` about the path the library hands it: the matched route's pa
 when no route matched. The same routes are open and closed as before ([api.md](wiki/api.md)). A session answer that
 isn't JSON, such as a proxy's own page, counts as an error: the sign-in page and Settings say so. It deploys with the
 next change.
+
+## [2026-12-25] maintenance | The log has each request's path, without its query
+
+A request's line has its method, path, host, caller, status and time. The query stays out, and with it the words of a
+search in the library, the posts and the Reader, and the one-time code of the way back from Ward. The line for a refused
+write from another origin has the path too ([api.md](wiki/api.md)). It deploys with the next API change.

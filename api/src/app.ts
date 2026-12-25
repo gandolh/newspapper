@@ -1,7 +1,7 @@
 import { startReaderSchedule } from "@newspapper/core";
 import type { RefreshOptions } from "@newspapper/core";
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
-import Fastify, { type FastifyServerOptions } from "fastify";
+import Fastify, { type FastifyRequest, type FastifyServerOptions } from "fastify";
 import cors from "@fastify/cors";
 import { articlesRoutes } from "./features/articles/index.js";
 import { health } from "./features/health/index.js";
@@ -14,6 +14,7 @@ import { sourcesRoutes } from "./features/sources/index.js";
 import { themesRoutes } from "./features/themes/index.js";
 import { uploadsRoutes } from "./features/uploads/index.js";
 import { db } from "./lib/db.js";
+import { withoutQuery } from "./lib/log.js";
 import { auth, createAppAccounts, wardClientFrom } from "./plugins/auth/index.js";
 import { errors } from "./plugins/errors.js";
 import { sse } from "./plugins/sse.js";
@@ -33,8 +34,25 @@ export interface BuildAppOptions {
   readerRefresh?: Pick<RefreshOptions, "deps" | "now">;
 }
 
+function loggedRequest(request: FastifyRequest) {
+  return {
+    method: request.method,
+    url: withoutQuery(request.url),
+    version: request.headers["accept-version"]?.toString(),
+    host: request.host,
+    remoteAddress: request.ip,
+    remotePort: request.socket.remotePort,
+  };
+}
+
+function loggerSettings(logger: ServerOptions["logger"]): ServerOptions["logger"] {
+  if (logger === undefined || logger === false) return false;
+  const given = logger === true ? {} : logger;
+  return { ...given, serializers: { ...given.serializers, req: loggedRequest } };
+}
+
 export async function buildApp(config: Config, options: BuildAppOptions = {}) {
-  const fastify = Fastify(options.server);
+  const fastify = Fastify({ ...options.server, logger: loggerSettings(options.server?.logger) });
   fastify.setValidatorCompiler(validatorCompiler);
   fastify.setSerializerCompiler(serializerCompiler);
 

@@ -21,6 +21,8 @@ guarded too
 ([decision](./decisions-security.md#the-guard-decides-from-the-matched-route-not-the-raw-url)),
 and an unmatched `/api/...` URL is a 401, not a 404 that says which paths exist.
 A 5xx answers `{ error: "Internal Server Error" }`; the real error is only logged.
+The log has each request's path without its query, so a search leaves no words in it (`loggedRequest` in
+`api/src/app.ts`).
 
 Who needs a session is `api/src/plugins/auth/guard.ts`'s `isGuardedPath`, which the auth plugin's
 `isPublic` asks about the matched route. There is no per-route opt-out.

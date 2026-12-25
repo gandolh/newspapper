@@ -13,6 +13,7 @@ import {
   type WardClientOptions,
 } from "../../../vendor/ward/ward-auth.js";
 import type { DB } from "@newspapper/core";
+import { withoutQuery } from "../../lib/log.js";
 import { AUTH_ROUTE_PREFIX, SESSION_COOKIE, type AuthPaths } from "./paths.js";
 import { isGuardedPath } from "./guard.js";
 
@@ -59,7 +60,7 @@ const registerAuth: FastifyPluginAsync<AuthOptions> = async (
   fastify.addHook("onRequest", async (request, reply) => {
     if (SAFE_METHODS.has(request.method) || request.url.startsWith(AUTH_ROUTE_PREFIX)) return;
     if (sameOrigin(request, publicOrigin)) return;
-    request.log.warn({ method: request.method, url: request.url }, "refused a write from another origin");
+    request.log.warn({ method: request.method, url: withoutQuery(request.url) }, "refused a write from another origin");
     return reply.status(403).send({ error: "newspapper only accepts changes from its own pages." });
   });
 };
