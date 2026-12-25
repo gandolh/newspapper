@@ -4,14 +4,14 @@ How each image was made, so the next refresh is a re-run. Re-take an image when 
 
 | File | Shows | How to reach that state | Viewport | Data | Taken |
 |---|---|---|---|---|---|
-| editor.webp | The editor with post 1 open, slides 1 and 2 side by side on the stage | see "Demo data", then open `/newspapper/?post=1` and reload so nothing is selected | 1280×800 @2x | made-up posts | 2026-12-07 |
-| editing.gif | Retyping slide 1's heading, then picking slides 2 and 3 by their labels | same post; stepped screenshots, about 7 s (see "Capture") | 1280×800, scaled to 960 wide | made-up posts | 2026-12-07 |
-| layout-editor.webp | The full-screen layout editor on slide 1, its heading selected | same post, double-click inside slide 1 on the stage (at 620, 470), then click the heading (at 700, 320) and move the pointer off the slide | 1280×800 @2x | made-up posts | 2026-12-07 |
-| posts.webp | The posts list with three cards, the middle one published | `/newspapper/posts` after the demo posts are rendered and post 2 is published | 1440×620 @2x | made-up posts | 2026-12-07 |
-| reader.webp | The Reader with five feeds, the unread items and item 1 open | `/newspapper/reader`, then click the first item | 1440×900 @2x | made-up feeds and items | 2026-12-07 |
-| slides.gif | The four JPEGs a render wrote for post 1, 1.6 s each | built from `output/<run>/slide-01.jpg` … `slide-04.jpg` with ffmpeg | 540×540 with a 1 px border | made-up posts | 2026-12-07 |
+| editor.webp | The editor with post 1 open, slides 1 and 2 side by side on the stage | see "Demo data", then open `/newspapper/?post=1` and reload so nothing is selected | 1480×800 @2x | made-up posts | 2026-12-25 |
+| editing.gif | Retyping slide 1's heading, then picking slides 2 and 3 by their labels | same post; stepped screenshots, about 7 s (see "Capture") | 1480×800, scaled to 960 wide | made-up posts | 2026-12-25 |
+| layout-editor.webp | The full-screen layout editor on slide 1, its heading selected | same post, double-click inside slide 1 on the stage (at 620, 470), then click the heading (at 700, 320) and move the pointer off the slide | 1280×800 @2x | made-up posts | 2026-12-25 |
+| posts.webp | The posts list with three cards, the middle one published | `/newspapper/posts` after the demo posts are rendered and post 2 is published | 1280×620 @2x | made-up posts | 2026-12-25 |
+| reader.webp | The Reader with five feeds, the unread items and item 1 open | `/newspapper/reader`, then click the first item | 1280×800 @2x | made-up feeds and items | 2026-12-25 |
+| slides.gif | The four JPEGs a render wrote for post 1, 1.6 s each | built from `output/<run>/slide-01.jpg` … `slide-04.jpg` with ffmpeg | 540×540 with a 1 px border | made-up posts | 2026-12-25 |
 
-The editor is taken at 1280×800, not 1440×900. The stage picks its scale from the pane's height alone, so at 900 px it draws the slides at 1:2 and the pane, narrower than one slide, cuts slide 1 off at the right; at 800 it draws them at 1:4, as in the project's own verify shots.
+The editor is taken 800 px tall. The stage picks its scale from the pane's height alone, so at 900 px it draws the slides at 1:2 and cuts slide 1 off at the right; at 800 it draws them at 1:4. A window 1480 px wide shows one slide and most of the next.
 
 For comparing every screen in both themes and at phone width, `e2e/shots.spec.ts` takes them on the stubbed API of `e2e/fixtures.ts` (`SHOTS_DIR=<folder> npx playwright test -c e2e/playwright.config.ts shots`). Those fixtures list real outlets among their feed names, so they are not used for the README.
 
@@ -29,7 +29,7 @@ The screenshots never use the owner's database or the old runs in `output/`. Tho
    npm run dev --workspace=ui -- --port 4321    # in a second terminal, same exports
    ```
 
-   Render needs the Chromium of the `playwright` package (1.66.0, the same version as `@playwright/test`, so `npx playwright install chromium` fetches it too); see the main README. Where only a newer Chromium build is installed and nothing can be downloaded, a scratch `PLAYWRIGHT_BROWSERS_PATH` with `chromium-1223` and `chromium_headless_shell-1223` linked to the installed build's folders worked on 2026-12-07 (Chromium 158 under Playwright 1.60).
+   Render needs the Chromium of the `playwright` package (1.66.0, the same version as `@playwright/test`, so `npx playwright install chromium` fetches it too); see the main README. Where only a newer Chromium build is installed and nothing can be downloaded, a scratch `PLAYWRIGHT_BROWSERS_PATH` with `chromium-1223` and `chromium_headless_shell-1223` linked to the installed build's folders works; the folder names carry the version Playwright asks for.
 
 2. Sign in with a tester account, never the owner's. The header shows the account name, so it must be a tester's: `SEED_USERNAME=tester SEED_PASSWORD="$DEMO_PASS" npm run seed --workspace=api` with the same `NEWSPAPPER_DB_PATH`, where `DEMO_PASS` is a random value in your shell (`openssl rand -hex 12`), never in a file.
 3. Opening the database also copies `data/sources.json` into its `sources` table, because the seed runs for whatever file `NEWSPAPPER_DB_PATH` names. That list is the owner's real feeds. Delete those rows before any Reader shot: `DELETE FROM sources WHERE rss_url NOT LIKE '%.example.test/%'`.
@@ -38,10 +38,10 @@ The screenshots never use the owner's database or the old runs in `output/`. Tho
    ```wzd
    <head>
      <title>Sample City's trams will run all night</title>
-     <description>Line 4 goes 24-hour on weekends from 1 November.</description>
+     <description>Line 4 goes 24-hour on weekends from 8 January.</description>
      <keywords>transport, trams, sample city</keywords>
-     <date>2026-10-09</date>
-     <caption>Sample City's Line 4 runs all night on Fridays and Saturdays from 1 November.</caption>
+     <date>2026-12-24</date>
+     <caption>Sample City's Line 4 runs all night on Fridays and Saturdays from 8 January.</caption>
      <hashtags>#samplecity #transport #trams</hashtags>
    </head>
 
@@ -49,7 +49,7 @@ The screenshots never use the owner's database or the old runs in `output/`. Tho
      <Slide>
        <Kicker>Transport</Kicker>
        <Heading size="xl">Sample City's trams will run all night</Heading>
-       <Text emphasis="muted">Line 4 goes 24-hour on Fridays and Saturdays from 1 November.</Text>
+       <Text emphasis="muted">Line 4 goes 24-hour on Fridays and Saturdays from 8 January.</Text>
      </Slide>
 
      <Slide>
@@ -71,7 +71,7 @@ The screenshots never use the owner's database or the old runs in `output/`. Tho
 
      <Slide>
        <Quote size="lg" by="Sample City Transit">We counted who waits for a tram at 2 a.m. Mostly nurses, bakers and cleaners.</Quote>
-       <Source>Sample City Transit, press note, 2026-10-09</Source>
+       <Source>Sample City Transit, press note, 2026-12-24</Source>
        <PageCounter />
      </Slide>
    </body>
@@ -84,7 +84,7 @@ Rendering runs the local Chromium only. Nothing in these steps calls a paid or o
 
 ## Capture
 
-The stills come from a short Playwright script (not kept in the repo) that adds the tester's session cookie to a context with `viewport` 1440×900 (1440×620 for the posts page, 1280×800 for the editor and the layout editor), `deviceScaleFactor: 2` and `timezoneId: "Europe/Bucharest"`, waits for network idle and `document.fonts.ready`, then screenshots the viewport. Convert with
+The stills come from a short Playwright script (not kept in the repo) that adds the tester's session cookie to a context with the `viewport` in the table, `deviceScaleFactor: 2` and `timezoneId: "Europe/Bucharest"`, waits for network idle and `document.fonts.ready`, then screenshots the viewport. Convert with
 
 ```bash
 ffmpeg -y -loglevel error -i editor.png -c:v libwebp -quality 82 editor.webp
@@ -92,10 +92,10 @@ ffmpeg -y -loglevel error -i editor.png -c:v libwebp -quality 82 editor.webp
 
 Signing in: open `/newspapper/`, wait for the redirect to `/login` (it happens after the page loads, so wait for network idle before checking the URL), fill Username and Password, Sign in. The same context's `page.request` then reaches the API with the session cookie; add an `Origin: http://localhost:4321` header to POST and PUT calls.
 
-The editing GIF is a series of screenshots, one per beat, joined with an ffmpeg concat list. The editor autosaves, so before each take put post 1's markup back with `PUT /api/posts/1`, then load the post and reload it so nothing is selected, and put it back again afterwards. The beats, at 1280×800, with each frame's hold: the editor idle (0.6 s); focus the textarea and select the heading's text (`Sample City's trams will run all night`) with `setSelectionRange` (1.0 s); `keyboard type` "Trams", " run", " all", " night", one frame after each word (0.3 s each); wait for "Saved" (1.0 s); click the button named "Slide 2 of 4", the label above the slide (1.3 s); click "Slide 3 of 4" (1.6 s). Convert with
+The editing GIF is a series of screenshots, one per beat, joined with an ffmpeg concat list. The editor autosaves, so before each take put post 1's markup back with `PUT /api/posts/1`, then load the post and reload it so nothing is selected, and put it back again afterwards. The beats, at 1480×800, with each frame's hold: the editor idle (0.6 s); focus the textarea and select the heading's text (`Sample City's trams will run all night`) with `setSelectionRange` (1.0 s); `keyboard type` "Trams", " run", " all", " night", one frame after each word (0.3 s each); wait for "Saved" (1.0 s); click the button named "Slide 2 of 4", the label above the slide (1.3 s); click "Slide 3 of 4" (1.6 s). Convert with
 
 ```bash
-ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 editing.gif
+ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 editing.gif
 ```
 
 The slides GIF:
