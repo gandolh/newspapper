@@ -174,12 +174,11 @@ the owner could ever run it.
 _2026-10-02_ — Whether a request needs a session is decided from
 `req.routeOptions.url`, the route pattern the router matched, as well as from the
 raw URL. A request is public only if neither is guarded. Rejected: **deciding
-from the raw URL alone**, which was the bug. find-my-way percent-decodes before
-matching, so `/%61pi/posts` looked unguarded and reached `/api/posts`: anonymous
-read and write of the whole API on the public origin. Rejected too: **decoding
-the URL ourselves** and re-testing the prefix. Double-encoding, `..` and mixed
-case make a hand decoder easy to get wrong, while the matched pattern is
-already the router's own answer. `@fastify/static` routes carry a pattern too
+from the raw URL alone**. The router percent-decodes before matching, so the raw
+text and the route it reaches can differ. Rejected too: **decoding the URL
+ourselves** and re-testing the prefix. Double-encoding, `..` and mixed case make
+a hand decoder easy to get wrong, while the matched pattern is already the
+router's own answer. `@fastify/static` routes carry a pattern too
 (`/output/*`).
 
 The rule lives in `api/src/plugins/auth/guard.ts` (`isGuardedPath`). The auth plugin's
