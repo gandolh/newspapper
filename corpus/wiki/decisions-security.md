@@ -182,8 +182,8 @@ case make a hand decoder easy to get wrong, while the matched pattern is
 already the router's own answer. `@fastify/static` routes carry a pattern too
 (`/output/*`).
 
-The rule lives in `api/src/plugins/auth/guard.ts` (`requiresSession`), handed
-to the auth plugin as its `isPublic`; it was `api/src/ward/ward.guard.ts` until
+The rule lives in `api/src/plugins/auth/guard.ts` (`isGuardedPath`). The auth plugin's
+`isPublic` asks it about the matched route's pattern, or about the path when no route matched; it was `api/src/ward/ward.guard.ts` until
 the API moved to feature folders on 2026-11-11. The plugin is registered before
 every route, and a guarded route answers 401 before its schema runs, so a
 signed-out request with a malformed body is still a 401.

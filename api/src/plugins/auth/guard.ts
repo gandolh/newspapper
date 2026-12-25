@@ -11,9 +11,3 @@ export function isGuardedPath(url: string): boolean {
   if (PUBLIC_PATHS.has(path)) return false;
   return GUARDED_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
-
-export function requiresSession(rawUrl: string, matchedRoute: string | undefined): boolean {
-  if (matchedRoute !== undefined && isGuardedPath(matchedRoute)) return true;
-  if (matchedRoute !== undefined && PUBLIC_PATHS.has(matchedRoute)) return false;
-  return isGuardedPath(rawUrl);
-}

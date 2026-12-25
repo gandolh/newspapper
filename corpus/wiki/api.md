@@ -22,8 +22,8 @@ guarded too
 and an unmatched `/api/...` URL is a 401, not a 404 that says which paths exist.
 A 5xx answers `{ error: "Internal Server Error" }`; the real error is only logged.
 
-Who needs a session is `api/src/plugins/auth/guard.ts`'s `requiresSession`, handed to the
-auth plugin as its `isPublic`. There is no per-route opt-out.
+Who needs a session is `api/src/plugins/auth/guard.ts`'s `isGuardedPath`, which the auth plugin's
+`isPublic` asks about the matched route. There is no per-route opt-out.
 
 **Every route validates its input** (since 2026-11-11): its `params`,
 `querystring` and `body` are zod schemas in its feature's `schemas.ts`, checked

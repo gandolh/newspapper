@@ -14,7 +14,7 @@ import {
 } from "../../../vendor/ward/ward-auth.js";
 import type { DB } from "@newspapper/core";
 import { AUTH_ROUTE_PREFIX, SESSION_COOKIE, type AuthPaths } from "./paths.js";
-import { requiresSession } from "./guard.js";
+import { isGuardedPath } from "./guard.js";
 
 export function createAppAccounts(db: DB): Accounts {
   return createAccounts({ store: createSqliteStore(db) });
@@ -45,7 +45,7 @@ const registerAuth: FastifyPluginAsync<AuthOptions> = async (
     publicOrigin,
     trustedProxies,
     routePrefix: AUTH_ROUTE_PREFIX,
-    isPublic: (request) => !requiresSession(request.url, request.routeOptions?.url),
+    isPublic: (_request, path) => !isGuardedPath(path),
     ...(wardClient && {
       ward: {
         client: wardClient,

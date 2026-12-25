@@ -2408,3 +2408,11 @@ The guide isn't a page of the docs site; it is read in the repo.
 [Brief 65](briefs/done/65-the-raw-html-parser-moves-to-9-2-2.md): `hast-util-raw` 9.1.0 to 9.2.2, one package in the
 lockfile. The docs site keeps the text that ends a block of raw HTML, which 9.1.0 dropped beside the forced `parse5` 8.
 The built pages differ only in empty lines in front of tables and look the same.
+
+## [2026-12-25] maintenance | ward-auth 1.4.0; the guard reads the matched route
+
+`api/vendor/ward/` and `ui/vendor/ward/` hold ward-auth 1.4.0, byte for byte the libraries repository's copy. The guard
+asks `isGuardedPath` about the path the library hands it: the matched route's pattern, or the address without its query
+when no route matched. The same routes are open and closed as before ([api.md](wiki/api.md)). A session answer that
+isn't JSON, such as a proxy's own page, counts as an error: the sign-in page and Settings say so. It deploys with the
+next change.
