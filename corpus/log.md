@@ -2422,3 +2422,12 @@ next change.
 A request's line has its method, path, host, caller, status and time. The query stays out, and with it the words of a
 search in the library, the posts and the Reader, and the one-time code of the way back from Ward. The line for a refused
 write from another origin has the path too ([api.md](wiki/api.md)). It deploys with the next API change.
+
+## [2026-12-27] todo | Task 66 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-27 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 66](briefs/todo/66-a-render-that-cannot-be-written-leaves-no-folder.md), A render that can't be written leaves
+  no folder: a render whose files can't be written removes its folder and still says why it failed.
