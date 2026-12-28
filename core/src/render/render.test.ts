@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll, vi } from "vitest";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { mkdtemp, rm, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -251,6 +251,29 @@ describe("writeRun", () => {
       await rm(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it("throws only when every other write has ended", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "write-run-waits-"));
+    try {
+      const large = Buffer.alloc(32 * 1024 * 1024, 7);
+      const sizeOfLarge = () => statSync(join(dir, "slide-02.jpg")).size;
+
+      const thrown = await writeRun(dir, [
+        { name: "missing/slide-01.jpg", data: "small" },
+        { name: "slide-02.jpg", data: large },
+      ]).then(
+        () => "nothing",
+        (error: unknown) => ({ error, size: sizeOfLarge() }),
+      );
+
+      expect(thrown).toMatchObject({
+        error: { code: "ENOENT", path: join(dir, "missing/slide-01.jpg") },
+        size: 33_554_432,
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("renderSlides", () => {
@@ -312,6 +335,107 @@ describe("renderSlides", () => {
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
     }
+  });
+});
+
+describe("a render that can't be written", () => {
+  const page = '<html><body style="margin:0;width:1080px;height:1080px;background:#246"></body></html>';
+
+  async function inOutputFolder(work: (root: string) => Promise<void>): Promise<void> {
+    const root = await mkdtemp(join(tmpdir(), "render-unwritten-"));
+    try {
+      await work(root);
+    } finally {
+      chmodSync(root, 0o700);
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
+  async function renderWithFolderNamed(name: string, outputRoot: string, afterSlides?: () => void) {
+    let dir = "";
+    return renderSlides([page, page], {
+      date: "2024-01-15",
+      slidesJson: {},
+      caption: "Hello",
+      outputRoot,
+      onFolder: (folder) => {
+        dir = folder;
+      },
+      onProgress: (done, total) => {
+        if (done < total) return;
+        mkdirSync(join(dir, name));
+        afterSlides?.();
+      },
+    });
+  }
+
+  const bytesIn = (dir: string) =>
+    readdirSync(dir)
+      .sort()
+      .map((name) => [name, readFileSync(join(dir, name)).toString("base64")]);
+
+  it("leaves no folder and says which file it was", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    await inOutputFolder(async (root) => {
+      await expect(renderWithFolderNamed("slides.json", root)).rejects.toMatchObject({
+        code: "EISDIR",
+        path: join(root, "2024-01-15-1", "slides.json"),
+      });
+      expect(readdirSync(root)).toEqual([]);
+    });
+  });
+
+  it("leaves no folder when a slide can't be made", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    await inOutputFolder(async (root) => {
+      const options = { date: "2024-01-15", slidesJson: {}, outputRoot: root, quality: 101 };
+      await expect(renderSlides([page], options)).rejects.toThrow("101");
+      expect(readdirSync(root)).toEqual([]);
+    });
+  });
+
+  it("leaves a finished render of the same day as it was", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    await inOutputFolder(async (root) => {
+      const { dir } = await renderSlides([page], {
+        date: "2024-01-15",
+        slidesJson: { who: "first" },
+        outputRoot: root,
+      });
+      const before = bytesIn(dir);
+      expect(before.map(([name]) => name)).toEqual(["slide-01.jpg", "slides.json", "thumb.jpg"]);
+
+      await expect(renderWithFolderNamed("slides.json", root)).rejects.toMatchObject({
+        path: join(root, "2024-01-15-2", "slides.json"),
+      });
+
+      expect(readdirSync(root)).toEqual(["2024-01-15-1"]);
+      expect(bytesIn(dir)).toEqual(before);
+    });
+  });
+
+  it("says why it failed when the folder can't be removed either", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    await inOutputFolder(async (root) => {
+      await expect(renderWithFolderNamed("slides.json", root, () => chmodSync(root, 0o500))).rejects.toMatchObject({
+        code: "EISDIR",
+        path: join(root, "2024-01-15-1", "slides.json"),
+      });
+    });
+  });
+
+  it("is a good render when only the thumbnail can't be", async (ctx) => {
+    if (!chromium.orSkip((note) => ctx.skip(note))) return;
+    await inOutputFolder(async (root) => {
+      const run = await renderWithFolderNamed("thumb.jpg", root);
+      expect(run.thumb).toBeUndefined();
+      expect(run.files.map((file) => [basename(file), statSync(file).size > 0])).toEqual([
+        ["slide-01.jpg", true],
+        ["slide-02.jpg", true],
+        ["slides.json", true],
+        ["caption.txt", true],
+      ]);
+    });
   });
 });
 

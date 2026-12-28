@@ -68,3 +68,20 @@ All settled. None is open.
 - Every test that `core/src/render/render.test.ts` and `api/src/features/renders/render.replay.test.ts` have today
   passes unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-28)
+
+Built in the commit that ends in `(brief 66)`.
+
+- **As decided.** The `try` in `renderSlides` reaches to the end of `writeRun`, and `writeRun` waits for every write and
+  then throws the error of the one that failed first. When the folder can't be removed either, the caller still gets the
+  error of the writing.
+- **On a full disk**, a `tmpfs` of 400 KB as the output folder with a finished render in it: four slides were made, the
+  error was `ENOSPC: no space left on device, write`, and the new folder was gone. The disk had as much free space as
+  before, the finished render had the same checksums, and the next small render was written.
+- **The tests**, six more in `core/src/render/render.test.ts`: a file that can't be written, the same beside a finished
+  render, a folder that can't be removed, a thumbnail that can't be written (the render is good without it), a slide that
+  can't be made, and `writeRun` alone with a large file still on its way. The removal after a slide that can't be made
+  was there before and had no test.
+- The older tests of `render.test.ts` and `render.replay.test.ts` pass unchanged.
+- Deploy step: `node cli.ts newspapper server`.

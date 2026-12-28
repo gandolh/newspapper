@@ -2429,5 +2429,12 @@ The owner had the Backlog's open todos read on 2026-12-27 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 66](briefs/todo/66-a-render-that-cannot-be-written-leaves-no-folder.md), A render that can't be written leaves
+- [Task 66](briefs/done/66-a-render-that-cannot-be-written-leaves-no-folder.md), A render that can't be written leaves
   no folder: a render whose files can't be written removes its folder and still says why it failed.
+
+## [2026-12-28] done | A render that can't be written leaves no folder (brief 66)
+
+[Brief 66](briefs/done/66-a-render-that-cannot-be-written-leaves-no-folder.md): when a render's files can't be written,
+for example on a full disk, the folder it made is removed. The writing ends first, so nothing lands in the folder while
+it goes, and the server's log has the disk's own error. What the person sees is the same sentence as before. Folders
+that earlier failures left stay where they are. See [data.md](wiki/data.md#output-directory).

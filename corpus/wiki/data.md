@@ -1,6 +1,6 @@
 ---
 summary: On-disk and in-DB shapes — the v11 SQLite schema for authored posts (posts, keywords, renders, uploads, settings), the TNode compile target, and the output/YYYY-MM-DD-N convention. Sources, saved articles and the Reader's feed_items are in data-reader.md; the .wzd document is in markup.md.
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 # Data
@@ -168,4 +168,5 @@ re-degrading the image.
 
 Each directory is recorded as a row in `renders`, and goes with it when the post is rendered again: the newest and the
 published one stay ([api-renders.md](./api-renders.md#render-sse)). Deleting a draft removes its directories, and deleting
-a published post leaves them ([how](./api-renders.md#a-deleted-draft-takes-its-slides-with-it)).
+a published post leaves them ([how](./api-renders.md#a-deleted-draft-takes-its-slides-with-it)). A render that fails
+removes the directory it made, also when its files can't be written, for example on a full disk.

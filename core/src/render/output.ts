@@ -90,5 +90,6 @@ function removeStalePngs(dir: string): void {
 export async function writeRun(dir: string, files: OutputFile[]): Promise<void> {
   mkdirSync(dir, { recursive: true });
   removeStalePngs(dir);
-  await Promise.all(files.map((f) => writeFile(join(dir, f.name), f.data)));
+  const writes = files.map((f) => writeFile(join(dir, f.name), f.data));
+  await Promise.all(writes).finally(() => Promise.allSettled(writes));
 }

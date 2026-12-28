@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { zipSync } from "fflate";
 import sharp from "sharp";
 import { DEFAULT_JPEG_QUALITY, htmlToJpeg } from "./screenshot.js";
 import type { DB } from "../storage/db.js";
-import { reserveOutputDir, writeRun } from "./output.js";
-import { rmSync } from "node:fs";
+import { reserveOutputDir, writeRun, type OutputFile } from "./output.js";
 
 export interface RenderedRun {
   /** Absolute path to the output directory. */
@@ -78,27 +78,27 @@ export async function renderSlides(html: string[], opts: RenderSlidesOptions): P
   const quality = opts.quality ?? DEFAULT_JPEG_QUALITY;
 
   const jpegBuffers: Buffer[] = [];
+  const outputFiles: OutputFile[] = [];
   try {
     for (const [i, page] of html.entries()) {
       const buf = await htmlToJpeg(page, { quality, ...(opts.db ? { db: opts.db } : {}) });
       jpegBuffers.push(buf);
       opts.onProgress?.(i + 1, html.length);
     }
+
+    outputFiles.push(...jpegBuffers.map((buf, i) => ({ name: slideFileName(i + 1, html.length), data: buf })), {
+      name: "slides.json",
+      data: JSON.stringify(opts.slidesJson, null, 2),
+    });
+    if (opts.caption !== undefined) {
+      outputFiles.push({ name: "caption.txt", data: opts.caption });
+    }
+
+    await writeRun(dir, outputFiles);
   } catch (err) {
-    rmSync(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     throw err;
   }
-
-  const outputFiles: { name: string; data: Buffer | string }[] = [
-    ...jpegBuffers.map((buf, i) => ({ name: slideFileName(i + 1, html.length), data: buf })),
-    { name: "slides.json", data: JSON.stringify(opts.slidesJson, null, 2) },
-  ];
-
-  if (opts.caption !== undefined) {
-    outputFiles.push({ name: "caption.txt", data: opts.caption });
-  }
-
-  await writeRun(dir, outputFiles);
 
   const writtenFiles = outputFiles.map((f) => join(dir, f.name));
   let thumb: string | undefined;
