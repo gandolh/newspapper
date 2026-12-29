@@ -155,7 +155,7 @@ A corpus exists to make an agent **cheaper**, not just better-informed.
   it is synthesis, not an append-only log. Stale phrasing is a bug, not history.
 - **Standard relative markdown links**, not `[[wikilinks]]`.
 - **Absolute dates** (`2026-08-27`), never "yesterday".
-- **Never commit corpus changes unless asked.** The user controls when they land.
+- **Never commit corpus changes unless asked.** The user controls when they land. The exception is a brief run, where each brief is committed with its corpus record.
 
 ### Source of truth, when things disagree
 
