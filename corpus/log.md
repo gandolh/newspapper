@@ -2438,3 +2438,8 @@ code before it became a brief. Nothing was built.
 for example on a full disk, the folder it made is removed. The writing ends first, so nothing lands in the folder while
 it goes, and the server's log has the disk's own error. What the person sees is the same sentence as before. Folders
 that earlier failures left stay where they are. See [data.md](wiki/data.md#output-directory).
+
+## [2026-12-31] maintenance | mise.toml beside .nvmrc
+
+`mise.toml` names Node 26.15.0 beside `.nvmrc`, because mise doesn't read that file by itself. `mise install` and
+`nvm install` now give the same Node, and a change of the version changes both files.
